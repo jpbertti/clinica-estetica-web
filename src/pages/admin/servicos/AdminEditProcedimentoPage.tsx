@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/stores/auth';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 interface LocationState {
   procedure?: ServiceModel;
@@ -57,7 +58,12 @@ export default function AdminEditProcedimentoPage() {
   useEffect(() => carregar(), [id, carregar]);
 
   const onImageFile = (file: File | null) => {
-    if (!file) return;
+    // null: a foto veio da biblioteca (o caminho já está em values.imagemUrl).
+    if (!file) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
     if (!file.type.startsWith('image/')) {
       toast.error(t('procedimentoForm.invalidImage'));
       return;
@@ -99,6 +105,7 @@ export default function AdminEditProcedimentoPage() {
         dataFimPromocao: values.dataFimPromocao,
         retornoDias: values.retornoDias,
       });
+      void atualizarTelas();
       toast.success(t('procedimentoForm.updated'));
       navigate('/admin/servicos');
     } catch (e) {

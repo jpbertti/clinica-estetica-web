@@ -18,19 +18,23 @@ const STORAGE_KEY = 'sidebar-pinned';
  * ativo rola para a vista ao trocar de tela.
  *
  * Grupos (Agenda, Clientes, Caixa…): uma linha com seta que abre as sub-abas logo
- * abaixo; a seta gira ao abrir. O grupo da tela atual já vem aberto. Com o menu
- * fechado (só ícones), o grupo é um atalho para a primeira sub-aba.
+ * abaixo; a seta gira ao abrir. O grupo da tela atual já vem aberto. Só um grupo
+ * fica aberto por vez: abrir outro fecha o anterior. Com o menu fechado (só
+ * ícones), o grupo é um atalho para a primeira sub-aba.
  */
 export function SideNav({
   items,
   marca,
   onSair,
+  iconeSair: IconeSair = LogOut,
 }: {
   items: NavEntrada[];
   /** Bloco do topo: logo (40px) + nome + papel. */
   marca?: { logo: ReactNode; titulo: string; subtitulo: string };
   /** Sem `onSair` (visitante), o rodapé "Sair" não aparece. */
   onSair?: () => void;
+  /** Ícone do "Sair" do rodapé (padrão: seta saindo). */
+  iconeSair?: NavItem['icon'];
 }) {
   const t = useT();
   const [fixado, setFixado] = useState<boolean>(() => {
@@ -44,6 +48,14 @@ export function SideNav({
   const aberto = fixado || hover;
   const { pathname } = useLocation();
   const navRef = useRef<HTMLElement>(null);
+  const grupoDaTela = items.find((e): e is NavGrupo => ehGrupo(e) && e.filhos.some((f) => navAtivo(f, pathname)))?.label ?? null;
+  // Um grupo aberto por vez (pelo label); começa no grupo da tela atual.
+  const [grupoAberto, setGrupoAberto] = useState<string | null>(grupoDaTela);
+
+  // Entrou numa sub-aba (por link, busca ou voltar): o grupo dela abre e os outros fecham.
+  useEffect(() => {
+    if (grupoDaTela) setGrupoAberto(grupoDaTela);
+  }, [grupoDaTela]);
 
   // Item ativo à vista: em tela baixa ele pode estar abaixo da dobra do menu.
   useEffect(() => {
@@ -96,7 +108,14 @@ export function SideNav({
         >
           {items.map((it) =>
             ehGrupo(it) ? (
-              <Grupo key={it.label} grupo={it} aberto={aberto} pathname={pathname} />
+              <Grupo
+                key={it.label}
+                grupo={it}
+                aberto={aberto}
+                pathname={pathname}
+                expandido={grupoAberto === it.label}
+                onAlternar={() => setGrupoAberto((g) => (g === it.label ? null : it.label))}
+              />
             ) : (
               <Item key={it.to} item={it} aberto={aberto} />
             ),
@@ -113,7 +132,7 @@ export function SideNav({
               !aberto && 'justify-center px-2',
             )}
           >
-            <LogOut className="h-5 w-5 shrink-0" />
+            <IconeSair className="h-5 w-5 shrink-0" />
             {aberto && <span>{t('comum.sair')}</span>}
           </button>
         </div>
@@ -155,17 +174,23 @@ function Item({ item: it, aberto }: { item: NavItem; aberto: boolean }) {
   );
 }
 
-function Grupo({ grupo, aberto, pathname }: { grupo: NavGrupo; aberto: boolean; pathname: string }) {
+function Grupo({
+  grupo,
+  aberto,
+  pathname,
+  expandido,
+  onAlternar,
+}: {
+  grupo: NavGrupo;
+  aberto: boolean;
+  pathname: string;
+  expandido: boolean;
+  onAlternar: () => void;
+}) {
   const t = useT();
   const Icon = grupo.icon;
   const contemAtual = grupo.filhos.some((f) => navAtivo(f, pathname));
-  const [expandido, setExpandido] = useState(contemAtual);
   const id = `grupo-${grupo.filhos[0].to.replace(/\W+/g, '-')}`;
-
-  // Entrou numa sub-aba (por link, busca ou voltar): o grupo dela abre.
-  useEffect(() => {
-    if (contemAtual) setExpandido(true);
-  }, [contemAtual]);
 
   // Menu só com ícones: o grupo vira atalho para a primeira sub-aba.
   if (!aberto) {
@@ -187,7 +212,7 @@ function Grupo({ grupo, aberto, pathname }: { grupo: NavGrupo; aberto: boolean; 
     <div>
       <button
         type="button"
-        onClick={() => setExpandido((v) => !v)}
+        onClick={onAlternar}
         aria-expanded={expandido}
         aria-controls={id}
         data-guia={grupo.filhos[0].to}
@@ -211,7 +236,7 @@ function Grupo({ grupo, aberto, pathname }: { grupo: NavGrupo; aberto: boolean; 
                 className={({ isActive }) =>
                   cn(
                     'relative mb-0.5 flex items-center gap-2 rounded-xl px-3 py-2 text-sm transition-colors',
-                    isActive ? 'bg-primary-50 font-semibold text-primary' : 'font-medium text-ink-muted hover:bg-bg hover:text-primary',
+                    isActive ? 'bg-primary-50 font-semibold text-primary' : 'font-medium text-ink hover:bg-bg hover:text-primary',
                   )
                 }
               >

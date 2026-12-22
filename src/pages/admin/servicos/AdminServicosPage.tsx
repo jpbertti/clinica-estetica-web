@@ -29,8 +29,6 @@ import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import {
-  CATEGORY_ICONS,
-  CATEGORY_ICON_KEYS,
   CategoryIcon,
   isHttpUrl,
 } from '@/lib/categoryIcon';
@@ -39,6 +37,9 @@ import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { atualizarTelas } from '@/lib/queryClient';
+import { GradeBiblioteca } from '@/features/biblioteca/GradeBiblioteca';
+import { ICONES_CATEGORIA, caminhoIconeCategoria } from '@/features/biblioteca/biblioteca';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -512,7 +513,7 @@ function CategoriaFormModal({
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [nome, setNome] = useState('');
-  /** Valor canônico que será salvo em `icone_url`: nome de ícone OU URL http. */
+  /** Valor salvo em `icone_url`: caminho da biblioteca (`/icons/...`), URL enviada ou ícone antigo. */
   const [iconeUrl, setIconeUrl] = useState<string>('');
   /** Preview local (Data URL) quando o usuário acabou de selecionar arquivo. */
   const [previewLocal, setPreviewLocal] = useState<string | null>(null);
@@ -523,7 +524,7 @@ function CategoriaFormModal({
   const abrirFormulario = useEvento(() => {
     if (!open) return;
     setNome(initial?.nome ?? '');
-    setIconeUrl(initial?.iconeUrl ?? 'spa');
+    setIconeUrl(initial?.iconeUrl ?? '');
     setPreviewLocal(null);
     setUploadFile(null);
     setSaving(false);
@@ -590,6 +591,7 @@ function CategoriaFormModal({
         });
         toast.success(t('servicos.catCreated'));
       }
+      void atualizarTelas();
       onSaved();
     } catch (e) {
       toast.error(humanizeError(e, t('comum.saveError')));
@@ -604,7 +606,7 @@ function CategoriaFormModal({
       onClose={onClose}
       title={initial ? t('servicos.editCategory') : t('servicos.newCategoryTitle')}
       icon={<Folder className="h-5 w-5" />}
-      size="sm"
+      size="md"
       disableBackdropClose
       footer={
         <div className="flex justify-end gap-2">
@@ -639,60 +641,47 @@ function CategoriaFormModal({
           <p className="mb-2 text-xs font-semibold text-ink-muted">
             {t('servicos.icon')}
           </p>
-          <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-            {/* Botão upload */}
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className={cn(
-                'flex aspect-square items-center justify-center rounded-xl border-2 transition',
-                usingImage
-                  ? 'border-accent bg-primary text-white shadow-card'
-                  : 'border-divider bg-bg-card text-primary hover:bg-bg'
-              )}
-              title={t('servicos.sendImage')}
-            >
-              <Camera className="h-5 w-5" />
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handlePickFile(e.target.files?.[0] ?? null)}
-            />
-
-            {/* Ícones */}
-            {CATEGORY_ICON_KEYS.map((key) => {
-              const Cmp = CATEGORY_ICONS[key];
-              const selected = !usingImage && iconeUrl === key;
-              return (
+          <GradeBiblioteca
+            tipo="icone"
+            itens={ICONES_CATEGORIA}
+            caminho={caminhoIconeCategoria}
+            escolhido={usingImage ? null : iconeUrl}
+            onEscolher={(c) => {
+              setIconeUrl(c);
+              setPreviewLocal(null);
+              setUploadFile(null);
+            }}
+            inicio={
+              <>
                 <button
-                  key={key}
                   type="button"
-                  onClick={() => {
-                    setIconeUrl(key);
-                    setPreviewLocal(null);
-                    setUploadFile(null);
-                  }}
+                  onClick={() => fileRef.current?.click()}
                   className={cn(
                     'flex aspect-square items-center justify-center rounded-xl border-2 transition',
-                    selected
+                    usingImage
                       ? 'border-accent bg-primary text-white shadow-card'
-                      : 'border-divider bg-bg-card text-primary/60 hover:bg-bg hover:text-primary'
+                      : 'border-divider bg-bg-card text-primary hover:bg-bg'
                   )}
-                  title={key}
+                  title={t('biblioteca.enviarPropria')}
+                  aria-label={t('biblioteca.enviarPropria')}
                 >
-                  <Cmp className="h-5 w-5" />
+                  <Camera className="h-5 w-5" />
                 </button>
-              );
-            })}
-          </div>
-          {usingImage && (
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handlePickFile(e.target.files?.[0] ?? null)}
+                />
+              </>
+            }
+          />
+          {(usingImage || !!iconeUrl) && (
             <button
               type="button"
               onClick={() => {
-                setIconeUrl('spa');
+                setIconeUrl('');
                 setPreviewLocal(null);
                 setUploadFile(null);
               }}

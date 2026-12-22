@@ -7,7 +7,7 @@ import { chaveNotificacao } from '@/features/notificacoes/display';
 // Área nova entra nesta lista. Abreviação (`cli.`, `lp.`, `cfm.`) não entra.
 const NAMESPACES = [
   'acessos', 'admin', 'adminNovoAgendamento', 'adminRelatorioDetalhe', 'adminRelatorios',
-  'agenda', 'agendaVisao', 'agendamentoDetalhe', 'almoco', 'anamnese', 'aniversarios', 'appCliente',
+  'agenda', 'agendaVisao', 'agendamentoDetalhe', 'almoco', 'avisosCelular', 'anamnese', 'aniversarios', 'appCliente', 'biblioteca',
   'assinar', 'assinatura', 'autenticacao', 'boasVindas', 'cadastroClinica', 'caixa',
   'caixaHistorico', 'cancelarAgendamento', 'centralAtividades', 'checkout',
   'clienteDetalhe', 'clienteNovo', 'clinica', 'comum', 'configuracoes', 'confirmacao',
@@ -21,7 +21,7 @@ const NAMESPACES = [
   'papel', 'pedidosVinculo', 'periodo', 'periodoTeste', 'plano', 'primeirosPassos',
   'procedimentoForm', 'produtoForm', 'produtos', 'profissionaisAdmin', 'profissional',
   'orcamento', 'profissionalForm', 'promocoes', 'reagendar', 'recursoBloqueado', 'retornos', 'registrarPagamento',
-  'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'seletorCliente', 'senha',
+  'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'satisfacao', 'seletorCliente', 'senha',
   'servicos', 'status', 'sucesso', 'superClientes', 'superClinicas', 'superCupons',
   'superMenu', 'superPainel', 'taxa', 'termo', 'tipoAtividade', 'trocarClinica',
   'trocarProfissional', 'vincular',

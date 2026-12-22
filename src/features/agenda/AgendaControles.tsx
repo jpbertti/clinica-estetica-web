@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CheckCircle, ChevronLeft, ChevronRight, Filter, Users as UsersIcon } from 'lucide-react';
 import { Tabs } from '@/components/ui/Tabs';
+import { usePilulaDeslizante } from '@/components/ui/PilulaDeslizante';
 import { Avatar } from '@/components/common/Avatar';
 import { DayStrip } from '@/components/agenda/DayStrip';
 import type { ProfessionalModel } from '@/types/models';
@@ -31,8 +32,10 @@ export function SeletorProfissional({
   onChange: (id: string) => void;
 }) {
   const tr = useT();
+  const { ref, pilula, grupo } = usePilulaDeslizante<HTMLDivElement>(value);
   return (
-    <div className="no-scrollbar fade-x -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+    <div ref={ref} {...grupo} className="no-scrollbar fade-x relative -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      {pilula}
       <ProfessionalPill
         label={tr('comum.todos')}
         avatar={null}
@@ -73,16 +76,18 @@ function ProfessionalPill({
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        'inline-flex h-10 shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-4 text-sm font-semibold transition',
+        'inline-flex h-10 shrink-0 items-center rounded-full border py-1 pl-1 pr-4 text-sm font-semibold transition duration-base',
         selected ? 'border-primary bg-primary text-white shadow-card' : 'border-divider bg-bg-card text-primary hover:bg-bg'
       )}
     >
-      {icon ? (
-        <span className={cn('grid h-8 w-8 place-items-center rounded-full', selected ? 'bg-white/15' : 'bg-primary/10')}>{icon}</span>
-      ) : (
-        <Avatar src={avatar} name={label} size={32} />
-      )}
-      {label}
+      <span className="relative inline-flex items-center gap-2">
+        {icon ? (
+          <span className={cn('grid h-8 w-8 place-items-center rounded-full', selected ? 'bg-white/15' : 'bg-primary/10')}>{icon}</span>
+        ) : (
+          <Avatar src={avatar} name={label} size={32} />
+        )}
+        {label}
+      </span>
     </button>
   );
 }

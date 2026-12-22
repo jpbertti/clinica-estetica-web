@@ -88,8 +88,9 @@ try {
     const [s, p] = sp.split('|');
     porProf.set(p, [...(porProf.get(p) ?? []), s]);
   }
+  // O cancelado das 10:00 cai junto de um ativo: a faixa dele fica por baixo, sem dividir a largura.
   const HORARIOS = [['08:30', 'confirmado'], ['10:00', 'pendente'], ['11:00', 'confirmado'], ['14:00', 'confirmado'],
-    ['15:30', 'pendente'], ['17:00', 'confirmado'], ['18:30', 'cancelado']];
+    ['15:30', 'pendente'], ['17:00', 'confirmado'], ['18:30', 'cancelado'], ['10:00', 'cancelado']];
   const linhas = [];
   [...porProf.entries()].slice(0, 5).forEach(([p, ss], pi) => {
     HORARIOS.forEach(([h, st], hi) => {
@@ -138,6 +139,35 @@ try {
 } catch (e) {
   console.log(`avaliações puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
+
+// Satisfação (12.5): link do Google da clínica e um atendimento de ontem que a
+// Mariana ainda não avaliou. Ele é concluído por UPDATE, para o gatilho mandar o
+// convite "Como foi seu atendimento?". As notas 3 acima entram em "Para retornar".
+let agAvaliar = '';
+try {
+  sql(`UPDATE public.configuracoes_clinica SET link_avaliacao_google = 'https://g.page/r/exemplo-prints/review'
+        WHERE clinica_id = ${lit(clinica)}`);
+  const [s, p] = servicos[0].split('|');
+  agAvaliar = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+       SELECT ${lit(clinica)}, ${lit(cliente)}, ${lit(p)}, s.id,
+              (((now() AT TIME ZONE '${FUSO}')::date - 1) + time '18:00') AT TIME ZONE '${FUSO}',
+              (((now() AT TIME ZONE '${FUSO}')::date - 1) AT TIME ZONE '${FUSO}'), s.preco, 'confirmado'
+         FROM public.servicos s WHERE s.id = ${lit(s)}
+       RETURNING id`);
+  sql(`UPDATE public.agendamentos SET status = 'concluido' WHERE id = ${lit(agAvaliar)}`);
+} catch (e) {
+  agAvaliar = '';
+  console.log(`satisfação pulada: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+// Avalia pela tela e apaga a nota depois, para cada largura repetir o caminho.
+const avaliarComNota = (nota) => async (page) => {
+  await page.getByRole('radio', { name: `${nota} estrelas` }).click();
+  await page.getByRole('button', { name: 'Enviar avaliação' }).click();
+  await page.waitForURL((u) => u.pathname === '/avaliar-sucesso');
+  await page.getByRole('button', { name: /Google/ }).first().waitFor();
+};
+const notaBaixada = [];
+const apagarNota = () => sql(`DELETE FROM public.avaliacoes WHERE agendamento_id = ${lit(agAvaliar)}`);
 
 // Despesas do financeiro (item 11.1): uma atrasada, umas pagas, umas a vencer
 // e o aluguel repetindo todo mês.
@@ -706,18 +736,61 @@ async function telaCheiaUmAtendimento(page) {
   return janela;
 }
 
+// Últimos 30 dias, como o painel abre o detalhe.
+const ultimos30 = `ini=${new Date(Date.now() - 30 * 864e5).toISOString()}&fim=${new Date().toISOString()}&label=${encodeURIComponent('Últimos 30 dias')}`;
 const ADMIN = [
   ['admin-painel', '/admin'],
   // Topo: os menus do idioma (só no computador) e da conta, abertos.
   ['admin-topo-idioma', '/admin', (page) => page.getByRole('button', { name: 'Idioma' }).locator('visible=true').first().click(), { paginaInteira: false, larguras: ['1440', '1920'] }],
   ['admin-topo-conta', '/admin', (page) => page.getByRole('button', { name: 'Menu da conta' }).click(), { paginaInteira: false }],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
+  // Satisfação (12.5): índice, notas de 1 a 5, por profissional e "Para retornar".
+  ['admin-satisfacao', `/admin/dashboard/detalhes/avaliacoes?${ultimos30}`],
+  [
+    'admin-satisfacao-resolver',
+    `/admin/dashboard/detalhes/avaliacoes?${ultimos30}`,
+    (page) => page.getByRole('button', { name: 'Marcar como resolvida' }).first().click(),
+    { paginaInteira: false },
+  ],
+  // Uma nota 5 que cai para 2 agora: o aviso fica no topo da lista. Depois volta a 5.
+  [
+    'admin-notificacao-avaliacao-baixa',
+    '/admin',
+    async (page) => {
+      sql(`UPDATE public.avaliacoes SET nota = 2, comentario = 'Esperei 30 minutos para ser atendida.'
+            WHERE id = (SELECT id FROM public.avaliacoes WHERE clinica_id = ${lit(clinica)} AND nota = 5
+                         ORDER BY criado_em DESC LIMIT 1)
+            RETURNING id`).split('\n').forEach((id) => notaBaixada.push(id));
+      await page.reload();
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+      await page.getByText(/Avaliação baixa/).first().click();
+    },
+    {
+      depois: () => {
+        for (const id of notaBaixada.splice(0)) sql(`UPDATE public.avaliacoes SET nota = 5 WHERE id = ${lit(id)}`);
+      },
+    },
+  ],
   ['admin-atividades', '/admin/atividades'],
   ['admin-lista-espera', '/admin/lista-espera'],
   ['admin-lembretes', '/admin/lembretes'],
   ['admin-servicos', '/admin/servicos'],
   ['admin-servico-novo', '/admin/servicos/novo'],
   ['admin-pacote-novo', '/admin/servicos/pacotes/novo'],
+  // Biblioteca de imagens: ícones da categoria e fotos prontas de serviço e pacote.
+  ['admin-categoria-icones', '/admin/servicos?aba=categorias', (page) => page.getByRole('button', { name: 'Nova categoria' }).first().click()],
+  ['admin-categoria-icones-busca', '/admin/servicos?aba=categorias', async (page) => {
+    await page.getByRole('button', { name: 'Nova categoria' }).first().click();
+    await page.getByRole('searchbox').fill('limpeza');
+    await page.getByRole('button', { name: 'Limpeza facial com lupa' }).click();
+  }],
+  ['admin-servico-biblioteca', '/admin/servicos/novo', (page) => page.getByRole('button', { name: 'Escolher da biblioteca' }).click()],
+  ['admin-servico-biblioteca-escolhida', '/admin/servicos/novo', async (page) => {
+    await page.getByRole('button', { name: 'Escolher da biblioteca' }).click();
+    await page.getByRole('button', { name: 'Limpeza de pele' }).click();
+  }],
+  ['admin-pacote-biblioteca', '/admin/servicos/pacotes/novo', (page) => page.getByRole('button', { name: 'Escolher da biblioteca' }).click()],
   ['admin-clientes', '/admin/clientes'],
   ['admin-cliente-novo', '/admin/clientes/novo'],
   ['admin-clientes-importar', '/admin/clientes/importar'],
@@ -765,6 +838,18 @@ const ADMIN = [
   // Agenda de hoje, com o atendimento concluído sem evolução (selo "Evolução pendente").
   ['admin-agenda', '/admin/agendamentos'],
   // Tela cheia: só a grade, sem rolar (o print é só a tela).
+  // Grade de todos amanhã (dia cheio, com cancelados): o cancelado é uma faixa cinza e não ocupa o horário.
+  [
+    'admin-agenda-grade-amanha',
+    '/admin/agendamentos',
+    async (page) => {
+      await page.getByRole('tab', { name: 'Grade', exact: true }).or(page.getByRole('button', { name: 'Grade', exact: true }))
+        .locator('visible=true').first().click();
+      await page.getByRole('button', { name: 'Próximo dia' }).locator('visible=true').first().click();
+      await page.waitForLoadState('networkidle').catch(() => {});
+      await page.locator('[data-coluna-prof]').first().waitFor();
+    },
+  ],
   ['admin-agenda-tela-cheia', '/admin/agendamentos', telaCheiaAmanha, { paginaInteira: false }],
   ['admin-agenda-tela-cheia-um-atendimento', '/admin/agendamentos', telaCheiaUmAtendimento, { paginaInteira: false }],
   [
@@ -981,6 +1066,20 @@ const CLIENTE = [
     ? [['cliente-orcamento-checkout', `/orcamento/${tokenPagar}`, (page) => page.getByRole('button', { name: 'Pagar online' }).click()]]
     : []),
   ['cliente-avaliacoes', '/historico-avaliacoes'],
+  ...(agAvaliar
+    ? [
+        [
+          'cliente-notificacao-avaliar',
+          '/agenda',
+          async (page) => {
+            await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+            await page.getByText('Como foi seu atendimento?').first().click();
+          },
+        ],
+        ['cliente-avaliacao-sucesso-5', `/avaliar-atendimento?id=${agAvaliar}`, avaliarComNota(5), { depois: apagarNota }],
+        ['cliente-avaliacao-sucesso-2', `/avaliar-atendimento?id=${agAvaliar}`, avaliarComNota(2), { depois: apagarNota, larguras: ['390'] }],
+      ]
+    : []),
   // Cupom da clínica no checkout (item 12.8): "Tenho um cupom", aplicado.
   ...(cupomAtivo
     ? [[
@@ -1094,6 +1193,7 @@ const CONTAS = [
   ['super@demo.com', SENHA_SEED, SUPER],
   ['mariana.souza.prints@exemplo.com', SENHA_CLIENTE, CLIENTE],
   ...(emailProfComissao ? [[emailProfComissao, SENHA_SEED, [
+    ['profissional-inicio', '/profissional/inicio'],
     ['profissional-comissoes', '/profissional/comissoes'],
     ['profissional-agenda', '/profissional/agenda'],
     ['profissional-agenda-tela-cheia', '/profissional/agenda', telaCheiaAmanha, { paginaInteira: false }],

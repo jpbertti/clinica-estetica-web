@@ -23,6 +23,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { estoqueValido } from '@/utils/validacao';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 interface LocationState {
   product?: ProductModel;
@@ -131,6 +132,7 @@ export default function AdminAddEditProdutoPage() {
         dataInicioPromocao: temPromo ? dataInicioPromocao || null : null,
         dataFimPromocao: temPromo ? dataFimPromocao || null : null,
       });
+      void atualizarTelas();
       toast.success(isEdit ? t('produtoForm.updated') : t('produtoForm.created'));
       navigate('/admin/produtos');
     } catch (e) {

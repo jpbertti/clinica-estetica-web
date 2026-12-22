@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { usePilulaDeslizante } from './PilulaDeslizante';
 
 export type TabItem<T> = { id: T; label: string; icon?: ReactNode };
 
@@ -10,6 +11,8 @@ export type TabItem<T> = { id: T; label: string; icon?: ReactNode };
  * o espaço por igual, tenham 2 ou 13 abas. Quando não cabem na largura,
  * a faixa rola para o lado sem barra e ganha setas ‹ › (aba anterior e próxima)
  * e o contador "3 de 13" embaixo.
+ *
+ * A cor da aba ativa é a pílula deslizante (`usePilulaDeslizante`).
  */
 export function Tabs<T extends string | number>({
   items,
@@ -23,9 +26,8 @@ export function Tabs<T extends string | number>({
   className?: string;
 }) {
   const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
+  const { ref, pilula, grupo } = usePilulaDeslizante<HTMLDivElement>(value);
   const [transborda, setTransborda] = useState(false);
-
   // Com setas a faixa fica mais estreita e continua transbordando; sem elas,
   // só volta a caber se couber de verdade. Por isso não fica piscando.
   useEffect(() => {
@@ -37,7 +39,7 @@ export function Tabs<T extends string | number>({
     const ro = new ResizeObserver(medir);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [items.length]);
+  }, [ref, items.length]);
 
   // Mantém a aba ativa visível quando a faixa rola (ex.: tela aberta direto na última aba).
   useEffect(() => {
@@ -48,7 +50,7 @@ export function Tabs<T extends string | number>({
     const dir = esq + ativo.offsetWidth;
     if (esq < box.scrollLeft) box.scrollLeft = esq - 16;
     else if (dir > box.scrollLeft + box.clientWidth) box.scrollLeft = dir - box.clientWidth + 16;
-  }, [value, transborda]);
+  }, [ref, value, transborda]);
 
   const indice = items.findIndex((tb) => tb.id === value);
   const seta = (lado: 'antes' | 'depois') => {
@@ -73,7 +75,8 @@ export function Tabs<T extends string | number>({
     <div className={className}>
       <div className="concentric flex border border-divider bg-bg-card shadow-card">
         {transborda && seta('antes')}
-        <div ref={ref} role="tablist" className="concentric no-scrollbar fade-x flex min-w-0 flex-1 gap-1 overflow-x-auto [--p:0px] [--r:0.5rem]">
+        <div ref={ref} {...grupo} role="tablist" className="concentric no-scrollbar fade-x relative flex min-w-0 flex-1 gap-1 overflow-x-auto [--p:0px] [--r:0.5rem]">
+          {pilula}
           {items.map((tb) => {
             const ativo = tb.id === value;
             return (
@@ -84,12 +87,14 @@ export function Tabs<T extends string | number>({
                 aria-selected={ativo}
                 onClick={() => onChange(tb.id)}
                 className={cn(
-                  'press inline-flex h-10 flex-1 basis-0 items-center justify-center gap-2 whitespace-nowrap px-4 text-sm font-semibold transition-colors',
+                  'press inline-flex h-10 flex-1 basis-0 items-center justify-center whitespace-nowrap px-4 text-sm font-semibold transition-colors duration-base',
                   ativo ? 'bg-primary text-white shadow-card' : 'text-ink-muted hover:bg-bg',
                 )}
               >
-                {tb.icon}
-                {tb.label}
+                <span className="relative inline-flex items-center gap-2">
+                  {tb.icon}
+                  {tb.label}
+                </span>
               </button>
             );
           })}

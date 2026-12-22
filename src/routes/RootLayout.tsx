@@ -5,6 +5,7 @@ import { textosCompletos, useI18n } from '@/i18n';
 import { rotaLeve } from '@/i18n/rotasLeves';
 import { LembreLoader } from '@/components/common/LembreLoader';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { RestaurarRolagem } from './RestaurarRolagem';
 
 /** Atualiza o título da aba ("Lembrê - <página>") a cada navegação. */
 function TitleManager() {
@@ -57,6 +58,7 @@ export function RootLayout() {
   return (
     <>
       <TitleManager />
+      <RestaurarRolagem />
       <TextosDaRota>
         <Outlet />
       </TextosDaRota>

@@ -9,6 +9,7 @@ import { ClinicaSuspensaFaixa } from '@/components/common/ClinicaSuspensaFaixa';
 import { NotificationCenter } from '@/components/common/NotificationCenter';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
+import { ConviteAvisos } from '@/features/avisos/ConviteAvisos';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
@@ -39,6 +40,7 @@ export function ProfissionalShell() {
 
   return (
     <AppShell
+      convite={<ConviteAvisos />}
       menu={ITENS}
       abas={ITENS}
       marca={{

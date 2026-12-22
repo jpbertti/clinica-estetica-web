@@ -16,6 +16,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 type Filtro = 'todas' | 'ativas' | 'inativas';
 type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -112,7 +113,7 @@ export default function SuperClinicasPage() {
               value={busca}
               onChange={setBusca}
             />
-            <div role="radiogroup" aria-label={t('superClinicas.filterLabel')} className="flex flex-wrap gap-2">
+            <GrupoDeslizante valor={filtro} role="radiogroup" aria-label={t('superClinicas.filterLabel')} className="flex flex-wrap gap-2">
               {(['todas', 'ativas', 'inativas'] as const).map((f) => (
                 <button
                   key={f}
@@ -125,10 +126,10 @@ export default function SuperClinicasPage() {
                     filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
                   )}
                 >
-                  {t(`superClinicas.f.${f}`)} <span className="num">{contagem[f]}</span>
+                  <span className="relative">{t(`superClinicas.f.${f}`)} <span className="num">{contagem[f]}</span></span>
                 </button>
               ))}
-            </div>
+            </GrupoDeslizante>
           </div>
 
           {visiveis.length === 0 ? (

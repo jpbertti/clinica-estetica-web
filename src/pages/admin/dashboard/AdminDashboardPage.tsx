@@ -26,7 +26,8 @@ import { ResumoAniversarios } from '@/features/aniversarios/ResumoAniversarios';
 import { ResumoOrcamentos } from '@/features/orcamentos/ResumoOrcamentos';
 import { moeda, dataBR, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
-import { useT } from '@/i18n';
+import { useI18n, useT } from '@/i18n';
+import { textoIndice, textoMedia } from '@/features/satisfacao/satisfacao';
 
 type Period =
   | 'Hoje'
@@ -103,6 +104,7 @@ export default function AdminDashboardPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const navigate = useNavigate();
   const t = useT();
+  const lang = useI18n((s) => s.lang);
   // Mantém o filtro ao voltar de um card (detalhe) — o estado vem via navegação.
   // Ao entrar por outra tela (caixa, produtos…) não há state → volta para "Hoje".
   const navState = useLocation().state as
@@ -255,7 +257,19 @@ export default function AdminDashboardPage() {
                 <StatTile label={t('painel.completed')} value={stats?.totalProcedimentos} onClick={() => goDetail('concluidos')} />
                 <StatTile label={t('painel.canceled')} value={stats?.cancelados} onClick={() => goDetail('cancelados')} />
                 <StatTile label={t('painel.noShow')} value={stats?.noShow} onClick={() => goDetail('no_show')} />
-                <StatTile label={t('painel.reviews')} value={stats?.totalAvaliacoes} onClick={() => goDetail('avaliacoes')} />
+                {/* Satisfação (12.5): índice em cima; média e total no rótulo. */}
+                <StatTile
+                  label={t('painel.satisfaction')}
+                  value={textoIndice(stats?.satisfacao.indice ?? null)}
+                  detalhe={
+                    stats?.satisfacao.total
+                      ? stats.satisfacao.total === 1
+                        ? t('painel.satisfactionUm', { media: textoMedia(stats.satisfacao.media, lang) })
+                        : t('painel.satisfactionN', { media: textoMedia(stats.satisfacao.media, lang), n: stats.satisfacao.total })
+                      : undefined
+                  }
+                  onClick={() => goDetail('avaliacoes')}
+                />
                 <StatTile label={t('painel.clientsBase')} value={stats?.totalClientes} onClick={() => goDetail('clientes')} />
                 <StatTile label={t('painel.remindersSent')} value={stats?.lembretesEnviados} onClick={() => goDetail('lembretes_enviados')} />
                 <StatTile label={t('painel.remindersNotSent')} value={stats?.lembretesNaoEnviados} alert={!!stats?.lembretesNaoEnviados} onClick={() => goDetail('lembretes_nao_enviados')} />
@@ -342,11 +356,14 @@ function RevenuePart({ label, value, onClick }: { label: string; value: string; 
 function StatTile({
   label,
   value,
+  detalhe,
   alert,
   onClick,
 }: {
   label: string;
-  value?: number;
+  value?: number | string;
+  /** Linha pequena embaixo do rótulo (ex.: média e total da satisfação). */
+  detalhe?: string;
   alert?: boolean;
   onClick?: () => void;
 }) {
@@ -362,7 +379,10 @@ function StatTile({
       <span key={value} className={cn('anim-swap num text-2xl font-bold leading-tight', alert ? 'text-status-warning' : 'text-ink')}>
         {value ?? 0}
       </span>
-      <span className={cn('mt-1 text-xs leading-snug', alert ? 'font-semibold text-status-warning' : 'text-ink-muted')}>{label}</span>
+      <span className={cn('mt-1 text-xs leading-snug', alert ? 'font-semibold text-status-warning' : 'text-ink-muted')}>
+        {label}
+        {detalhe && <span className="num block">{detalhe}</span>}
+      </span>
     </button>
   );
 }

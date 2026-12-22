@@ -2,6 +2,7 @@ import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
+import { CoracaoLiquido } from '@/components/common/CoracaoLiquido';
 import { Building2, ChevronRight, Heart, Loader2, MapPin, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clinicasRepo } from '@/repositories/clinicas';
@@ -26,6 +27,7 @@ import {
 } from '@/utils/geolocalizacao';
 import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 const EMPTY_CLINICAS: ClinicaModel[] = [];
 
@@ -300,7 +302,8 @@ export default function ClinicasListPage() {
             </Button>
           </form>
 
-          <div
+          <GrupoDeslizante
+            valor={filtro}
             role="group"
             aria-label={t('listaClinicas.filtros')}
             className="no-scrollbar fade-x -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
@@ -321,12 +324,14 @@ export default function ClinicasListPage() {
                       : 'bg-bg-card text-ink shadow-card hover:bg-primary/5 [&>svg]:text-accent-bright',
                   )}
                 >
-                  {f.icone}
-                  {f.rotulo}
+                  <span className="relative inline-flex items-center gap-2">
+                    {f.icone}
+                    {f.rotulo}
+                  </span>
                 </button>
               );
             })}
-          </div>
+          </GrupoDeslizante>
         </div>
       </section>
 
@@ -489,7 +494,7 @@ function ClinicaCartao({ clinica, resumo, notaCarregada, favorita, distanciaKm, 
         aria-label={`${favorita ? t('listaClinicas.desfavoritar') : t('listaClinicas.favoritar')}: ${clinica.nomeComercial}`}
         className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-bg-card text-accent-bright shadow-card transition-transform duration-fast hover:scale-105 active:scale-95"
       >
-        <Heart className={cn('h-5 w-5', favorita && 'fill-current')} aria-hidden />
+        <CoracaoLiquido cheio={favorita} className="h-5 w-5" />
       </button>
 
       <span className="flex flex-1 items-start gap-3 p-5">

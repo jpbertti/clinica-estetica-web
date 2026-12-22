@@ -51,10 +51,55 @@ export function professionalColor(idx: number): ProfTone {
   return PROF_PALETTE[((idx % PROF_PALETTE.length) + PROF_PALETTE.length) % PROF_PALETTE.length];
 }
 
+/** Cancelado não ocupa a agenda: o horário fica livre e o cartão vira uma faixa pequena por baixo. */
+export function ehCancelado(a: AppointmentModel): boolean {
+  return a.status === 'cancelado';
+}
+
+export function semCancelados(appointments: AppointmentModel[]): AppointmentModel[] {
+  return appointments.filter((a) => !ehCancelado(a));
+}
+
+/** Altura da faixa do cancelado (px): status, serviço e cliente em duas linhas. */
+export const ALTURA_CANCELADO = 52;
+
+/**
+ * Posiciona os cancelados sem mexer nos ativos: altura fixa a partir do início,
+ * lado a lado só entre eles. Ficam por baixo dos ativos (desenhados antes).
+ */
+export function posicionarCancelados(
+  appointments: AppointmentModel[],
+  topDe: (inicio: Date) => number,
+): PlacedCard[] {
+  const itens = appointments
+    .filter(ehCancelado)
+    .sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime())
+    .map((a) => ({ appt: a, top: topDe(new Date(a.dataHora)), height: ALTURA_CANCELADO }));
+  const result: PlacedCard[] = [];
+  let grupo: typeof itens = [];
+  let fimGrupo = -Infinity;
+  const fechar = () => {
+    const largura = 100 / grupo.length;
+    grupo.forEach((it, i) => result.push({ ...it, leftPct: i * largura, widthPct: largura }));
+  };
+  for (const it of itens) {
+    if (grupo.length && it.top >= fimGrupo) {
+      fechar();
+      grupo = [];
+      fimGrupo = -Infinity;
+    }
+    grupo.push(it);
+    fimGrupo = Math.max(fimGrupo, it.top + it.height);
+  }
+  if (grupo.length) fechar();
+  return result;
+}
+
 /**
  * Posiciona uma lista de agendamentos numa timeline (top/height em px e
  * left/width em %), dividindo a largura quando há sobreposição. Compartilhado
  * entre o grid de 1 profissional (`GridView`) e o grid multi-profissional.
+ * Os cancelados vêm primeiro (desenhados por baixo) e não dividem a largura dos ativos.
  */
 export function placeAppointments(
   appointments: AppointmentModel[],
@@ -63,8 +108,12 @@ export function placeAppointments(
   /** Altura mínima do cartão (px). A tela cheia passa 0: o cartão tem a altura da duração. */
   alturaMinima = 140
 ): PlacedCard[] {
-  if (appointments.length === 0) return [];
-  const sorted = [...appointments].sort((a, b) => {
+  const result: PlacedCard[] = posicionarCancelados(appointments, (d) =>
+    (((d.getHours() - startHour) * 60 + d.getMinutes()) / 60) * hourHeight,
+  );
+  const ativos = semCancelados(appointments);
+  if (ativos.length === 0) return result;
+  const sorted = [...ativos].sort((a, b) => {
     const sa = new Date(a.dataHora).getTime();
     const sb = new Date(b.dataHora).getTime();
     if (sa !== sb) return sa - sb;
@@ -89,7 +138,6 @@ export function placeAppointments(
   }
   if (current.length) clusters.push(current);
 
-  const result: PlacedCard[] = [];
   for (const cluster of clusters) {
     const columns: AppointmentModel[][] = [];
     const colOf = new Map<string, number>();
@@ -127,9 +175,10 @@ export function placeAppointments(
 
 /** Pico de agendamentos numa mesma hora → altura da linha de hora (px). */
 export function computeHourHeight(appointments: AppointmentModel[]): number {
-  if (appointments.length === 0) return 120;
+  const ativos = semCancelados(appointments);
+  if (ativos.length === 0) return 120;
   const counts = new Map<number, number>();
-  for (const a of appointments) {
+  for (const a of ativos) {
     const h = new Date(a.dataHora).getHours();
     counts.set(h, (counts.get(h) ?? 0) + 1);
   }
@@ -216,7 +265,7 @@ export function eixoDasHoras(
   const n = Math.max(1, endHour - startHour);
   const igual = Math.floor(alturaDisponivel / n);
   const ocupada = new Array<boolean>(n).fill(false);
-  for (const a of appointments) {
+  for (const a of semCancelados(appointments)) {
     const ini = new Date(a.dataHora);
     const minIni = (ini.getHours() - startHour) * 60 + ini.getMinutes();
     const minFim = minIni + Math.max(a.servicoDuracao ?? 60, 60);
@@ -252,9 +301,10 @@ export function eixoDasHoras(
 /**
  * Posiciona os cartões na régua da tela cheia: do início do atendimento até o fim
  * dele ou o cartão inteiro, o que for maior. Cartões que se cobririam ficam lado a lado.
+ * Os cancelados vêm primeiro, por baixo, e não contam para a régua nem para a largura.
  */
 export function posicionarNoEixo(appointments: AppointmentModel[], eixo: EixoHoras): PlacedCard[] {
-  const itens = [...appointments]
+  const itens = semCancelados(appointments)
     .sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime())
     .map((a) => {
       const ini = new Date(a.dataHora);
@@ -262,7 +312,7 @@ export function posicionarNoEixo(appointments: AppointmentModel[], eixo: EixoHor
       const fim = eixo.y(new Date(ini.getTime() + (a.servicoDuracao ?? 60) * 60_000));
       return { appt: a, top, height: Math.max(ALTURA_CARTAO, fim - top) };
     });
-  const result: PlacedCard[] = [];
+  const result: PlacedCard[] = posicionarCancelados(appointments, eixo.y);
   let grupo: typeof itens = [];
   let fimGrupo = -Infinity;
   const fechar = () => {

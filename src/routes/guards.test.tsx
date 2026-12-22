@@ -33,7 +33,8 @@ vi.mock('@/stores/auth', () => ({
 import { RouteGuard } from './guards';
 
 function Onde() {
-  return <div data-testid="onde">{useLocation().pathname}</div>;
+  const { pathname, search } = useLocation();
+  return <div data-testid="onde" data-busca={search}>{pathname}</div>;
 }
 
 /** Abre `path` protegido pelo guard e devolve onde o usuário terminou. */
@@ -140,6 +141,16 @@ describe('RouteGuard', () => {
     expect(abrir('/')).toBe('/super/clinicas');
     logado('admin', { clinicas: 2, clinicaAtivaId: null });
     expect(abrir('/')).toBe('/escolher-clinica');
+  });
+
+  it('toque num aviso sem link (/?aviso=<id>): vai para a área com o ?aviso junto', () => {
+    const id = '33333333-3333-4333-8333-333333333333';
+    logado('profissional');
+    expect(abrir(`/?aviso=${id}`)).toBe('/profissional/agenda');
+    expect(screen.getByTestId('onde').dataset.busca).toBe(`?aviso=${id}`);
+    // Outra busca na raiz não passa adiante.
+    expect(abrir('/?aviso=<script>&x=1')).toBe('/profissional/agenda');
+    expect(screen.getByTestId('onde').dataset.busca).toBe('');
   });
 
   it('2FA: senha certa e falta o código, só a tela do código abre', () => {

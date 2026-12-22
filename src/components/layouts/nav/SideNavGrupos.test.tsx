@@ -79,4 +79,45 @@ describe('menu lateral com grupos', () => {
     expect(caixa).toHaveAttribute('aria-expanded', 'false');
     expect(seta).not.toHaveClass('rotate-180');
   });
+
+  it('só um grupo aberto por vez: abrir outro fecha o primeiro', async () => {
+    const user = userEvent.setup();
+    abrir('/painel');
+    const agenda = screen.getByRole('button', { name: 'Agenda' });
+    const caixa = screen.getByRole('button', { name: 'Caixa' });
+    await user.click(agenda);
+    expect(agenda).toHaveAttribute('aria-expanded', 'true');
+    await user.click(caixa);
+    expect(caixa).toHaveAttribute('aria-expanded', 'true');
+    expect(agenda).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('com a tela atual num grupo, abrir outro grupo fecha o da tela atual', async () => {
+    const user = userEvent.setup();
+    abrir('/lembretes');
+    const agenda = screen.getByRole('button', { name: 'Agenda' });
+    await user.click(screen.getByRole('button', { name: 'Caixa' }));
+    expect(agenda).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('ao entrar numa sub-aba de outro grupo, só o grupo dela fica aberto', async () => {
+    const user = userEvent.setup();
+    abrir('/painel');
+    const agenda = screen.getByRole('button', { name: 'Agenda' });
+    const caixa = screen.getByRole('button', { name: 'Caixa' });
+    await user.click(caixa);
+    await user.click(agenda);
+    await user.click(screen.getByRole('link', { name: 'Lembretes' }));
+    expect(agenda).toHaveAttribute('aria-expanded', 'true');
+    expect(caixa).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('a sub-aba inativa tem a mesma cor do item principal, sem o cinza apagado', () => {
+    abrir('/lembretes');
+    const cor = (el: HTMLElement) => el.className.split(/\s+/).filter((c) => /^text-(ink|primary)/.test(c));
+    const principal = screen.getByRole('link', { name: 'Painel' });
+    const sub = screen.getByRole('link', { name: 'Calendário' });
+    expect(cor(sub)).toEqual(cor(principal));
+    expect(sub.className).not.toMatch(/text-ink-muted/);
+  });
 });

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Building2, Camera, Loader2, Mail, MapPin, Phone } from 'lucide-react';
+import { Building2, Camera, Loader2, Mail, MapPin, Phone, Star } from 'lucide-react';
 import { configuracoesRepo } from '@/repositories/configuracoes';
+import { satisfacaoRepo } from '@/repositories/satisfacao';
+import { validarLinkGoogle } from '@/features/satisfacao/satisfacao';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -18,6 +20,7 @@ import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 /**
  * Dados da clínica (saiu de Configurações): logo, nome, descrição, endereço e contato.
@@ -47,6 +50,26 @@ export default function AdminDadosClinicaPage() {
   const [descricao, setDescricao] = useState(config.descricao ?? '');
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(config.logoUrl);
+  // Link de avaliação no Google (12.5). Só vai no salvar depois de lido do banco.
+  const [linkGoogle, setLinkGoogle] = useState('');
+  const [linkGoogleLido, setLinkGoogleLido] = useState(false);
+  const [erroLinkGoogle, setErroLinkGoogle] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!clinicaAtivaId) return;
+    let vivo = true;
+    satisfacaoRepo
+      .linkGoogle(clinicaAtivaId)
+      .then((link) => {
+        if (!vivo) return;
+        setLinkGoogle(link ?? '');
+        setLinkGoogleLido(true);
+      })
+      .catch((e) => captureError(e, { onde: 'config.linkGoogle' }));
+    return () => {
+      vivo = false;
+    };
+  }, [clinicaAtivaId]);
 
   const carregarConfig = useEvento(() => {
     if (config.loaded) return;
@@ -125,6 +148,11 @@ export default function AdminDadosClinicaPage() {
       toast.error(t('configuracoes.nameRequired'));
       return;
     }
+    if (validarLinkGoogle(linkGoogle) === 'invalido') {
+      setErroLinkGoogle(t('configuracoes.googleLinkInvalid'));
+      toast.error(t('configuracoes.googleLinkInvalid'));
+      return;
+    }
     setSaving(true);
     try {
       let logoUrl: string | null = config.logoUrl;
@@ -152,6 +180,7 @@ export default function AdminDadosClinicaPage() {
         email_contato: emailContato.trim() || null,
         descricao: descricao.trim() || null,
         logo_url: logoUrl,
+        ...(linkGoogleLido ? { link_avaliacao_google: linkGoogle.trim() || null } : {}),
       };
 
       if (config.id == null) {
@@ -173,6 +202,7 @@ export default function AdminDadosClinicaPage() {
         captureError(e, { onde: 'config.enderecoClinica' });
       }
 
+      void atualizarTelas();
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('configuracoes.saved'));
       navigate('/admin/configuracoes');
@@ -291,6 +321,21 @@ export default function AdminDadosClinicaPage() {
               onChange={(e) => setTelefoneFixo(mascaraTelefone(e.target.value))}
               leftIcon={<Phone className="h-4 w-4" />}
               inputMode="tel"
+            />
+            <Input
+              label={t('configuracoes.googleLink')}
+              type="url"
+              inputMode="url"
+              value={linkGoogle}
+              onChange={(e) => {
+                setLinkGoogle(e.target.value);
+                setErroLinkGoogle(null);
+              }}
+              leftIcon={<Star className="h-4 w-4" />}
+              placeholder="https://g.page/r/..."
+              hint={t('configuracoes.googleLinkHint')}
+              error={erroLinkGoogle ?? undefined}
+              disabled={!linkGoogleLido}
             />
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">

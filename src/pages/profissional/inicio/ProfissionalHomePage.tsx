@@ -30,6 +30,7 @@ import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsC
 import { moeda, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
+import { resumoDasNotas, textoIndice, textoMedia } from '@/features/satisfacao/satisfacao';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 
 const STATUS_KEY: Record<AppointmentStatus, string> = {
@@ -97,12 +98,8 @@ export default function ProfissionalHomePage() {
     queryFn: () => evaluationsRepo.listByProfessional(userId as string),
     enabled: !!userId,
   });
-  const { mediaNota, totalAval } = useMemo(() => {
-    const list = avaliacoes ?? [];
-    if (list.length === 0) return { mediaNota: 0, totalAval: 0 };
-    const soma = list.reduce((s, a) => s + (a.nota ?? 0), 0);
-    return { mediaNota: soma / list.length, totalAval: list.length };
-  }, [avaliacoes]);
+  // Média e índice de satisfação dela (12.5), dos atendimentos dela.
+  const satisfacao = useMemo(() => resumoDasNotas((avaliacoes ?? []).map((a) => a.nota)), [avaliacoes]);
 
   const { hoje, proximos, hojeList, proximosList } = useMemo(() => {
     const now = new Date();
@@ -174,10 +171,11 @@ export default function ProfissionalHomePage() {
                 {moeda(comissaoMes)}
               </span>
             </button>
-            <div className="grid grid-cols-3 border-t border-white/10 pt-1">
+            <div className="grid grid-cols-4 border-t border-white/10 pt-1">
               <Parte label={t('profissional.home.today')} value={String(hoje)} onClick={() => setListView('hoje')} />
               <Parte label={t('profissional.home.upcoming')} value={String(proximos)} onClick={() => setListView('proximos')} />
-              <Parte label={t('profissional.home.rating')} value={totalAval > 0 ? `${mediaNota.toFixed(1).replace('.', ',')} ★` : t('comum.semAvaliacao')} />
+              <Parte label={t('profissional.home.rating')} value={satisfacao.total > 0 ? `${textoMedia(satisfacao.media, lang)} ★` : t('comum.semAvaliacao')} />
+              <Parte label={t('profissional.home.satisfaction')} value={textoIndice(satisfacao.indice)} />
             </div>
           </div>
 

@@ -18,6 +18,7 @@ export const MODELOS_CLIENTES = [
   'orcamento_vencendo',
   'parabens_aniversario',
   'orientacoes_pos',
+  'avaliacao_lembrete',
 ] as const;
 export type ModeloCliente = (typeof MODELOS_CLIENTES)[number];
 
@@ -142,6 +143,19 @@ export interface DadosClientes {
     data?: string;
     linkVer: string;
   };
+  /**
+   * Lembrete de avaliar (12.5): sai uma vez, 2 dias depois da conclusão,
+   * quando a cliente ainda não deu nota. O botão abre a tela de avaliação.
+   */
+  avaliacao_lembrete: {
+    nomeCliente: string;
+    clinica: string;
+    servico?: string;
+    profissional?: string;
+    /** AAAA-MM-DD, dia do atendimento. */
+    data?: string;
+    linkAvaliar: string;
+  };
 }
 
 export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosClientes[M]]-?: Campo } } = {
@@ -234,6 +248,14 @@ export const CAMPOS_CLIENTES: { [M in ModeloCliente]: { [K in keyof DadosCliente
     profissional: { tipo: 'texto', opcional: true },
     data: { tipo: 'data', opcional: true },
     linkVer: { tipo: 'link' },
+  },
+  avaliacao_lembrete: {
+    nomeCliente: { tipo: 'texto' },
+    clinica: { tipo: 'texto' },
+    servico: { tipo: 'texto', opcional: true },
+    profissional: { tipo: 'texto', opcional: true },
+    data: { tipo: 'data', opcional: true },
+    linkAvaliar: { tipo: 'link' },
   },
 };
 
@@ -461,6 +483,24 @@ export const CONTEUDO_CLIENTES: { [M in ModeloCliente]: (d: DadosClientes[M]) =>
     ],
     botao: { texto: 'Ver as orientações', link: d.linkVer },
     observacoes: ['Elas ficam guardadas no app, em Perfil > Minhas orientações. Ficou com alguma dúvida? Fale com a clínica.'],
+    rodape: rodape(d.clinica),
+  }),
+
+  avaliacao_lembrete: (d) => ({
+    assunto: `Como foi seu atendimento em ${d.clinica}?`,
+    resumo: 'Sua nota leva menos de um minuto.',
+    titulo: 'Como foi seu atendimento?',
+    paragrafos: [
+      `Olá, ${d.nomeCliente}! Seu atendimento${d.servico ? ` de ${d.servico}` : ''} em ${d.clinica} ainda está sem nota.`,
+      'Conte como foi: leva menos de um minuto e ajuda a clínica a cuidar ainda melhor de você.',
+    ],
+    detalhes: [
+      ...linhaSe('Serviço', d.servico),
+      ...linhaSe('Profissional', d.profissional),
+      ...linhaSe('Data', d.data ? dataBR(d.data) : undefined),
+    ],
+    botao: { texto: 'Dar minha nota', link: d.linkAvaliar },
+    observacoes: ['Este é o único lembrete sobre este atendimento.'],
     rodape: rodape(d.clinica),
   }),
 };

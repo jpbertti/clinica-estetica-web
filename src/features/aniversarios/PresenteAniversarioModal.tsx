@@ -18,6 +18,7 @@ import {
   type ConfigAniversario,
   type TipoPresente,
 } from './aniversarios';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 export function PresenteAniversarioModal({
   aberto,
@@ -138,7 +139,7 @@ export function PresenteAniversarioModal({
               </div>
               <div>
                 <p className="label">{t('aniversarios.validadeDias')}</p>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('aniversarios.validadeDias')}>
+                <GrupoDeslizante valor={c.presenteDias} className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('aniversarios.validadeDias')}>
                   {DIAS_PRESENTE.map((d) => (
                     <button
                       key={d}
@@ -152,10 +153,10 @@ export function PresenteAniversarioModal({
                         c.presenteDias === d ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink',
                       )}
                     >
-                      {t('aniversarios.dias', { dias: d })}
+                      <span className="relative">{t('aniversarios.dias', { dias: d })}</span>
                     </button>
                   ))}
-                </div>
+                </GrupoDeslizante>
                 <p className="mt-2 text-sm text-ink-muted">{t('aniversarios.validadeExplica')}</p>
               </div>
             </div>

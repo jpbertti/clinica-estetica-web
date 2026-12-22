@@ -32,6 +32,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 interface NavState {
   service?: ServiceModel;
@@ -733,7 +734,7 @@ export default function AgendamentoPage() {
                 {grupos.map((g) => (
                   <div key={g.k}>
                     <p className="meta-label mb-2">{t(`reserva.${g.k}`)}</p>
-                    <div className="grid grid-cols-4 gap-2">
+                    <GrupoDeslizante valor={selectedTime} className="grid grid-cols-4 gap-2">
                       {g.slots.map((slot) => {
                         const isSel = selectedTime === slot.start;
                         return (
@@ -748,11 +749,11 @@ export default function AgendamentoPage() {
                                 : 'border-divider bg-bg-card text-primary hover:border-primary/40',
                             )}
                           >
-                            {slot.start}
+                            <span className="relative">{slot.start}</span>
                           </button>
                         );
                       })}
-                    </div>
+                    </GrupoDeslizante>
                   </div>
                 ))}
               </div>

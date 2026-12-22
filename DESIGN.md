@@ -168,7 +168,7 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 
 ### Celular: barra de baixo
 - `TabBar`: pílula de vidro solta do rodapé (16px de folga nas laterais e embaixo), `rounded-3xl`, branca translúcida com desfoque (`bg-bg-card/75 backdrop-blur-xl`). Atrás dela, uma faixa de vidro leve (`bg-bg/40 backdrop-blur-md`, que some para cima) borra o conteúdo que passa por baixo.
-- Até 5 posições iguais, ícone de 20px com rótulo curto (`text-xs`). A ativa ganha fundo verde (`bg-primary`, `rounded-2xl`) com ícone e rótulo brancos, em seminegrito. As outras ficam em `ink-muted`.
+- Até 5 posições iguais, ícone com rótulo curto (`text-xs`): ilustrado de 28px no admin (ver Ícones ilustrados), de traço de 20px nos outros perfis. A ativa ganha fundo verde (`bg-primary`, `rounded-2xl`) com ícone e rótulo brancos, em seminegrito. As outras ficam em `ink-muted`.
 - Sobrou item? A 5ª posição é **Mais**, que abre um modal centralizado com o resto em blocos de duas colunas (nunca gaveta lateral nem folha que sobe de baixo). Se a tela atual está dentro do "Mais", ele fica ativo.
 - Itens por perfil: **admin** Painel · Agenda · Clientes · Caixa · Mais; **profissional** Início · Agenda · Relatórios · Perfil; **cliente** Clínicas · Agendamentos · Perfil; **super admin** Painel · Clínicas · Clientes · Cupons.
 - A barra **some** no login e no cadastro (que não têm shell) e nas telas de fluxo e de resultado (agendar, pagar, sucesso, avaliar, sair), passadas em `semBarraEm`. Nelas a saída é o botão da própria tela.
@@ -248,6 +248,17 @@ Escolha de dia em agenda usa `<DayStrip value onChange isUnavailable />` (`compo
 - As setas voltam e avançam **um dia**, passando de um mês para o outro. O título do mês acompanha.
 - Dia fechado ou bloqueado: vermelho claro com cadeado. Hoje: ponto dourado embaixo do número.
 - Mês por extenso só com a primeira letra maiúscula ("Novembro de 2026"): use `capitalize()`, não a classe `capitalize`.
+
+## Ícones ilustrados
+
+Os ícones coloridos (verde e dourado) da biblioteca do sistema, em `public/icons/icones-sistema/`, estão entrando no lugar dos ícones de traço, **uma tela por vez**, e cada tela vai até o fim antes de passar para a próxima. Onde já entraram: menu lateral, "Mais" e barra de baixo do admin (inclusive o botão "Mais" e o "Sair" do rodapé) e Configurações do admin (os 15 atalhos; Dados da clínica mostra a logo e, sem logo, `clinicas`) e Assinatura do admin (o círculo da forma de pagamento mostra `cartao` quando é cartão ou ainda não há forma; Pix e boleto seguem como estão) e Relatórios do admin (9 dos 10 relatórios; Performance operacional e os cartões de resumo do topo seguem de traço). Na lista de atalhos (`MenuItem`) o ícone fica com os mesmos 28px dentro do círculo; só a logo da clínica enche o círculo.
+
+- **Um tamanho só, em qualquer lugar: 28px.** Nenhum ícone ilustrado é maior que outro. A peça `iconeSistema('nome')` (`components/icons/IconeSistema.tsx`) trava o tamanho (`TAMANHO_ICONE_SISTEMA`) e ignora o que vier na classe. A margem negativa em cima e embaixo (`-my-1`) mantém a altura da linha que antes tinha um ícone de 20px.
+- **Todo arquivo passa pelo mesmo corte:** `scripts/icones/padronizar-icone.sh <arquivo.png>` corta a borda transparente, centraliza num quadrado com 2% de folga de cada lado e grava WebP 256×256 no formato mais leve (qualidade 80, compressão máxima; até 30 KB). Quem converte é o script, nunca o arquivo vindo pronto. Assim o desenho ocupa o quadro do mesmo jeito em todos, e um não parece maior que o outro. Nome do arquivo: minúsculas e hífen (`retorno-cliente.webp`); nunca renomeie um arquivo já usado.
+- **Nada de `<img>` direto** para essa pasta nem tamanho próprio: sempre a peça. O ícone é imagem e não muda de cor, então o item marcado continua sinalizado pelo fundo e pelo texto.
+- **Faltou ícone para algum item?** Ele não é inventado com outro desenho parecido: a falta é avisada ao usuário, que gera o ícone.
+- Setas de abrir e fechar e outros sinais pequenos de controle continuam de traço até que se combine outra coisa.
+- O teste `components/icons/IconeSistema.test.tsx` cobra: 256×256 em todos os arquivos, tamanho travado na peça e nenhum uso fora dela.
 
 ## Imagens
 
@@ -485,6 +496,20 @@ Nunca `transition-all`: ele anima também o que não devia (altura, padding) e p
 | Toque em botão ou card clicável | afunda para 98%, 150ms | já vem no `Button` e no `.btn-*`; em outros elementos use `press` |
 | Sucesso (agendou, cancelou, avaliou) | selo cresce com leve passada do ponto, 400ms | `anim-pop` no círculo do ícone |
 | Erro em campo obrigatório | tremida curta, 450ms | `animate-shake` |
+| Escolha única (abas, chips de filtro, segmentos) | a cor da opção marcada é uma pílula só, que **desliza** até a nova opção, 250ms | `Tabs` e `FiltroChips` já fazem; grupo próprio usa `GrupoDeslizante` (`components/ui/PilulaDeslizante.tsx`) |
+
+### Escolha única: pílula deslizante
+
+Em todo grupo em que só uma opção fica marcada, a cor não troca de opção: ela desliza.
+
+- Peça pronta: `Tabs` (faixa de abas) e `FiltroChips` (chips redondos). Para um grupo próprio, troque o contêiner por `<GrupoDeslizante valor={escolhido}>` (serve também dentro de `.map`); quem precisa do contêiner próprio usa `const { ref, pilula, grupo } = usePilulaDeslizante(valor)`: o contêiner leva `ref`, `{...grupo}` e `relative`; `{pilula}` vem antes das opções; a opção marcada tem `aria-pressed`, `aria-selected` ou `aria-checked`, e o conteúdo dela fica num `<span className="relative">` (o texto passa por cima da pílula).
+- O visual parado não muda: a opção marcada mantém as próprias classes; com a pílula medida, o `[data-deslizante]` do `index.css` apaga o fundo dela e a pílula copia o tamanho e o raio.
+- Ao abrir a tela a pílula já está no lugar (só anima a partir da segunda troca). Com "reduzir movimento" ela pula direto.
+- Cor diferente da marcada (ex.: vermelho): `classePilula` no `GrupoDeslizante` (ou o 2º argumento do hook).
+- A opção marcada não pode ter `relative` (o fundo das outras cobriria a pílula); só o `<span>` de dentro tem.
+- Não vale para: grupos que marcam vários (dias da semana, etiquetas), cartões com contorno, faixa em que o escolhido fica parado no meio.
+- Barra de baixo do celular: a cor fica num elemento de dentro do link, marcado com `data-marcada`.
+- Guarda: `src/theme/pilula-deslizante.test.ts` (com a lista do que não se aplica e o motivo).
 
 ### Carregando
 

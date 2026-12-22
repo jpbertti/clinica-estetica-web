@@ -26,6 +26,9 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { atualizarTelas } from '@/lib/queryClient';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -207,6 +210,7 @@ export default function AdminAddEditPacotePage() {
         }
         toast.success(t('pacoteForm.created'));
       }
+      void atualizarTelas();
       navigate('/admin/servicos?aba=pacotes');
     } catch (e) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, t('pacoteForm.saveError')));
@@ -257,6 +261,14 @@ export default function AdminAddEditPacotePage() {
             >
               {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
             </button>
+            <EscolherFotoBiblioteca
+              atual={imagePreview ? null : imagemUrl}
+              onEscolher={(c) => {
+                setImagemUrl(c);
+                setImageFile(null);
+                setImagePreview(null);
+              }}
+            />
             {!isEdit && <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>}
           </div>
           <input
@@ -366,7 +378,7 @@ export default function AdminAddEditPacotePage() {
                     {isSelected && link && (
                       <div className="anim-swap px-4 pb-4 pl-12">
                         <p className="mb-2 text-sm text-ink-muted">{t('pacoteForm.sessionsOfService')}</p>
-                        <div className="no-scrollbar fade-x -mr-4 flex gap-2 overflow-x-auto pr-4">
+                        <GrupoDeslizante valor={link.quantidade} className="no-scrollbar fade-x -mr-4 flex gap-2 overflow-x-auto pr-4">
                           {SESSION_OPTIONS.map((n) => (
                             <button
                               key={n}
@@ -380,10 +392,10 @@ export default function AdminAddEditPacotePage() {
                                   : 'border-divider bg-bg-card text-ink hover:border-primary/40'
                               )}
                             >
-                              {n}
+                              <span className="relative">{n}</span>
                             </button>
                           ))}
-                        </div>
+                        </GrupoDeslizante>
                       </div>
                     )}
                   </li>

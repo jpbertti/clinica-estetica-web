@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { AlertTriangle, Ban, Clock, CreditCard, FileText, Lock, Sparkles } from 'lucide-react';
 import { PixIcon } from '@/components/icons/MarcaIcons';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { useAuth } from '@/stores/auth';
 import { moeda } from '@/utils/format';
@@ -29,6 +30,8 @@ import {
   useAssinatura,
 } from './assinaturaDados';
 import { humanizeError } from '@/lib/errors';
+
+const Cartao = iconeSistema('cartao');
 
 const TOM_FATURA: Record<string, 'success' | 'warning' | 'error' | 'neutral'> = {
   pago: 'success',
@@ -263,7 +266,7 @@ export default function AdminAssinaturaPage() {
             <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('assinar.payMethod')}</h2>
             <div className="flex items-center gap-3 rounded-2xl bg-bg-card px-4 py-3 shadow-card">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
-                {assinatura?.formaPagamento === 'pix' ? <PixIcon /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <CreditCard />}
+                {assinatura?.formaPagamento === 'pix' ? <PixIcon /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <Cartao />}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="num truncate font-semibold text-primary">{formaTexto}</p>

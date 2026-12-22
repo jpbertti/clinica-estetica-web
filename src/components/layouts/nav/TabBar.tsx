@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronRight, ChevronUp, MoreHorizontal } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { usePilulaDeslizante } from '@/components/ui/PilulaDeslizante';
 import { useBottomNavOffset } from '../useBottomNavOffset';
 import { ehGrupo, navAtivo, type NavEntrada, type NavGrupo, type NavItem } from './types';
 
@@ -15,11 +16,12 @@ import { ehGrupo, navAtivo, type NavEntrada, type NavGrupo, type NavItem } from 
  * da lista com as sub-abas; a seta ⌃ do cartão fecha e volta à lista.
  * Some a partir do tablet (md), onde o menu é lateral.
  * Ao rolar para baixo a barra encolhe (some o rótulo, fica só o ícone); ao rolar para cima volta.
+ * A cor verde é a pílula deslizante: vai da aba antiga para a nova (e para o "Mais" ao abrir).
  */
 /** Some de cima para baixo: o vidro começa transparente e fica cheio perto do rodapé. */
 const FAIXA = 'linear-gradient(in oklch to top, black 45%, transparent)';
 
-export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] }) {
+export function TabBar({ items, mais, iconeMais = MoreHorizontal }: { items: NavItem[]; mais?: NavEntrada[]; iconeMais?: NavItem['icon'] }) {
   const t = useT();
   const { pathname } = useLocation();
   const navRef = useBottomNavOffset();
@@ -74,8 +76,11 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
   };
 
   const folhas = (mais ?? []).flatMap((e) => (ehGrupo(e) ? e.filhos : [e]));
-  const maisAtivo = folhas.some((it) => navAtivo(it, pathname));
+  // O "Mais" marca a tela só quando ela não tem aba própria na barra (a Agenda, por
+  // exemplo, está nos dois): duas marcadas deixavam o "Mais" branco e sem fundo.
+  const maisAtivo = folhas.some((it) => navAtivo(it, pathname)) && !items.some((it) => navAtivo(it, pathname));
   const grupoAberto = mais?.find((e): e is NavGrupo => ehGrupo(e) && e.label === grupo);
+  const barra = usePilulaDeslizante<HTMLDivElement>(`${pathname}|${maisAberto}|${compacta}`);
 
   // Cartão aberto: as linhas de trás ficam fora do toque, do Tab e do leitor de tela.
   // (React 18 não conhece `inert` como prop, por isso vai direto no elemento.)
@@ -160,14 +165,18 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
             </div>
           )}
           <div
+            ref={barra.ref}
+            {...barra.grupo}
             className={cn(
               'pointer-events-auto relative flex items-stretch gap-1 border border-white/60 bg-bg-card/75 shadow-elev backdrop-blur-xl rounded-3xl transition-[padding] duration-base ease-out',
               compacta ? 'p-1' : 'p-1.5',
             )}
           >
+            {barra.pilula}
             {items.map((it) => (
               <NavLink key={it.to} to={it.to} end={it.end} className="min-w-0 flex-1 rounded-2xl" data-guia={it.to}>
-                {({ isActive }) => <Aba icon={it.icon} rotulo={t(it.label)} ativo={isActive} compacta={compacta} />}
+                {/* Com o "Mais" aberto, a pílula vai para ele: uma aba verde por vez. */}
+                {({ isActive }) => <Aba icon={it.icon} rotulo={t(it.label)} ativo={isActive && !maisAberto} compacta={compacta} />}
               </NavLink>
             ))}
             {mais && (
@@ -180,7 +189,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
                 aria-controls="menu-mais"
                 data-guia="mais"
               >
-                <Aba icon={MoreHorizontal} rotulo={t('navegacao.mais')} ativo={maisAtivo || maisAberto} compacta={compacta} />
+                <Aba icon={iconeMais} rotulo={t('navegacao.mais')} ativo={maisAtivo || maisAberto} compacta={compacta} />
               </button>
             )}
           </div>
@@ -324,17 +333,19 @@ function useCompactaAoRolar(pathname: string) {
 function Aba({ icon: Icon, rotulo, ativo, compacta }: { icon: NavItem['icon']; rotulo: string; ativo: boolean; compacta: boolean }) {
   return (
     <span
+      data-marcada={ativo || undefined}
       className={cn(
         'press flex flex-col items-center justify-center rounded-2xl text-xs transition-[height,background-color,color] duration-base ease-out',
         compacta ? 'h-10' : 'h-14',
         ativo ? 'bg-primary font-semibold text-white' : 'font-medium text-ink-muted hover:text-primary',
       )}
     >
-      <Icon className="h-5 w-5 shrink-0" />
+      {/* Ícone e rótulo com `relative`: ficam por cima da pílula deslizante. */}
+      <Icon className="relative h-5 w-5 shrink-0" />
       {/* O rótulo encolhe até sumir, mas segue no DOM: leitor de tela continua lendo o nome da aba. */}
       <span
         className={cn(
-          'grid w-full transition-[grid-template-rows,opacity,margin] duration-base ease-out',
+          'relative grid w-full transition-[grid-template-rows,opacity,margin] duration-base ease-out',
           compacta ? 'mt-0 grid-rows-[0fr] opacity-0' : 'mt-0.5 grid-rows-[1fr] opacity-100',
         )}
       >

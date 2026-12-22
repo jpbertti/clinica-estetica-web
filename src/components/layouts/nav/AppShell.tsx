@@ -26,6 +26,8 @@ export function AppShell({
   menu,
   abas,
   mais,
+  iconeMais,
+  iconeSair,
   marca,
   titulo,
   acoes,
@@ -33,6 +35,7 @@ export function AppShell({
   onSair,
   faixa,
   flutuante,
+  convite,
   semBarraEm = [],
   conteudo,
   larguraMaxima = false,
@@ -43,6 +46,10 @@ export function AppShell({
   abas: NavItem[];
   /** Lista do "Mais" (celular); grupos abrem as sub-abas num cartão. */
   mais?: NavEntrada[];
+  /** Ícone da posição "Mais" da barra de baixo (padrão: três pontos). */
+  iconeMais?: NavItem['icon'];
+  /** Ícone do "Sair" do rodapé do menu lateral (padrão: seta saindo). */
+  iconeSair?: NavItem['icon'];
   marca?: { logo: ReactNode; titulo: string; subtitulo: string };
   /** Título do topo no celular (nome da clínica). */
   titulo: ReactNode;
@@ -55,6 +62,8 @@ export function AppShell({
   faixa?: ReactNode;
   /** Botão flutuante; fica acima da barra de baixo. */
   flutuante?: ReactNode;
+  /** Convite no início da área (a primeira aba), ex.: receber avisos no celular. */
+  convite?: ReactNode;
   semBarraEm?: RegExp[];
   /** Mostra isto no lugar da página da rota (ex.: clínica indisponível). */
   conteudo?: ReactNode;
@@ -70,7 +79,7 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh bg-bg">
       <a href="#conteudo" className="skip-link">{t('comum.skipToContent')}</a>
-      <SideNav items={menu} marca={marca} onSair={onSair} />
+      <SideNav items={menu} marca={marca} onSair={onSair} iconeSair={iconeSair} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 md:border-b md:border-divider md:bg-bg-card">
@@ -108,6 +117,7 @@ export function AppShell({
         >
           <div ref={arrastoRef}>
             <RouteErrorBoundary>
+              {!conteudo && pathname === abas[0]?.to && convite}
               {conteudo ?? <Outlet />}
             </RouteErrorBoundary>
           </div>
@@ -115,7 +125,7 @@ export function AppShell({
       </div>
 
       {flutuante}
-      {comBarra && <TabBar items={abas} mais={mais} />}
+      {comBarra && <TabBar items={abas} mais={mais} iconeMais={iconeMais} />}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { cn } from '@/lib/cn';
 import { diaMes, horaMin, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
@@ -172,7 +173,7 @@ export default function AdminLembretesPage() {
                 />
                 <div className="border-t border-divider p-4">
                   <p className="label">{t('lembretes.leadTime')}</p>
-                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('lembretes.leadTime')}>
+                  <GrupoDeslizante valor={config.antecedenciaHoras} className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('lembretes.leadTime')}>
                     {ANTECEDENCIA_OPCOES.map((opt) => {
                       const ativo = config.antecedenciaHoras === opt.horas;
                       return (
@@ -189,7 +190,7 @@ export default function AdminLembretesPage() {
                               : 'border-divider bg-bg-card text-ink hover:border-primary/40'
                           )}
                         >
-                          {t(opt.labelKey)}
+                          <span className="relative">{t(opt.labelKey)}</span>
                         </button>
                       );
                     })}
@@ -198,7 +199,7 @@ export default function AdminLembretesPage() {
                         {config.antecedenciaHoras} {t('lembretes.hoursBefore')}
                       </span>
                     )}
-                  </div>
+                  </GrupoDeslizante>
                 </div>
               </div>
             </SecaoForm>

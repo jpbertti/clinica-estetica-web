@@ -13,6 +13,8 @@ import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PRAZOS_SUGERIDOS, prazoValido } from '@/features/retornos/retornos';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
 
 type TFn = (k: string) => string;
 
@@ -115,6 +117,13 @@ export function ProcedimentoForm({
           >
             {temFoto ? t('formulario.changePhoto') : t('procedimentoForm.choosePhoto')}
           </button>
+          <EscolherFotoBiblioteca
+            atual={imagePreview ? null : values.imagemUrl}
+            onEscolher={(c) => {
+              onImageFile(null);
+              update({ imagemUrl: c });
+            }}
+          />
           <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>
         </div>
         <input
@@ -247,7 +256,7 @@ export function ProcedimentoForm({
         <p className="eyebrow">{t('procedimentoForm.returnEyebrow')}</p>
         <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('procedimentoForm.returnTitle')}</h2>
         <div className="flex flex-col gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('procedimentoForm.returnTitle')}>
+          <GrupoDeslizante valor={outro ? 'outro' : values.retornoDias} className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('procedimentoForm.returnTitle')}>
             {[null, ...PRAZOS_SUGERIDOS].map((d) => {
               const ativo = !outro && values.retornoDias === d;
               return (
@@ -265,7 +274,7 @@ export function ProcedimentoForm({
                     ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
                   )}
                 >
-                  {d == null ? t('procedimentoForm.returnNone') : t('procedimentoForm.returnDays', { dias: d })}
+                  <span className="relative">{d == null ? t('procedimentoForm.returnNone') : t('procedimentoForm.returnDays', { dias: d })}</span>
                 </button>
               );
             })}
@@ -282,9 +291,9 @@ export function ProcedimentoForm({
                 outro ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
               )}
             >
-              {t('procedimentoForm.returnOther')}
+              <span className="relative">{t('procedimentoForm.returnOther')}</span>
             </button>
-          </div>
+          </GrupoDeslizante>
           {outro && (
             <Input
               label={t('procedimentoForm.returnDaysLabel')}

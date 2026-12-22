@@ -15,6 +15,7 @@ import {
   type ProcedimentoFormValues,
 } from '@/components/admin/ProcedimentoForm';
 import { humanizeError } from '@/lib/errors';
+import { atualizarTelas } from '@/lib/queryClient';
 
 export default function AdminAddProcedimentoPage() {
   const navigate = useNavigate();
@@ -27,7 +28,12 @@ export default function AdminAddProcedimentoPage() {
   const [errors, setErrors] = useState<ProcedimentoErrors>({});
 
   const onImageFile = (file: File | null) => {
-    if (!file) return;
+    // null: a foto veio da biblioteca (o caminho já está em values.imagemUrl).
+    if (!file) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
     if (!file.type.startsWith('image/')) {
       toast.error(t('procedimentoForm.invalidImage'));
       return;
@@ -50,7 +56,7 @@ export default function AdminAddProcedimentoPage() {
     }
     setSaving(true);
     try {
-      let imagemUrl: string | null = null;
+      let imagemUrl: string | null = values.imagemUrl;
       if (imageFile) {
         imagemUrl = await servicesRepo.uploadServiceImage(clinicaAtivaId!, imageFile);
       }
@@ -71,6 +77,7 @@ export default function AdminAddProcedimentoPage() {
         dataFimPromocao: values.dataFimPromocao,
         retornoDias: values.retornoDias,
       });
+      void atualizarTelas();
       toast.success(t('procedimentoForm.registered'));
       navigate('/admin/servicos');
     } catch (e) {

@@ -37,6 +37,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import type { ComponentType } from 'react';
 import { useEvento } from '@/hooks/useEvento';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
@@ -172,14 +173,14 @@ export default function AdminDetalhesPage() {
                 />
                 {/* Sub-opção: estacionamento gratuito ou pago */}
                 {key === 'estacionamento' && comodidades.estacionamento && (
-                  <div className="flex gap-2 px-4 pb-4 pl-16">
+                  <GrupoDeslizante valor={!!comodidades.estacionamento_pago} className="flex gap-2 px-4 pb-4 pl-16">
                     <Chip ativo={!comodidades.estacionamento_pago} onClick={() => setEstacionamentoPago(false)}>
                       {t('detalhesClinica.free')}
                     </Chip>
                     <Chip ativo={!!comodidades.estacionamento_pago} onClick={() => setEstacionamentoPago(true)}>
                       {t('detalhesClinica.paid')}
                     </Chip>
-                  </div>
+                  </GrupoDeslizante>
                 )}
               </li>
             ))}
@@ -306,7 +307,7 @@ function Chip({ ativo, onClick, children }: { ativo: boolean; onClick: () => voi
         ativo ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
       )}
     >
-      {children}
+      <span className="relative">{children}</span>
     </button>
   );
 }
