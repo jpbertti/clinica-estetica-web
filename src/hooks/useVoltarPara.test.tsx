@@ -19,4 +19,10 @@ describe('voltar para a origem', () => {
     expect(fonte).not.toMatch(/navigate\('\/admin\/configuracoes'\)/);
     expect(fonte).not.toMatch(/back="\/admin\/configuracoes"/);
   });
+
+  it('sessão de fotos aberta pela tela de fotos volta para ela (padrão: a aba Fotos do cliente)', () => {
+    const fonte = ler('src/pages/admin/clientes/FotoSessaoPage.tsx');
+    expect(fonte).toContain('useVoltarPara(`${basePath}?tab=fotos`)');
+    expect(fonte).not.toContain('navigate(`${basePath}?tab=fotos`)');
+  });
 });

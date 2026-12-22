@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { FileSignature, Plus, Sparkles } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { professionalsRepo, termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -15,6 +16,8 @@ import type { TermoModeloModel } from '@/types/models';
 import { ListaModelos } from '@/features/modelos/ListaModelosUI';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+
+const TermoConsentimento = iconeSistema('termo-consentimento');
 
 const EMPTY_MODELOS: TermoModeloModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -139,7 +142,7 @@ export default function ModelosTermoPage() {
             userId={userId}
             adminIds={adminIds}
             isAdmin={isAdmin}
-            icone={<FileSignature />}
+            icone={<TermoConsentimento />}
             busy={busy}
             onAbrir={(m) => navigate(`${base}/${m.id}`)}
             onCopiar={duplicar}

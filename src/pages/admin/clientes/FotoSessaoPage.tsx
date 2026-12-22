@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useVoltarPara } from '@/hooks/useVoltarPara';
 import { ImagePlus, Loader2, Pencil, Printer, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, fotosAntesDepoisRepo, notificationsRepo } from '@/repositories';
@@ -31,6 +32,7 @@ export default function FotoSessaoPage() {
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
+  const voltarPara = useVoltarPara(`${basePath}?tab=fotos`);
 
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const userId = useAuth((s) => s.userId);
@@ -201,7 +203,7 @@ export default function FotoSessaoPage() {
       <div className="mx-auto w-full max-w-6xl">
         <EmptyState title={erro} />
         <div className="mt-3 text-center">
-          <Button variant="text" onClick={() => navigate(`${basePath}?tab=fotos`)}>{t('comum.voltar')}</Button>
+          <Button variant="text" onClick={() => navigate(voltarPara)}>{t('comum.voltar')}</Button>
         </div>
       </div>
     );
@@ -211,7 +213,7 @@ export default function FotoSessaoPage() {
   if (isNew) {
     return (
       <div className="mx-auto w-full max-w-6xl">
-        <PageHeader back={() => navigate(`${basePath}?tab=fotos`)}
+        <PageHeader back={() => navigate(voltarPara)}
           title={t('foto.newTitle')}
           subtitle={t('foto.newSubtitle')}
         />
@@ -250,7 +252,7 @@ export default function FotoSessaoPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <PageHeader back={() => navigate(`${basePath}?tab=fotos`)}
+      <PageHeader back={() => navigate(voltarPara)}
         title={sessao.titulo}
         subtitle={[
           sessao.regiao,

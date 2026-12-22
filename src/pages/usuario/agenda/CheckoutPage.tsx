@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { UNSAFE_DataRouterContext, useBlocker, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, CalendarX, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Building2, CalendarX, ExternalLink, ShieldCheck } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories/pagamentos';
@@ -27,6 +27,8 @@ import { useEvento } from '@/hooks/useEvento';
 import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
 import { apagarSessao, gravarSessao, lerSessao } from '@/lib/armazenamento';
 import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
+
+const Copiar = iconeSistema('copiar');
 
 const Cartao = iconeSistema('cartao');
 
@@ -538,7 +540,7 @@ export default function CheckoutPage() {
                   <div className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-xl bg-bg p-3 text-left text-xs leading-relaxed text-ink-muted">
                     {pixData.payload}
                   </div>
-                  <Button className="mt-3" leftIcon={<Copy className="h-4 w-4" />} onClick={copiarPix}>
+                  <Button className="mt-3" leftIcon={<Copiar />} onClick={copiarPix}>
                     {t('checkout.copyPix')}
                   </Button>
                 </div>

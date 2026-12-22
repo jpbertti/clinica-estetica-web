@@ -3,7 +3,6 @@
 import type { ComponentType } from 'react';
 import {
   Banknote,
-  Copy,
   MapPin,
   Phone,
 } from 'lucide-react';
@@ -16,6 +15,8 @@ import type { Comodidades, FormasPagamento, RedeSocial } from '@/stores/appConfi
 import type { HorarioClinicaRow } from '@/repositories/professionals';
 import { COLOR_ERROR, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+
+const Copiar = iconeSistema('copiar');
 
 const IconeWifi = iconeSistema('wifi');
 const Carro = iconeSistema('carro');
@@ -281,7 +282,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
                 value={telefone}
                 action={{
                   label: t('appCliente.svcs.copy'),
-                  icon: <Copy className="h-3 w-3" />,
+                  icon: <Copiar />,
                   onClick: () => onCopy(telefone),
                 }}
               />

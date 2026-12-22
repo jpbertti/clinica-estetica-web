@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CheckCircle2, Copy, ExternalLink, Link2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, ExternalLink, Link2, ShieldCheck } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { linksPagamentoRepo } from '@/repositories/linksPagamento';
 import { Button } from '@/components/ui/Button';
@@ -27,6 +27,8 @@ import { captureError } from '@/lib/monitoring';
 import { humanizeError } from '@/lib/errors';
 import { cpfValido, dataBR, mascaraCpf, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+
+const Copiar = iconeSistema('copiar');
 
 const Cartao = iconeSistema('cartao');
 
@@ -244,7 +246,7 @@ export default function PagarLinkPage() {
                       <div className="mt-1 max-h-24 w-full select-all overflow-auto break-all rounded-xl bg-bg p-3 text-left text-xs leading-relaxed text-ink-muted">
                         {cobranca.payload}
                       </div>
-                      <Button className="mt-3" leftIcon={<Copy className="h-4 w-4" />} onClick={copiarPix}>
+                      <Button className="mt-3" leftIcon={<Copiar />} onClick={copiarPix}>
                         {t('checkout.copyPix')}
                       </Button>
                     </div>

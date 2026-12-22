@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
-import { Copy, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { SecaoForm } from '@/components/common/SecaoForm';
 import { useT } from '@/i18n';
 import { categorizeModelos } from './categorize';
+
+const Copiar = iconeSistema('copiar');
 
 interface ModeloItem {
   id: string;
@@ -63,7 +66,7 @@ function LinhaModelo<T extends ModeloItem>({
         aria-label={`${t('modelos.copyToMine')}: ${m.nome}`}
         title={t('modelos.copyToMine')}
       >
-        <Copy className="h-5 w-5" />
+        <Copiar />
       </button>
       {editavel && (
         <button

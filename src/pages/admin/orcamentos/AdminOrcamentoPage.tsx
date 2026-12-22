@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Ban, Copy, CopyPlus, Layers, Link2, PackageCheck, Pencil, Printer, Send } from 'lucide-react';
+import { Ban, CopyPlus, Layers, Link2, PackageCheck, Pencil, Printer, Send } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { orcamentosRepo, type ItemOrcamento } from '@/repositories/orcamentos';
@@ -36,6 +37,8 @@ import { humanizeError } from '@/lib/errors';
 import { linkWhatsApp } from '@/utils/links';
 import { dataBR, dataHoraBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+
+const Copiar = iconeSistema('copiar');
 
 type Pergunta = 'cancelar' | 'duplicar' | null;
 
@@ -310,7 +313,7 @@ export default function AdminOrcamentoPage() {
 
         {o.status !== 'rascunho' && (
           <p className="flex items-center gap-2 text-xs text-ink-muted">
-            <Copy className="h-3 w-3" aria-hidden />
+            <Copiar />
             {t('orcamento.travadoDica')}
           </p>
         )}

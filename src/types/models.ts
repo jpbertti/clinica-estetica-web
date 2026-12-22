@@ -675,6 +675,7 @@ export interface FotoSessaoModel {
   atualizadoEm?: string | null;
   arquivos?: FotoArquivoModel[];
   // Joined display fields
+  clienteNome?: string | null;
   profissionalNome?: string | null;
   servicoNome?: string | null;
   dataHora?: string | null;

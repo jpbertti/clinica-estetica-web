@@ -67,6 +67,7 @@ const TIPOS: Record<string, Tipo> = {
   'admin/linksPagamento/AdminLinkPagamentoPage.tsx': 'detalhe',
   'admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': 'formulario',
   'admin/cupons/AdminCuponsPage.tsx': 'lista',
+  'admin/fotos/AdminFotosPage.tsx': 'lista',
   'admin/cupons/AdminCupomPage.tsx': 'detalhe',
   'admin/cupons/AdminCupomFormPage.tsx': 'formulario',
   'admin/financeiro/AdminCaixaPage.tsx': 'painel',

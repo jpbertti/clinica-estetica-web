@@ -1,5 +1,6 @@
 // Aba "Informações" da ficha: contato (com copiar e o e-mail que falta) e observações.
-import { CalendarDays, Copy, Mail, Phone } from 'lucide-react';
+import { CalendarDays, Mail, Phone } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { AdicionarEmailCliente } from '@/features/importacao/AdicionarEmailCliente';
 import { cn } from '@/lib/cn';
 import { dataBR, mascaraTelefone } from '@/utils/format';
@@ -8,6 +9,8 @@ import { ObservacoesCliente } from './ObservacoesCliente';
 import { RetornosCliente } from '@/features/retornos/RetornosCliente';
 import { NascimentoCliente } from '@/features/aniversarios/NascimentoCliente';
 import type { ClienteFicha } from './fichaCliente';
+
+const Copiar = iconeSistema('copiar');
 
 export function InfoCliente({
   client,
@@ -74,7 +77,7 @@ function InfoRow({
       </div>
       {onCopy && value !== t('comum.naoInformado') && (
         <button type="button" onClick={onCopy} className="icon-btn" title={copyTitle} aria-label={`${copyTitle} ${label}`}>
-          <Copy className="h-4 w-4" />
+          <Copiar />
         </button>
       )}
     </div>

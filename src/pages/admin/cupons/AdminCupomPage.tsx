@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Copy, Link2, Pencil, Power, TicketPercent, Trash2 } from 'lucide-react';
+import { Power, TicketPercent, Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { servicesRepo } from '@/repositories/services';
@@ -31,6 +32,10 @@ import {
 import { humanizeError } from '@/lib/errors';
 import { dataBR, dataHoraBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+
+const Copiar = iconeSistema('copiar');
+const CopiarLink = iconeSistema('copiar-link');
+const Lapis = iconeSistema('lapis');
 
 export default function AdminCupomPage() {
   const navigate = useNavigate();
@@ -154,7 +159,7 @@ export default function AdminCupomPage() {
         actions={
           <Button
             variant="outline"
-            leftIcon={<Pencil className="h-4 w-4" />}
+            leftIcon={<Lapis />}
             onClick={() => navigate(`${base}/cupons/${c.id}/editar`)}
             aria-label={t('cupomClinica.editar')}
           >
@@ -219,12 +224,12 @@ export default function AdminCupomPage() {
               </Button>
             )}
             {divulga && (
-              <Button variant="outline" leftIcon={<Copy className="h-4 w-4" />} onClick={() => copiar(c.codigo, t('cupomClinica.codigoCopiado'))}>
+              <Button variant="outline" leftIcon={<Copiar />} onClick={() => copiar(c.codigo, t('cupomClinica.codigoCopiado'))}>
                 {t('cupomClinica.copiarCodigo')}
               </Button>
             )}
             {divulga && link && (
-              <Button variant="outline" leftIcon={<Link2 className="h-4 w-4" />} onClick={() => copiar(link, t('cupomClinica.linkCopiado'))}>
+              <Button variant="outline" leftIcon={<CopiarLink />} onClick={() => copiar(link, t('cupomClinica.linkCopiado'))}>
                 {t('cupomClinica.copiarLink')}
               </Button>
             )}

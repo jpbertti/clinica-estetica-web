@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Copy, Plus, TicketPercent } from 'lucide-react';
+import { Plus, TicketPercent } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo, type Cupom } from '@/repositories/cuponsClinica';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -29,6 +30,8 @@ import {
 } from '@/features/cuponsClinica/cupons';
 import { dataBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+
+const Copiar = iconeSistema('copiar');
 
 const VAZIO: Cupom[] = [];
 
@@ -128,7 +131,7 @@ export default function AdminCuponsPage() {
                   </div>
                   {abaDoCupom(c.situacao) === 'ativos' && (
                     <div className="relative z-10 flex w-full flex-wrap gap-2">
-                      <Button size="sm" variant="outline" leftIcon={<Copy className="h-4 w-4" />} onClick={() => copiar(c.codigo)}>
+                      <Button size="sm" variant="outline" leftIcon={<Copiar />} onClick={() => copiar(c.codigo)}>
                         {t('cupomClinica.copiarCodigo')}
                       </Button>
                     </div>

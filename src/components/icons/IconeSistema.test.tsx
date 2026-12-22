@@ -31,7 +31,7 @@ const TELAS: Record<string, string[]> = {
   'src/components/icons/MarcaIcons.tsx': ['pix'],
   'src/features/servicos/DetalhesTab.tsx': [
     'cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok', 'youtube', 'linkedin', 'wifi', 'carro', 'acessibilidade',
-    'atendimento-crianca',
+    'atendimento-crianca', 'copiar',
   ],
   'src/pages/admin/configuracoes/AdminDadosClinicaPage.tsx': ['clinicas'],
   'src/pages/admin/configuracoes/AdminNfsePage.tsx': ['nfe'],
@@ -43,8 +43,22 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado'],
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao'],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
-  'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao'],
-  'src/pages/publico/PagarLinkPage.tsx': ['cartao'],
+  'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao', 'copiar'],
+  'src/pages/publico/PagarLinkPage.tsx': ['cartao', 'copiar'],
+  // Modelos de ficha, termo e orientação (lista e editor).
+  'src/pages/admin/modelos/ModelosTermoPage.tsx': ['termo-consentimento'],
+  'src/pages/admin/modelos/ModelosOrientacaoPage.tsx': ['orientacao-pos-atendimento'],
+  'src/pages/admin/modelos/ModeloFichaEditorPage.tsx': ['equipe'],
+  'src/pages/admin/modelos/ModeloTermoEditorPage.tsx': ['equipe'],
+  'src/pages/admin/modelos/ModeloOrientacaoEditorPage.tsx': ['equipe'],
+  // Copiar: o mesmo ícone em todas as telas de todos os usuários.
+  'src/pages/admin/cupons/AdminCupomPage.tsx': ['copiar', 'copiar-link', 'lapis'],
+  'src/pages/admin/cupons/AdminCuponsPage.tsx': ['copiar'],
+  'src/features/clientes/InfoCliente.tsx': ['copiar'],
+  'src/features/modelos/ListaModelosUI.tsx': ['copiar'],
+  'src/pages/admin/assinatura/PagamentoCampos.tsx': ['copiar'],
+  'src/pages/admin/modelos/ModelosFichaPage.tsx': ['ficha-anamnese', 'copiar'],
+  'src/pages/admin/orcamentos/AdminOrcamentoPage.tsx': ['copiar'],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
     'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
     'venda-servico', 'orcamentos',
@@ -215,6 +229,42 @@ describe('IconeSistema', () => {
     // Pagamento online ativo usa o cartão; o desconto máximo segue de traço até o ícone "desconto" chegar.
     expect(ler(`${C}AdminPagamentosPage.tsx`)).toMatch(/icone=\{<Cartao \/>\}\s*titulo=\{t\('gatewayPagamento.active'\)\}/);
     expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).toMatch(/icone=\{<BadgePercent \/>\}/);
+  });
+
+  it('Modelos: cada modelo da lista com o ícone do tipo; "compartilhar com a equipe" com equipe', () => {
+    const ler = (a: string) => readFileSync(path.join(RAIZ, 'src/pages/admin/modelos', a), 'utf8');
+    expect(ler('ModelosFichaPage.tsx')).not.toMatch(/icone=\{<FileText \/>\}/);
+    expect(ler('ModelosTermoPage.tsx')).not.toMatch(/icone=\{<FileSignature \/>\}/);
+    expect(ler('ModelosOrientacaoPage.tsx')).not.toMatch(/\[&>svg\]:w-5">\s*<HeartPulse \/>/);
+    for (const editor of ['ModeloFichaEditorPage.tsx', 'ModeloTermoEditorPage.tsx', 'ModeloOrientacaoEditorPage.tsx']) {
+      expect(ler(editor), editor).toMatch(/icone=\{<Equipe \/>\}\s*titulo=\{t\('modelos.share.title'\)\}/);
+    }
+  });
+
+  it('Configurações: Fotos antes/depois abre a tela de fotos, não a lista de clientes', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
+    expect(fonte).toMatch(/icone=\{<Fotos \/>\}[^\n]*onClick=\{\(\) => navigate\('\/admin\/fotos'\)\}/);
+  });
+
+  it('nenhuma tela usa mais o ícone de copiar de traço (lucide Copy)', () => {
+    const achados: string[] = [];
+    const varrer = (dir: string) => {
+      for (const nome of readdirSync(dir)) {
+        const p = path.join(dir, nome);
+        if (statSync(p).isDirectory()) varrer(p);
+        else if (/\.tsx?$/.test(nome) && !/\.test\./.test(nome)) {
+          const lucide = readFileSync(p, 'utf8').match(/import \{([^}]*)\} from 'lucide-react'/)?.[1] ?? '';
+          if (/\bCopy\b/.test(lucide)) achados.push(path.relative(RAIZ, p));
+        }
+      }
+    };
+    varrer(path.join(RAIZ, 'src'));
+    expect(achados).toEqual([]);
+  });
+
+  it('Cupom: editar com lápis, copiar link com copiar-link', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/cupons/AdminCupomPage.tsx'), 'utf8');
+    expect(fonte).not.toMatch(/<Pencil |<Link2 /);
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
