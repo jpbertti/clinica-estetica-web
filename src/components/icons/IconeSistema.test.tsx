@@ -3,6 +3,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { PixIcon } from './MarcaIcons';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import { ICONES_SISTEMA_USADOS, TAMANHO_ICONE_SISTEMA, caminhoIconeSistema, iconeSistema } from './IconeSistema';
 
 const RAIZ = path.resolve(__dirname, '../../..');
@@ -20,6 +22,20 @@ const TELAS: Record<string, string[]> = {
     'promocao',
   ],
   'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminDetalhesPage.tsx': [
+    'wifi', 'carro', 'acessibilidade', 'atendimento-crianca', 'pix', 'cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok',
+    'youtube', 'linkedin', 'relogio', 'localizacao',
+  ],
+  // Formas de pagamento e redes sociais em todo o sistema.
+  'src/components/icons/WhatsAppIcon.tsx': ['whatsapp'],
+  'src/components/icons/MarcaIcons.tsx': ['pix'],
+  'src/features/servicos/DetalhesTab.tsx': ['cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok', 'youtube', 'linkedin'],
+  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao'],
+  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao'],
+  'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
+  'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao'],
+  'src/pages/publico/PagarLinkPage.tsx': ['cartao'],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
     'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
     'venda-servico', 'orcamentos',
@@ -129,6 +145,36 @@ describe('IconeSistema', () => {
       expect(lista, tracoQueSai).not.toMatch(new RegExp(`icon: ${tracoQueSai} }`));
     }
     expect(lista).toMatch(/icon: Activity }/);
+  });
+
+  it('Detalhes da clínica: comodidades, formas de pagamento, redes e atalhos ilustrados', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminDetalhesPage.tsx'), 'utf8');
+    // Do lucide ficam só o @ (rede sem ícone), o + e a lixeira; o Pix de traço sai.
+    expect(fonte).toMatch(/import \{ AtSign, Plus, Trash2 \} from 'lucide-react';/);
+    expect(fonte).not.toMatch(/PixIcon|MarcaIcons/);
+  });
+
+  it('WhatsApp e Pix são o ícone ilustrado em todo lugar que usa a peça', () => {
+    const { container } = render(<><WhatsAppIcon className="h-4 w-4" /><PixIcon className="h-5 w-5" /></>);
+    const imgs = container.querySelectorAll('img[data-icone-sistema]');
+    expect([...imgs].map((i) => i.getAttribute('data-icone-sistema'))).toEqual(['whatsapp', 'pix']);
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
+  it('cartão e dinheiro de traço saem de onde representam a forma de pagamento', () => {
+    const semTraco: Record<string, string[]> = {
+      'src/features/servicos/DetalhesTab.tsx': ['CreditCard', 'Instagram', 'Facebook', 'Music2', 'Youtube', 'Linkedin'],
+      'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['CreditCard'],
+      'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['CreditCard'],
+      'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['CreditCard', 'Banknote'],
+      'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['CreditCard'],
+      'src/pages/usuario/agenda/CheckoutPage.tsx': ['CreditCard'],
+      'src/pages/publico/PagarLinkPage.tsx': ['CreditCard'],
+    };
+    for (const [arquivo, nomes] of Object.entries(semTraco)) {
+      const lucide = readFileSync(path.join(RAIZ, arquivo), 'utf8').match(/import \{([^}]*)\} from 'lucide-react'/)?.[1] ?? '';
+      for (const nome of nomes) expect(lucide, `${arquivo}: ${nome}`).not.toMatch(new RegExp(`\\b${nome}\\b`));
+    }
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Check, CreditCard, ExternalLink, FileText, Lock, PartyPopper, Receipt } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { subscriptionsRepo, type TrocaPlanoResultado } from '@/repositories/subscriptions';
 import { couponsRepo, type CupomValidacao } from '@/repositories/coupons';
@@ -34,6 +35,8 @@ import {
 } from './assinaturaDados';
 import { linkPagamentoSeguro } from '@/utils/linkPagamento';
 import { humanizeError } from '@/lib/errors';
+
+const Cartao = iconeSistema('cartao');
 
 type Passo = 'plano' | 'pagamento' | 'revisao';
 
@@ -400,7 +403,7 @@ export default function AdminEscolherPlanoPage() {
             <div>
               <Titulo eyebrow={t('assinar.stepPayEyebrow')} title={t('assinar.stepPayTitle')} sub={t('assinar.stepPaySub')} />
               <div role="radiogroup" aria-label={t('assinar.stepPayTitle')} className="grid gap-3">
-                <OpcaoForma ativo={forma === 'cartao'} onClick={() => setForma('cartao')} icone={<CreditCard />} titulo={t('assinatura.forma.cartao')} texto={t('assinar.cardDesc')} selo={t('assinar.recommended')} />
+                <OpcaoForma ativo={forma === 'cartao'} onClick={() => setForma('cartao')} icone={<Cartao />} titulo={t('assinatura.forma.cartao')} texto={t('assinar.cardDesc')} selo={t('assinar.recommended')} />
                 <OpcaoForma ativo={forma === 'pix'} onClick={() => setForma('pix')} icone={<PixIcon />} titulo={t('assinatura.forma.pix')} texto={t('assinar.pixDesc')} />
                 <OpcaoForma ativo={forma === 'boleto'} onClick={() => setForma('boleto')} icone={<FileText />} titulo={t('assinatura.forma.boleto')} texto={t('assinar.boletoDesc')} />
               </div>

@@ -46,3 +46,23 @@ describe('horários da clínica', () => {
     expect(arg(inserts('bloqueios_agenda')[0], 'insert')).toMatchObject({ clinica_id: 'c1', usuario_id: 'u1' });
   });
 });
+
+describe('horários da clínica: para onde volta', () => {
+  it('aberta pelos Detalhes da clínica, volta para os Detalhes', async () => {
+    const t = abrirTela(<AdminHorariosPage />, { state: { voltar: '/admin/configuracoes/detalhes' } });
+    await t.user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    expect(t.onde()).toBe('/admin/configuracoes/detalhes');
+  });
+
+  it('aberta pelas Configurações (sem origem), volta para as Configurações', async () => {
+    const t = abrirTela(<AdminHorariosPage />);
+    await t.user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    expect(t.onde()).toBe('/admin/configuracoes');
+  });
+
+  it('origem que não é caminho interno é ignorada', async () => {
+    const t = abrirTela(<AdminHorariosPage />, { state: { voltar: '//site-externo.com' } });
+    await t.user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    expect(t.onde()).toBe('/admin/configuracoes');
+  });
+});
