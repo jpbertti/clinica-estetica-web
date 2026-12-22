@@ -26,6 +26,7 @@ export function AppShell({
   menu,
   abas,
   mais,
+  iconeMais,
   marca,
   titulo,
   acoes,
@@ -43,6 +44,8 @@ export function AppShell({
   abas: NavItem[];
   /** Lista do "Mais" (celular); grupos abrem as sub-abas num cartão. */
   mais?: NavEntrada[];
+  /** Ícone da posição "Mais" da barra de baixo (padrão: três pontos). */
+  iconeMais?: NavItem['icon'];
   marca?: { logo: ReactNode; titulo: string; subtitulo: string };
   /** Título do topo no celular (nome da clínica). */
   titulo: ReactNode;
@@ -115,7 +118,7 @@ export function AppShell({
       </div>
 
       {flutuante}
-      {comBarra && <TabBar items={abas} mais={mais} />}
+      {comBarra && <TabBar items={abas} mais={mais} iconeMais={iconeMais} />}
     </div>
   );
 }

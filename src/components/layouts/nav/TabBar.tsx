@@ -21,7 +21,7 @@ import { ehGrupo, navAtivo, type NavEntrada, type NavGrupo, type NavItem } from 
 /** Some de cima para baixo: o vidro começa transparente e fica cheio perto do rodapé. */
 const FAIXA = 'linear-gradient(in oklch to top, black 45%, transparent)';
 
-export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] }) {
+export function TabBar({ items, mais, iconeMais = MoreHorizontal }: { items: NavItem[]; mais?: NavEntrada[]; iconeMais?: NavItem['icon'] }) {
   const t = useT();
   const { pathname } = useLocation();
   const navRef = useBottomNavOffset();
@@ -189,7 +189,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
                 aria-controls="menu-mais"
                 data-guia="mais"
               >
-                <Aba icon={MoreHorizontal} rotulo={t('navegacao.mais')} ativo={maisAtivo || maisAberto} compacta={compacta} />
+                <Aba icon={iconeMais} rotulo={t('navegacao.mais')} ativo={maisAtivo || maisAberto} compacta={compacta} />
               </button>
             )}
           </div>
