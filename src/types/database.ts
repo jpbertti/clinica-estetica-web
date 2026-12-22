@@ -4354,32 +4354,38 @@ export type Database = {
       }
       push_subscriptions: {
         Row: {
-          auth: string
+          auth: string | null
           criado_em: string
-          endpoint: string
+          endpoint: string | null
           id: string
-          p256dh: string
+          p256dh: string | null
+          plataforma: string
+          token: string | null
           ultimo_uso: string | null
           user_agent: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
-          auth: string
+          auth?: string | null
           criado_em?: string
-          endpoint: string
+          endpoint?: string | null
           id?: string
-          p256dh: string
+          p256dh?: string | null
+          plataforma?: string
+          token?: string | null
           ultimo_uso?: string | null
           user_agent?: string | null
           user_id: string
         }
         Update: {
-          auth?: string
+          auth?: string | null
           criado_em?: string
-          endpoint?: string
+          endpoint?: string | null
           id?: string
-          p256dh?: string
+          p256dh?: string | null
+          plataforma?: string
+          token?: string | null
           ultimo_uso?: string | null
           user_agent?: string | null
           user_id?: string
@@ -6029,6 +6035,10 @@ export type Database = {
           p_p256dh: string
           p_user_agent?: string
         }
+        Returns: undefined
+      }
+      registrar_push_nativo: {
+        Args: { p_plataforma: string; p_token: string; p_user_agent?: string }
         Returns: undefined
       }
       registrar_visita_clinica: {
