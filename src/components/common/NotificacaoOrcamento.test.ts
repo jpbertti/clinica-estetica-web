@@ -7,6 +7,8 @@ vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabas
 import type { NotificationModel } from '@/types/models';
 import {
   linkAniversarioDaNotificacao,
+  linkAvaliacaoBaixaDaNotificacao,
+  linkAvaliarDaNotificacao,
   linkCobrancaDaNotificacao,
   linkOrcamentoDaNotificacao,
   linkOrientacaoDaNotificacao,
@@ -68,5 +70,25 @@ describe('orientações na notificação', () => {
     expect(linkOrientacaoDaNotificacao(aviso({ link: '/minhas-orientacoes/../admin' }))).toBeNull();
     expect(linkOrientacaoDaNotificacao(aviso({ link: `/minhas-orientacoes/${ID}` }, 'retorno'))).toBeNull();
     expect(linkOrientacaoDaNotificacao(aviso(null))).toBeNull();
+  });
+});
+
+describe('satisfação (12.5) na notificação', () => {
+  const aviso = (metadata: unknown, tipo: string) => ({ id: 'n1', tipo, metadata }) as unknown as NotificationModel;
+
+  it('o convite abre a tela de avaliar o atendimento', () => {
+    expect(linkAvaliarDaNotificacao(aviso({ link: `/avaliar-atendimento?id=${ID}` }, 'avaliar'))).toBe(
+      `/avaliar-atendimento?id=${ID}`,
+    );
+    expect(linkAvaliarDaNotificacao(aviso({ link: 'https://exemplo.com/avaliar-atendimento?id=x' }, 'avaliar'))).toBeNull();
+    expect(linkAvaliarDaNotificacao(aviso({ link: `/avaliar-atendimento?id=${ID}&x=1` }, 'avaliar'))).toBeNull();
+    expect(linkAvaliarDaNotificacao(aviso({ link: `/avaliar-atendimento?id=${ID}` }, 'retorno'))).toBeNull();
+  });
+
+  it('a nota baixa abre "Para retornar" só para o admin', () => {
+    const baixa = aviso({ link: '/admin/dashboard/detalhes/avaliacoes', avaliacaoId: ID }, 'avaliacao_baixa');
+    expect(linkAvaliacaoBaixaDaNotificacao(baixa, '/admin')).toBe('/admin/dashboard/detalhes/avaliacoes');
+    expect(linkAvaliacaoBaixaDaNotificacao(baixa, '/profissional')).toBeNull();
+    expect(linkAvaliacaoBaixaDaNotificacao(aviso({}, 'avaliacao_recebida'), '/admin')).toBeNull();
   });
 });

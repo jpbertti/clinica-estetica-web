@@ -21,6 +21,7 @@ import {
   Link2,
   RotateCcw,
   Sparkles,
+  Star,
   UserPlus,
   Wallet,
   X,
@@ -56,6 +57,8 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'status_change': return <CheckCircle className={className} />;
     case 'avaliacao':
     case 'avaliacao_recebida': return <Sparkles className={className} />;
+    case 'avaliar':
+    case 'avaliacao_baixa': return <Star className={className} />;
     case 'boas_vindas': return <Sparkles className={className} />;
     case 'pagamento': return <Wallet className={className} />;
     case 'assinatura': return <CreditCard className={className} />;
@@ -82,6 +85,8 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'status_change': return t('notificacoesUsuario.cat.atualizacao');
     case 'avaliacao': return t('notificacoesUsuario.cat.avaliacao');
     case 'avaliacao_recebida': return t('notificacoesUsuario.cat.avaliacaoRecebida');
+    case 'avaliar': return t('notificacoesUsuario.cat.avaliar');
+    case 'avaliacao_baixa': return t('notificacoesUsuario.cat.avaliacaoBaixa');
     case 'boas_vindas': return t('notificacoesUsuario.cat.boasVindas');
     case 'novo_usuario': return t('notificacoesUsuario.cat.novoUsuario');
     case 'novo_procedimento': return t('notificacoesUsuario.cat.novoProcedimento');
@@ -317,6 +322,19 @@ export function linkOrientacaoDaNotificacao(n: NotificationModel): string | null
   return typeof link === 'string' && /^\/minhas-orientacoes\/[0-9a-f-]{36}$/i.test(link) ? link : null;
 }
 
+/** Convite para avaliar (12.5): a cliente abre a tela de avaliação do atendimento. */
+export function linkAvaliarDaNotificacao(n: NotificationModel): string | null {
+  if (n.tipo !== 'avaliar') return null;
+  const link = n.metadata?.link;
+  return typeof link === 'string' && /^\/avaliar-atendimento\?id=[0-9a-f-]{36}$/i.test(link) ? link : null;
+}
+
+/** Nota baixa (12.5): o admin abre "Para retornar" no detalhe de Satisfação. */
+export function linkAvaliacaoBaixaDaNotificacao(n: NotificationModel, pathname: string): string | null {
+  if (n.tipo !== 'avaliacao_baixa' || !pathname.startsWith('/admin')) return null;
+  return '/admin/dashboard/detalhes/avaliacoes';
+}
+
 /** Link de pagamento pago: a equipe abre a página do link na área dela. */
 export function linkCobrancaDaNotificacao(n: NotificationModel, pathname: string): string | null {
   if (n.tipo !== 'link_pagamento') return null;
@@ -336,6 +354,8 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
   const linkCobranca = linkCobrancaDaNotificacao(n, pathname);
   const linkAniversario = linkAniversarioDaNotificacao(n);
   const linkOrientacao = linkOrientacaoDaNotificacao(n);
+  const linkAvaliar = linkAvaliarDaNotificacao(n);
+  const linkAvaliacaoBaixa = linkAvaliacaoBaixaDaNotificacao(n, pathname);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -447,6 +467,30 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
                 }}
               >
                 {t('notificacoesUsuario.verOrientacoes')}
+              </Button>
+            )}
+
+            {linkAvaliar && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkAvaliar);
+                }}
+              >
+                {t('notificacoesUsuario.avaliarAtendimento')}
+              </Button>
+            )}
+
+            {linkAvaliacaoBaixa && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkAvaliacaoBaixa);
+                }}
+              >
+                {t('notificacoesUsuario.verParaRetornar')}
               </Button>
             )}
 

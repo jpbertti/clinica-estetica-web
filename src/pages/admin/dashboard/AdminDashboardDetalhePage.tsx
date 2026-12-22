@@ -12,6 +12,8 @@ import { Destaque, Secao } from '@/features/relatorios/RelatorioUI';
 import { moeda, dataCurta, dataHoraCurta, capitalizar, mascaraTelefone } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
+import { SatisfacaoDetalhe } from '@/features/satisfacao/SatisfacaoDetalhe';
+import { resumoDasNotas, textoIndice, textoMedia } from '@/features/satisfacao/satisfacao';
 
 const TITLE_KEY: Record<string, string> = {
   atendimentos: 'painel.apptsInPeriod',
@@ -20,7 +22,7 @@ const TITLE_KEY: Record<string, string> = {
   cancelados: 'painel.canceled',
   no_show: 'painel.noShow',
   clientes: 'painel.clientsBase',
-  avaliacoes: 'painel.reviews',
+  avaliacoes: 'painel.satisfaction',
   lembretes_enviados: 'painel.remindersSent',
   lembretes_nao_enviados: 'painel.remindersNotSent',
   fat_total: 'painel.revenueTotal',
@@ -95,6 +97,17 @@ export default function AdminDashboardDetalhePage() {
 
       {loading ? (
         <Loading variant="relatorio" />
+      ) : metric === 'avaliacoes' && clinicaAtivaId ? (
+        // Satisfação: "Para retornar" aparece mesmo sem avaliação no período.
+        <div className="flex flex-col gap-8">
+          {items.length === 0 ? (
+            <EmptyState title={t('admin.detalhe.noRecords')} description={t('admin.detalhe.noData')} />
+          ) : (
+            <Resumo metric={metric} items={items} periodo={periodo} />
+          )}
+          <SatisfacaoDetalhe clinicaId={clinicaAtivaId} notas={items.map((i) => i.nota ?? 0)} inicio={range.start} fim={range.end} />
+          <Lista eyebrow={t('admin.detalhe.eyebrowList')} titulo={t(listTitleKey(metric))} items={items} />
+        </div>
       ) : items.length === 0 ? (
         <EmptyState title={t('admin.detalhe.noRecords')} description={t('admin.detalhe.noData')} />
       ) : (
@@ -176,17 +189,20 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
     return <Destaque label={periodo} value={n(items.length)} partes={partes} />;
   }
   if (metric === 'avaliacoes') {
-    const notas = items.map((i) => i.nota ?? 0);
-    const media = notas.reduce((a, b) => a + b, 0) / notas.length;
+    const r = resumoDasNotas(items.map((i) => i.nota ?? 0));
     return (
-      <Destaque
-        label={`${t('admin.detalhe.avgRating')} · ${periodo}`}
-        value={media.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-        partes={[
-          { label: t('admin.detalhe.listReviews'), value: n(items.length) },
-          { label: t('admin.detalhe.fiveStars'), value: n(notas.filter((x) => x === 5).length) },
-        ]}
-      />
+      <div className="flex flex-col gap-2">
+        <Destaque
+          label={`${t('satisfacao.indice')} · ${periodo}`}
+          value={textoIndice(r.indice)}
+          partes={[
+            { label: t('satisfacao.media'), value: textoMedia(r.media, lang) },
+            { label: t('satisfacao.avaliacoes'), value: n(r.total) },
+            { label: t('satisfacao.nota5'), value: n(r.notas[4]) },
+          ]}
+        />
+        <p className="text-sm text-ink-muted">{t('satisfacao.explica')}</p>
+      </div>
     );
   }
   return <Destaque label={periodo} value={n(items.length)} partes={[]} />;

@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 import type { Json, Tables } from '@/types/database';
 import { diaMes, horaMin } from '@/utils/format';
 import { unwrap } from '@/lib/appError';
+import { resumoDasNotas, type ResumoSatisfacao } from '@/features/satisfacao/satisfacao';
 
 export interface DashboardStats {
   /** Faturamento total no período = procedimentos + produtos. */
@@ -16,6 +17,8 @@ export interface DashboardStats {
   totalProcedimentos: number;
   /** Avaliações no período. */
   totalAvaliacoes: number;
+  /** Índice de satisfação, média e distribuição das notas do período (12.5). */
+  satisfacao: ResumoSatisfacao;
   confirmados: number;
   cancelados: number;
   noShow: number;
@@ -142,10 +145,10 @@ export const dashboardRepo = {
         .from('agendamentos')
         .select('cliente_id')
         .eq('clinica_id', clinicaId),
-      // Avaliações no período.
+      // Notas do período (índice de satisfação do cartão).
       supabase
         .from('avaliacoes')
-        .select('id', { count: 'exact', head: true })
+        .select('nota')
         .eq('clinica_id', clinicaId)
         .gte('criado_em', startIso)
         .lte('criado_em', endIso),
@@ -179,6 +182,8 @@ export const dashboardRepo = {
       }
     }
 
+    const satisfacao = resumoDasNotas((avaliacoes.data ?? []).map((r) => Number(r.nota)));
+
     const totalClientes = new Set(
       (clientesRows.data ?? []).map((r) => r.cliente_id).filter(Boolean)
     ).size;
@@ -198,7 +203,8 @@ export const dashboardRepo = {
       totalAtendimentos: (agPeriodo.data ?? []).length,
       totalClientes,
       totalProcedimentos: concluidos,
-      totalAvaliacoes: avaliacoes.count ?? 0,
+      totalAvaliacoes: satisfacao.total,
+      satisfacao,
       confirmados,
       cancelados,
       noShow,

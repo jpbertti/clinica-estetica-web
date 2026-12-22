@@ -31,6 +31,9 @@
 //   orientacoes_cliente: fn_orientacoes_registrar (14.4), quando o
 //     atendimento é concluído ou a equipe envia à mão; a linha em
 //     orientacoes_enviadas já traz os nomes e o título.
+//   avaliacao_lembrete: fn_lembrar_avaliacoes (cron das 09:10, 12.5), uma vez
+//     por atendimento concluído há 2 dias e ainda sem nota; o banco marca
+//     avaliacoes_convites.lembrete_em antes de pedir.
 // ============================================================================
 import type { SupabaseClient } from '../tipos.ts';
 import { adminsDaClinica, clinicaParaEmail, primeiroNome } from './destinatarios.ts';
@@ -49,6 +52,7 @@ export const TAREFAS = [
   'orcamento_vencendo',
   'parabens_cliente',
   'orientacoes_cliente',
+  'avaliacao_lembrete',
 ] as const;
 
 /** Como a cliente entrou na clínica (clinica_clientes.origem) e se recebe boas-vindas. */
@@ -557,5 +561,58 @@ export async function pedidoOrientacoesCliente(
     },
     chave: `orientacoes:${o.id}`,
     ...(c && emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
+  };
+}
+
+/**
+ * Lembrete de avaliar o atendimento (12.5). null se o banco não marcou o
+ * lembrete, se a cliente já avaliou ou se ela não tem e-mail válido. Um
+ * e-mail por atendimento.
+ */
+export async function pedidoAvaliacaoLembrete(
+  svc: SupabaseClient,
+  agendamentoId: string,
+  linkApp: LinkApp,
+): Promise<PedidoEmail | null> {
+  const { data: convite } = await svc
+    .from('avaliacoes_convites')
+    .select('agendamento_id, clinica_id, cliente_id, lembrete_em, lembrete_email')
+    .eq('agendamento_id', agendamentoId)
+    .maybeSingle();
+  if (!convite || !convite.lembrete_em || !convite.lembrete_email) return null;
+
+  const { data: avaliada } = await svc.from('avaliacoes').select('id').eq('agendamento_id', agendamentoId).maybeSingle();
+  if (avaliada) return null;
+
+  const { data: cliente } = await svc.from('perfis').select('nome_completo, email').eq('id', convite.cliente_id).maybeSingle();
+  if (!cliente?.email || !emailValido(cliente.email) || String(cliente.email).endsWith(DOMINIO_IMPORTADO)) return null;
+  const { data: c } = await svc.from('clinicas').select('nome_comercial, email_contato').eq('id', convite.clinica_id).maybeSingle();
+  if (!c) return null;
+
+  const { data: ag } = await svc
+    .from('agendamentos')
+    .select('id, data_hora, servico_id, profissional_id')
+    .eq('id', agendamentoId)
+    .maybeSingle();
+  const { data: servico } = ag?.servico_id
+    ? await svc.from('servicos').select('nome').eq('id', ag.servico_id).maybeSingle()
+    : { data: null };
+  const { data: prof } = ag?.profissional_id
+    ? await svc.from('perfis').select('nome_completo').eq('id', ag.profissional_id).maybeSingle()
+    : { data: null };
+
+  return {
+    para: cliente.email,
+    modelo: 'avaliacao_lembrete',
+    dados: {
+      nomeCliente: primeiroNome(cliente.nome_completo, 'cliente'),
+      clinica: c.nome_comercial,
+      ...(servico?.nome ? { servico: servico.nome } : {}),
+      ...(prof?.nome_completo ? { profissional: prof.nome_completo } : {}),
+      ...(ag?.data_hora ? { data: diaSP(String(ag.data_hora)) } : {}),
+      linkAvaliar: linkApp(`/avaliar-atendimento?id=${encodeURIComponent(agendamentoId)}`),
+    },
+    chave: `avaliacao_lembrete:${agendamentoId}`,
+    ...(emailValido(c.email_contato) ? { responderPara: c.email_contato } : {}),
   };
 }

@@ -3,11 +3,9 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Camera, Star, X, CalendarX } from 'lucide-react';
 import type { AppointmentModel, EvaluationModel } from '@/types/models';
 import { appointmentsRepo } from '@/repositories/appointments';
-import { notificationsRepo } from '@/repositories/notifications';
-import { dashboardRepo } from '@/repositories/dashboard';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
-import { capitalizar, diaMes, horaMin } from '@/utils/format';
+import { capitalizar } from '@/utils/format';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -17,7 +15,6 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Avatar } from '@/components/common/Avatar';
 
 import { humanizeError } from '@/lib/errors';
-import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
 
 export default function AvaliarAtendimentoPage() {
@@ -158,61 +155,8 @@ export default function AvaliarAtendimentoPage() {
         tags: Array.from(selectedTags),
         fotos: urls.length > 0 ? urls : initial?.fotos ?? [],
       });
-      if (!initial) {
-        try {
-          const dt = new Date(appointment.dataHora);
-          const fmtDate = diaMes(dt);
-          const fmtTime = horaMin(dt);
-          // 1) Agradecimento ao cliente.
-          await notificationsRepo.create({
-            userId: appointment.clienteId,
-            clinicaId: appointment.clinicaId ?? null,
-            titulo: 'Avaliação Recebida! ✨',
-            mensagem: `Obrigado por compartilhar sua opinião sobre o atendimento de ${appointment.servicoNome} do dia ${fmtDate} às ${fmtTime}. Sua experiência é muito importante para nós!`,
-            tipo: 'avaliacao',
-            metadata: {
-              i18n: {
-                titleKey: 'notificacoes.evaluation.title',
-                msgKey: 'notificacoes.evaluation.msg',
-                params: { servico: appointment.servicoNome ?? '' },
-                dt: appointment.dataHora,
-              },
-            },
-          });
-        } catch (e) {
-          captureError(e, { onde: 'avaliacao.avisoCliente' });
-        }
-        // 2) Avisa a equipe que o cliente avaliou.
-        const clienteNome = appointment.clienteNome ?? 'Um cliente';
-        const servico = appointment.servicoNome ?? 'o atendimento';
-        const resumo = `${clienteNome} avaliou ${servico} com ${rating}/5 estrelas.`;
-        // 2a) Profissional do atendimento (aba de notificações).
-        if (appointment.profissionalId) {
-          notificationsRepo
-            .create({
-              userId: appointment.profissionalId,
-              clinicaId: appointment.clinicaId ?? null,
-              titulo: 'Nova avaliação ⭐',
-              mensagem: resumo,
-              tipo: 'avaliacao_recebida',
-              metadata: { agendamentoId: appointment.id, nota: rating },
-            })
-            .catch(() => { /* best-effort */ });
-        }
-        // 2b) Painel do admin (sino → dashboard_atividades).
-        if (appointment.clinicaId) {
-          dashboardRepo
-            .logActivity({
-              clinicaId: appointment.clinicaId,
-              tipo: 'avaliacao',
-              titulo: 'Nova avaliação recebida',
-              descricao: comment.trim() ? `${resumo} "${comment.trim()}"` : resumo,
-              userId: appointment.clienteId,
-              metadata: { agendamentoId: appointment.id, nota: rating, profissionalId: appointment.profissionalId },
-            })
-            .catch(() => { /* best-effort */ });
-        }
-      }
+      // O agradecimento, o aviso à profissional e a atividade do painel saem
+      // do banco (gatilho na avaliação, 12.5).
       if (initial) {
         navigate(-1);
       } else {

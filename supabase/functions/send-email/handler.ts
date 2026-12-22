@@ -16,6 +16,7 @@ import {
   pedidoOrcamentoVencendo,
   pedidoReagendamento,
   pedidoOrientacoesCliente,
+  pedidoAvaliacaoLembrete,
   pedidoParabensCliente,
   pedidoRetornoCliente,
   pedidosTrialAcabando,
@@ -149,6 +150,11 @@ async function processarTarefa(corpo: Partial<Corpo>, deps: DepsEmail, envio: Co
     const id = String(corpo.orientacaoId ?? '');
     if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
     const pedido = await pedidoOrientacoesCliente(deps.svc, id, deps.linkApp);
+    pedidos = pedido ? [pedido] : [];
+  } else if (corpo.tarefa === 'avaliacao_lembrete') {
+    const id = String(corpo.agendamentoId ?? '');
+    if (!UUID_RE.test(id)) return json({ ok: false, code: 'invalid_input' }, 400);
+    const pedido = await pedidoAvaliacaoLembrete(deps.svc, id, deps.linkApp);
     pedidos = pedido ? [pedido] : [];
   } else {
     pedidos = await pedidosTrialAcabando(deps.svc, agora, deps.linkApp);

@@ -23,7 +23,8 @@ describe('painel: getStats', () => {
         return { data: [{ cliente_id: 'a' }, { cliente_id: 'a' }, { cliente_id: 'b' }, { cliente_id: null }] };
       }
       if (c.alvo === 'contas') return { data: [{ valor: 30 }] };
-      if (c.alvo === 'avaliacoes') return { count: 4 };
+      // 12.5: as notas do período dão o índice de satisfação do cartão.
+      if (c.alvo === 'avaliacoes') return { data: [5, 5, 4, 2].map((nota) => ({ nota })) };
       if (c.alvo === 'lembretes_log')
         return { data: [{ status: 'enviado' }, { status: 'simulado' }, { status: 'falha' }, { status: 'sem_telefone' }] };
       return undefined;
@@ -36,6 +37,7 @@ describe('painel: getStats', () => {
       totalClientes: 2,
       totalProcedimentos: 2,
       totalAvaliacoes: 4,
+      satisfacao: { total: 4, media: 4, notas: [0, 1, 0, 1, 2], indice: 25 },
       confirmados: 1,
       cancelados: 1,
       noShow: 2,
@@ -51,6 +53,7 @@ describe('painel: getStats', () => {
     expect(s.faturamento).toBe(0);
     expect(s.totalClientes).toBe(0);
     expect(s.totalAvaliacoes).toBe(0);
+    expect(s.satisfacao.indice).toBeNull();
   });
 });
 
