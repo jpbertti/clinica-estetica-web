@@ -30,7 +30,6 @@ const IC = {
   produtos: iconeSistema('produtos'),
   caixa: iconeSistema('caixa-registradora'),
   links: iconeSistema('link-pagamento'),
-  cupons: iconeSistema('cupom'),
   financeiro: iconeSistema('financeiro'),
   relatorios: iconeSistema('relatorios'),
   plano: iconeSistema('planos-cobrancas'),
@@ -46,7 +45,6 @@ const RETORNOS: NavItem = { to: '/admin/retornos', label: 'navegacao.retornos', 
 const ANIVERSARIOS: NavItem = { to: '/admin/aniversarios', label: 'navegacao.aniversarios', icon: IC.aniversarios };
 const ORCAMENTOS: NavItem = { to: '/admin/orcamentos', label: 'navegacao.orcamentos', icon: IC.orcamentos };
 const LINKS: NavItem = { to: '/admin/links-pagamento', label: 'navegacao.linksPagamento', icon: IC.links };
-const CUPONS: NavItem = { to: '/admin/cupons', label: 'navegacao.cupons', icon: IC.cupons };
 const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: IC.caixa };
 const FINANCEIRO: NavItem = { to: '/admin/financeiro', label: 'navegacao.financeiro', icon: IC.financeiro };
 const LEMBRETES: NavItem = { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: IC.lembretes };
@@ -72,7 +70,7 @@ const MENU: NavEntrada[] = [
   {
     label: 'navegacao.caixa',
     icon: IC.caixa,
-    filhos: [{ ...CAIXA, label: 'navegacao.controleCaixa', icon: IC.caixa }, LINKS, CUPONS, FINANCEIRO],
+    filhos: [{ ...CAIXA, label: 'navegacao.controleCaixa', icon: IC.caixa }, LINKS, FINANCEIRO],
   },
   { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: IC.relatorios },
   { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: IC.plano },
