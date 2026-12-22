@@ -165,6 +165,7 @@ const avaliarComNota = (nota) => async (page) => {
   await page.waitForURL((u) => u.pathname === '/avaliar-sucesso');
   await page.getByRole('button', { name: /Google/ }).first().waitFor();
 };
+const notaBaixada = [];
 const apagarNota = () => sql(`DELETE FROM public.avaliacoes WHERE agendamento_id = ${lit(agAvaliar)}`);
 
 // Despesas do financeiro (item 11.1): uma atrasada, umas pagas, umas a vencer
@@ -708,12 +709,24 @@ const ADMIN = [
     (page) => page.getByRole('button', { name: 'Marcar como resolvida' }).first().click(),
     { paginaInteira: false },
   ],
+  // Uma nota 5 que cai para 2 agora: o aviso fica no topo da lista. Depois volta a 5.
   [
     'admin-notificacao-avaliacao-baixa',
     '/admin',
     async (page) => {
+      sql(`UPDATE public.avaliacoes SET nota = 2, comentario = 'Esperei 30 minutos para ser atendida.'
+            WHERE id = (SELECT id FROM public.avaliacoes WHERE clinica_id = ${lit(clinica)} AND nota = 5
+                         ORDER BY criado_em DESC LIMIT 1)
+            RETURNING id`).split('\n').forEach((id) => notaBaixada.push(id));
+      await page.reload();
+      await page.waitForLoadState('networkidle').catch(() => {});
       await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
       await page.getByText(/^Avaliação baixa/).first().click();
+    },
+    {
+      depois: () => {
+        for (const id of notaBaixada.splice(0)) sql(`UPDATE public.avaliacoes SET nota = 5 WHERE id = ${lit(id)}`);
+      },
     },
   ],
   ['admin-atividades', '/admin/atividades'],
