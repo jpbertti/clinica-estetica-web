@@ -4937,6 +4937,14 @@ const ptBRResto: Dict = {
   'satisfacao.google.destaqueSub': 'Sua avaliação ajuda outras pessoas a conhecer a clínica.',
   'satisfacao.google.botao': 'Avaliar no Google',
   'satisfacao.google.discreto': 'Contar também no Google',
+
+  'biblioteca.titulo': 'Biblioteca de imagens',
+  'biblioteca.abrir': 'Escolher da biblioteca',
+  'biblioteca.buscar': 'Buscar imagem',
+  'biblioteca.buscarIcone': 'Buscar ícone',
+  'biblioteca.nada': 'Nenhuma imagem com esse nome.',
+  'biblioteca.escolhida': 'Escolhida',
+  'biblioteca.enviarPropria': 'Enviar imagem própria',
 };
 
 export default ptBRResto;

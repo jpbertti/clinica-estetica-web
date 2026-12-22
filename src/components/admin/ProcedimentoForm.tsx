@@ -13,6 +13,7 @@ import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PRAZOS_SUGERIDOS, prazoValido } from '@/features/retornos/retornos';
+import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
 
 type TFn = (k: string) => string;
 
@@ -115,6 +116,13 @@ export function ProcedimentoForm({
           >
             {temFoto ? t('formulario.changePhoto') : t('procedimentoForm.choosePhoto')}
           </button>
+          <EscolherFotoBiblioteca
+            atual={imagePreview ? null : values.imagemUrl}
+            onEscolher={(c) => {
+              onImageFile(null);
+              update({ imagemUrl: c });
+            }}
+          />
           <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>
         </div>
         <input

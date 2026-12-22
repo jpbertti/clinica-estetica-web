@@ -5335,6 +5335,14 @@ const enUS: Dict = {
   'satisfacao.google.destaqueSub': 'Your review helps others discover the clinic.',
   'satisfacao.google.botao': 'Review on Google',
   'satisfacao.google.discreto': 'Share on Google too',
+
+  'biblioteca.titulo': 'Image library',
+  'biblioteca.abrir': 'Choose from library',
+  'biblioteca.buscar': 'Search image',
+  'biblioteca.buscarIcone': 'Search icon',
+  'biblioteca.nada': 'No image with that name.',
+  'biblioteca.escolhida': 'Selected',
+  'biblioteca.enviarPropria': 'Upload your own image',
 };
 
 export default enUS;
