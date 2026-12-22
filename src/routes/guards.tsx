@@ -1,6 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { useAuth } from '@/stores/auth';
+import { avisoDaBusca } from '@/features/avisos/avisos';
 
 /**
  * Multi-clínica route guard.
@@ -102,8 +103,10 @@ export function RouteGuard({ children }: { children: ReactNode }) {
 
     // Já logado entrando na raiz (`/`, a landing) → manda para a home do papel:
     // painel, agenda da profissional, super admin ou a lista de clínicas.
+    // O toque num aviso sem link abre /?aviso=<id>: a busca vai junto para o sino abrir nele.
     if (path === '/') {
-      return <Navigate to={homeForRole()} replace />;
+      const aviso = avisoDaBusca(location.search);
+      return <Navigate to={{ pathname: homeForRole(), search: aviso ? `?aviso=${aviso}` : '' }} replace />;
     }
 
     // Admin/profissional/super não são "clientes": ao tocar em "Sou cliente"

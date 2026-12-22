@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
 import { Tabs } from '@/components/ui/Tabs';
@@ -8,6 +8,7 @@ import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { VIDRO_CELULAR } from '@/components/layouts/nav/vidro';
+import { avisoDaBusca, numeroNoIcone } from '@/features/avisos/avisos';
 
 type Aba = 'notificacoes' | 'atividades';
 
@@ -26,6 +27,8 @@ const preCarregar = () => {
  * Sino único do app (DESIGN.md › Navegação). Um número só, com a soma do que não
  * foi lido. Para o admin (`atividades`) o modal tem duas abas: Notificações
  * (avisos do próprio usuário) e Atividades (o que aconteceu na clínica).
+ * O toque num push sem link chega com `?aviso=<id>`: o sino abre direto nele.
+ * O número de não lidas também vai para o ícone do app, onde o aparelho aceita.
  */
 export function NotificationCenter({ atividades = false }: { atividades?: boolean }) {
   const t = useT();
@@ -39,12 +42,19 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
   const [aba, setAba] = useState<Aba>('notificacoes');
   /** Depois da primeira abertura, a troca de aba não repete a entrada do modal. */
   const [trocouAba, setTrocouAba] = useState(false);
+  /** Aviso a abrir direto (vem do toque no push). */
+  const [inicial, setInicial] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const avisoPedido = avisoDaBusca(location.search);
 
   const atualizar = useCallback(() => {
     if (userId) {
       notificationsRepo
         .getUnreadCount(userId)
-        .then((n) => setNaoLidas((v) => ({ ...v, notificacoes: n })))
+        .then((n) => {
+          setNaoLidas((v) => ({ ...v, notificacoes: n }));
+          numeroNoIcone(n);
+        })
         .catch(() => {});
     }
     if (comAtividades && clinicaId) {
@@ -65,6 +75,17 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
     };
   }, [atualizar, location.pathname]);
 
+  useEffect(() => {
+    if (!avisoPedido || !userId) return;
+    setInicial(avisoPedido);
+    setAba('notificacoes');
+    setTrocouAba(false);
+    setAberto(true);
+    const p = new URLSearchParams(params);
+    p.delete('aviso');
+    setParams(p, { replace: true });
+  }, [avisoPedido, userId, params, setParams]);
+
   if (!userId) return null;
 
   const total = naoLidas.notificacoes + (comAtividades ? naoLidas.atividades : 0);
@@ -76,6 +97,7 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
   };
   const fechar = () => {
     setAberto(false);
+    setInicial(null);
     atualizar();
   };
 
@@ -121,7 +143,7 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
             {aba === 'atividades' && clinicaId ? (
               <AtividadesScreen clinicaId={clinicaId} onClose={fechar} tabs={abas} instant={trocouAba} />
             ) : (
-              <UserNotificationsModal userId={userId} onClose={fechar} tabs={abas} instant={trocouAba} />
+              <UserNotificationsModal userId={userId} onClose={fechar} tabs={abas} instant={trocouAba} inicial={inicial} />
             )}
           </Suspense>,
           document.body,

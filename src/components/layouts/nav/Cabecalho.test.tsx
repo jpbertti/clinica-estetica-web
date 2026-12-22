@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 vi.mock('@/stores/auth', () => ({
   useAuth: () => ({ userNome: 'João Pedro', userEmail: 'joao.pedro@exemplo.com', userAvatarUrl: null }),
 }));
