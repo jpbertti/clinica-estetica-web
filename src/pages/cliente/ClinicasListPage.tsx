@@ -2,6 +2,7 @@ import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
+import { CoracaoLiquido } from '@/components/common/CoracaoLiquido';
 import { Building2, ChevronRight, Heart, Loader2, MapPin, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clinicasRepo } from '@/repositories/clinicas';
@@ -489,7 +490,7 @@ function ClinicaCartao({ clinica, resumo, notaCarregada, favorita, distanciaKm, 
         aria-label={`${favorita ? t('listaClinicas.desfavoritar') : t('listaClinicas.favoritar')}: ${clinica.nomeComercial}`}
         className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-bg-card text-accent-bright shadow-card transition-transform duration-fast hover:scale-105 active:scale-95"
       >
-        <Heart className={cn('h-5 w-5', favorita && 'fill-current')} aria-hidden />
+        <CoracaoLiquido cheio={favorita} className="h-5 w-5" />
       </button>
 
       <span className="flex flex-1 items-start gap-3 p-5">
