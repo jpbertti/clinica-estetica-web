@@ -777,6 +777,19 @@ const ADMIN = [
   ['admin-servicos', '/admin/servicos'],
   ['admin-servico-novo', '/admin/servicos/novo'],
   ['admin-pacote-novo', '/admin/servicos/pacotes/novo'],
+  // Biblioteca de imagens: ícones da categoria e fotos prontas de serviço e pacote.
+  ['admin-categoria-icones', '/admin/servicos?aba=categorias', (page) => page.getByRole('button', { name: 'Nova categoria' }).first().click()],
+  ['admin-categoria-icones-busca', '/admin/servicos?aba=categorias', async (page) => {
+    await page.getByRole('button', { name: 'Nova categoria' }).first().click();
+    await page.getByRole('searchbox').fill('limpeza');
+    await page.getByRole('button', { name: 'Limpeza facial com lupa' }).click();
+  }],
+  ['admin-servico-biblioteca', '/admin/servicos/novo', (page) => page.getByRole('button', { name: 'Escolher da biblioteca' }).click()],
+  ['admin-servico-biblioteca-escolhida', '/admin/servicos/novo', async (page) => {
+    await page.getByRole('button', { name: 'Escolher da biblioteca' }).click();
+    await page.getByRole('button', { name: 'Limpeza de pele' }).click();
+  }],
+  ['admin-pacote-biblioteca', '/admin/servicos/pacotes/novo', (page) => page.getByRole('button', { name: 'Escolher da biblioteca' }).click()],
   ['admin-clientes', '/admin/clientes'],
   ['admin-cliente-novo', '/admin/clientes/novo'],
   ['admin-clientes-importar', '/admin/clientes/importar'],

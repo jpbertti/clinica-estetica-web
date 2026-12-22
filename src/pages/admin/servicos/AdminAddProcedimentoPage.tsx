@@ -28,7 +28,12 @@ export default function AdminAddProcedimentoPage() {
   const [errors, setErrors] = useState<ProcedimentoErrors>({});
 
   const onImageFile = (file: File | null) => {
-    if (!file) return;
+    // null: a foto veio da biblioteca (o caminho já está em values.imagemUrl).
+    if (!file) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
     if (!file.type.startsWith('image/')) {
       toast.error(t('procedimentoForm.invalidImage'));
       return;
@@ -51,7 +56,7 @@ export default function AdminAddProcedimentoPage() {
     }
     setSaving(true);
     try {
-      let imagemUrl: string | null = null;
+      let imagemUrl: string | null = values.imagemUrl;
       if (imageFile) {
         imagemUrl = await servicesRepo.uploadServiceImage(clinicaAtivaId!, imageFile);
       }
