@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { horariosClinicaRepo, type HorarioClinica } from '@/repositories/horariosClinica';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
+import { useVoltarPara } from '@/hooks/useVoltarPara';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -27,6 +28,7 @@ interface ClinicHour extends LinhaDia {
 
 export default function AdminHorariosPage() {
   const navigate = useNavigate();
+  const voltarPara = useVoltarPara('/admin/configuracoes');
   const t = useT();
   const { userId } = useAuth();
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
@@ -108,7 +110,7 @@ export default function AdminHorariosPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <PageHeader back={() => navigate('/admin/configuracoes')} title={t('horariosClinica.title')} subtitle={t('horariosClinica.subtitle')} />
+      <PageHeader back={() => navigate(voltarPara)} title={t('horariosClinica.title')} subtitle={t('horariosClinica.subtitle')} />
 
       {loading ? (
         <Loading />
@@ -135,7 +137,7 @@ export default function AdminHorariosPage() {
 
       {!loading && (
         <StickyActionBar>
-          <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={savingHours}>
+          <Button variant="cancel" onClick={() => navigate(voltarPara)} disabled={savingHours}>
             {t('comum.cancelar')}
           </Button>
           <Button loading={savingHours} onClick={saveHours}>

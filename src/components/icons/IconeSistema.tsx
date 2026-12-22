@@ -37,6 +37,36 @@ export const ICONES_SISTEMA_USADOS = [
   'configuracoes',
   'mais',
   'sair',
+  'informacoes',
+  'relogio',
+  'ficha-anamnese',
+  'vazio-fichas-admin',
+  'antes-depois-fotos',
+  'orientacao-pos-atendimento',
+  'duas-etapas',
+  'trocar-senha',
+  'nfe',
+  'procedimentos-2',
+  'clinicas',
+  'cartao',
+  'relatorio-financeiro',
+  'comissao-atendimentos',
+  'comissao-produtos',
+  'venda-produtos',
+  'venda-servico',
+  'promocao',
+  'wifi',
+  'carro',
+  'acessibilidade',
+  'atendimento-crianca',
+  'pix',
+  'dinheiro',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'youtube',
+  'linkedin',
+  'localizacao',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
@@ -57,7 +87,7 @@ export function iconeSistema(nome: NomeIconeSistema): ComponentType<{ className?
         decoding="async"
         draggable={false}
         data-icone-sistema={nome}
-        className={cn('object-contain', className, TAMANHO_ICONE_SISTEMA)}
+        className={cn('icone-sistema object-contain', className, TAMANHO_ICONE_SISTEMA)}
       />
     );
   }

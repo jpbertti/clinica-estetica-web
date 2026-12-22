@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarX, Copy, CreditCard, ExternalLink, ShieldCheck } from 'lucide-react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { UNSAFE_DataRouterContext, useBlocker, useLocation, useNavigate } from 'react-router-dom';
+import { Building2, CalendarX, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
@@ -24,9 +25,27 @@ import type { EstadoPagamento } from '@/types/navegacao';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
+import { apagarSessao, gravarSessao, lerSessao } from '@/lib/armazenamento';
 import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
 
+const Cartao = iconeSistema('cartao');
+
 type Metodo = 'pix' | 'cartao_credito';
+
+// O checkout da reserva guarda o que recebeu na aba: atualizar a página volta
+// para a mesma cobrança, com os dados do agendamento.
+const CHAVE_RESERVA = 'lembre:checkout:reserva';
+const ehCheckoutDaReserva = (caminho: string) => /^\/c\/[^/]+\/checkout/.test(caminho);
+const temAlvo = (e: EstadoPagamento | null | undefined): e is EstadoPagamento =>
+  !!e && !!(e.appointmentId || e.contratoId || e.orcamentoId);
+function estadoGuardado(): EstadoPagamento {
+  try {
+    const e = JSON.parse(lerSessao(CHAVE_RESERVA) ?? 'null') as EstadoPagamento | null;
+    return temAlvo(e) ? e : {};
+  } catch {
+    return {};
+  }
+}
 
 // Código Pix "copia e cola" fictício (checkout simulado, sem gateway real).
 const PIX_CODE =
@@ -40,7 +59,12 @@ function abrirPagina(link: string) {
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const t = useT();
-  const stateData: EstadoPagamento = (useLocation().state as EstadoPagamento | null) ?? {};
+  const location = useLocation();
+  const estadoDaRota = location.state as EstadoPagamento | null;
+  const naReserva = ehCheckoutDaReserva(location.pathname);
+  const [stateData] = useState<EstadoPagamento>(() =>
+    temAlvo(estadoDaRota) ? estadoDaRota : naReserva ? estadoGuardado() : (estadoDaRota ?? {}),
+  );
   const data = stateData.bookingData;
   const appointmentId = stateData.appointmentId;
   // Para onde ir após aprovar (ex.: vindo do /detalhes-agendamento → /agenda).
@@ -55,6 +79,12 @@ export default function CheckoutPage() {
   const ehOrcamento = !!orcamentoId && !ehPacote;
   const alvoId = contratoId ?? orcamentoId ?? appointmentId;
   const campoAlvo = ehPacote ? 'pacote_contratado_id' : ehOrcamento ? 'orcamento_id' : 'agendamento_id';
+  // Reserva avulsa, logo depois de confirmar: a cliente só sai daqui pagando
+  // (ou ao sucesso, quando o pagamento online não está disponível).
+  const reservaAvulsa = naReserva && !ehPacote && !ehOrcamento && !successTo && !!appointmentId;
+  useEffect(() => {
+    if (naReserva && temAlvo(stateData)) gravarSessao(CHAVE_RESERVA, JSON.stringify(stateData));
+  }, [naReserva, stateData]);
 
   // Config de pagamento da clínica (meios aceitos + sinal). Vem no state ou é
   // buscada via RPC público; fallback permissivo se indisponível.
@@ -109,6 +139,8 @@ export default function CheckoutPage() {
   // pagamento passa pelo botão que cancela a cobrança.
   const cobrancaGerada = !!pixData || !!cartaoData;
   const [cancelando, setCancelando] = useState(false);
+  // "Prefiro pagar na clínica" em andamento (cancela a cobrança antes de sair).
+  const [indoParaClinica, setIndoParaClinica] = useState(false);
 
   // Voltou ao checkout com um Pix (item 1.6) ou uma página de cartão (item
   // 2.14) de hoje: mostra o mesmo QR ou o mesmo link.
@@ -144,6 +176,7 @@ export default function CheckoutPage() {
       navigate(successTo, { replace: true, state: stateData.successState });
       return;
     }
+    apagarSessao(CHAVE_RESERVA);
     const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
     const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
     navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: !sinal, sinal } });
@@ -242,6 +275,7 @@ export default function CheckoutPage() {
       navigate(successTo, { replace: true, state: stateData.successState });
       return;
     }
+    apagarSessao(CHAVE_RESERVA);
     const slugMatch = window.location.pathname.match(/\/c\/([^/]+)\//);
     const prefix = slugMatch ? `/c/${slugMatch[1]}` : '';
     navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: false, sinal: false } });
@@ -341,16 +375,48 @@ export default function CheckoutPage() {
     }
   };
 
+  // Reserva: desiste de pagar online e paga no atendimento. Uma cobrança já
+  // gerada é cancelada no Asaas antes (e o resgate de pontos é desfeito); o
+  // agendamento e o cupom continuam.
+  const pagarNaClinica = async () => {
+    setIndoParaClinica(true);
+    try {
+      if (transacaoAguardando) {
+        const res = await pagamentosRepo.cancelarCobranca(transacaoAguardando);
+        if (!res.ok) {
+          toast.error(humanizeError(res, t('checkout.payError')));
+          return;
+        }
+      }
+      if (rewardId && appointmentId) {
+        await fidelidadeRepo.desfazerResgate(appointmentId).catch((e) => captureError(e, { onde: 'checkout.desfazerResgate' }));
+      }
+      apagarSessao(CHAVE_RESERVA);
+      toast.success(t('checkout.payAtClinicDone'));
+      const slug = location.pathname.match(/^\/c\/([^/]+)\//)?.[1];
+      navigate(`${slug ? `/c/${slug}` : ''}/sucesso-agendamento`, { replace: true, state: { paid: false, sinal: false } });
+    } catch (e) {
+      toast.error(humanizeError(e, t('checkout.payError')));
+    } finally {
+      setIndoParaClinica(false);
+    }
+  };
+
   const noFluxo = /^\/c\/[^/]+\/checkout/.test(window.location.pathname);
-  const passosFluxo = ehPacote ? ['contratar', 'pagamento', 'sessoes'] : ['horario', 'confirmacao', 'pagamento'];
+  // Na reserva avulsa o checkout vem depois da confirmação (agendamento já gravado):
+  // os três traços cheios, com a legenda do pagamento.
+  const passosFluxo = ehPacote ? ['contratar', 'pagamento', 'sessoes'] : ['horario', 'pagamento', 'confirmacao'];
+  const passoAtual = ehPacote ? 'pagamento' : 'confirmacao';
   const textoBotao = metodo === 'pix' && !gatewayAtivo ? t('checkout.alreadyPaid') : t('checkout.payNow');
 
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
         {/* Passo 3 só quando vem do fluxo de reserva (/c/:slug/checkout); pagar depois pela agenda não é fluxo. */}
-        {noFluxo && <FlowSteps<string> passos={passosFluxo} atual="pagamento" />}
-        <PageHeader back fit title={t('checkout.header')} className="mb-0" />
+        {noFluxo && <FlowSteps<string> passos={passosFluxo} atual={passoAtual} legenda={t('etapas.pagamento')} />}
+        {/* Na reserva não há voltar: o agendamento já existe e falta pagar. */}
+        <PageHeader back={!reservaAvulsa} fit title={t('checkout.header')} className="mb-0" />
+        {reservaAvulsa && <TravarSaida onBloqueou={() => toast(t('checkout.finishFirst'))} />}
 
         <div className="space-y-8 py-6">
           {/* Total */}
@@ -445,7 +511,7 @@ export default function CheckoutPage() {
                 onChange={setMetodo}
                 items={[
                   { id: 'pix', label: t('formaPagamento.pix'), icon: <PixIcon className="h-4 w-4" /> },
-                  { id: 'cartao_credito', label: t('checkout.card'), icon: <CreditCard className="h-4 w-4" /> },
+                  { id: 'cartao_credito', label: t('checkout.card'), icon: <Cartao /> },
                 ]}
               />
             )}
@@ -502,7 +568,7 @@ export default function CheckoutPage() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                      <CreditCard className="h-5 w-5" />
+                      <Cartao />
                     </span>
                     <p className="text-sm text-ink-muted">{t('checkout.cardHint')}</p>
                   </div>
@@ -528,6 +594,16 @@ export default function CheckoutPage() {
               </div>
             )}
           </section>
+
+          {/* Reserva: a única saída sem pagar online é combinar o pagamento na clínica. */}
+          {reservaAvulsa && (
+            <div className="flex flex-col items-center gap-1 text-center">
+              <Button variant="text" leftIcon={<Building2 className="h-4 w-4" />} loading={indoParaClinica} onClick={pagarNaClinica}>
+                {t('checkout.payAtClinic')}
+              </Button>
+              <p className="text-xs text-ink-muted">{t('checkout.payAtClinicHint')}</p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -547,6 +623,30 @@ export default function CheckoutPage() {
       )}
     </div>
   );
+}
+
+/**
+ * Segura a cliente no checkout da reserva: o voltar do navegador e os links do
+ * app ficam parados (com um aviso), menos a ida para o sucesso e para o login.
+ * `useBlocker` só existe no roteador de dados; fora dele (testes) não trava.
+ */
+function TravarSaida({ onBloqueou }: { onBloqueou: () => void }) {
+  return useContext(UNSAFE_DataRouterContext) ? <Bloqueio onBloqueou={onBloqueou} /> : null;
+}
+
+function Bloqueio({ onBloqueou }: { onBloqueou: () => void }) {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      currentLocation.pathname !== nextLocation.pathname &&
+      !/\/sucesso-agendamento$/.test(nextLocation.pathname) &&
+      !nextLocation.pathname.startsWith('/login'),
+  );
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return;
+    blocker.reset();
+    onBloqueou();
+  }, [blocker, onBloqueou]);
+  return null;
 }
 
 function ValorBtn({

@@ -7,16 +7,11 @@ import {
   Banknote,
   Car,
   Copy,
-  CreditCard,
-  Facebook,
-  Instagram,
-  Linkedin,
   MapPin,
-  Music2,
   Phone,
   Wifi,
-  Youtube,
 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
@@ -25,6 +20,14 @@ import type { Comodidades, FormasPagamento, RedeSocial } from '@/stores/appConfi
 import type { HorarioClinicaRow } from '@/repositories/professionals';
 import { COLOR_ERROR, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+
+const Cartao = iconeSistema('cartao');
+const Dinheiro = iconeSistema('dinheiro');
+const IconeInstagram = iconeSistema('instagram');
+const IconeFacebook = iconeSistema('facebook');
+const IconeTiktok = iconeSistema('tiktok');
+const IconeYoutube = iconeSistema('youtube');
+const IconeLinkedin = iconeSistema('linkedin');
 
 const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
   wifi: { labelKey: 'Wi-Fi', icon: Wifi },
@@ -35,17 +38,17 @@ const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ 
 
 const PAGAMENTO_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
   pix: { labelKey: 'appCliente.help.payPix', icon: PixIcon },
-  debito: { labelKey: 'appCliente.svcs.payDebit', icon: CreditCard },
-  credito: { labelKey: 'appCliente.svcs.payCredit', icon: CreditCard },
-  dinheiro: { labelKey: 'formaPagamento.dinheiro', icon: Banknote },
+  debito: { labelKey: 'appCliente.svcs.payDebit', icon: Cartao },
+  credito: { labelKey: 'appCliente.svcs.payCredit', icon: Cartao },
+  dinheiro: { labelKey: 'formaPagamento.dinheiro', icon: Dinheiro },
 };
 
 const REDE_META: Record<string, { label: string; icon: ComponentType<{ className?: string }>; url: (h: string) => string }> = {
-  instagram: { label: 'Instagram', icon: Instagram, url: (h) => `https://instagram.com/${h}` },
-  facebook: { label: 'Facebook', icon: Facebook, url: (h) => `https://facebook.com/${h}` },
-  tiktok: { label: 'TikTok', icon: Music2, url: (h) => `https://www.tiktok.com/@${h}` },
-  youtube: { label: 'YouTube', icon: Youtube, url: (h) => `https://www.youtube.com/@${h}` },
-  linkedin: { label: 'LinkedIn', icon: Linkedin, url: (h) => `https://www.linkedin.com/in/${h}` },
+  instagram: { label: 'Instagram', icon: IconeInstagram, url: (h) => `https://instagram.com/${h}` },
+  facebook: { label: 'Facebook', icon: IconeFacebook, url: (h) => `https://facebook.com/${h}` },
+  tiktok: { label: 'TikTok', icon: IconeTiktok, url: (h) => `https://www.tiktok.com/@${h}` },
+  youtube: { label: 'YouTube', icon: IconeYoutube, url: (h) => `https://www.youtube.com/@${h}` },
+  linkedin: { label: 'LinkedIn', icon: IconeLinkedin, url: (h) => `https://www.linkedin.com/in/${h}` },
 };
 
 const DIAS_ORDEM = [1, 2, 3, 4, 5, 6, 0];

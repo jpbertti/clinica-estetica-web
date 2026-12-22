@@ -88,6 +88,11 @@ export default function AgendamentoPage() {
   // Validação: precisa escolher o profissional ANTES de selecionar a data.
   const [profError, setProfError] = useState(false);
   const [shakeProfs, setShakeProfs] = useState(false);
+  // O passo 1 tem três partes, uma liberando a outra: profissional › dia › horário.
+  // O dia já vem marcado (o primeiro com vaga), mas só conta depois que a cliente toca nele.
+  const [diaEscolhido, setDiaEscolhido] = useState(false);
+  const diaRef = useRef<HTMLElement>(null);
+  const horarioRef = useRef<HTMLElement>(null);
 
   const targetServiceId = state.service?.id ?? state.serviceId;
   const targetPackageId = state.pacote?.id;
@@ -376,6 +381,14 @@ export default function AgendamentoPage() {
     clinicaId,
   ]);
 
+  // Desce até a próxima parte assim que ela é liberada (depois do render que a destrava).
+  const descerPara = (ref: React.RefObject<HTMLElement>) => {
+    const reduzir = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() =>
+      ref.current?.scrollIntoView?.({ behavior: reduzir ? 'auto' : 'smooth', block: 'start' }),
+    );
+  };
+
   const handleSelectProfessional = (p: ProfessionalModel) => {
     // Visualizar a agenda é livre, mas escolher profissional/reservar exige login.
     if (!isAuthenticated) {
@@ -383,10 +396,14 @@ export default function AgendamentoPage() {
       navigate('/login', { state: { from: location.pathname, fromState: state } });
       return;
     }
+    const primeiraVez = !selectedProf;
     setSelectedProf(p);
     setSelectedTime(null);
     setProfError(false);
     setTimeSlots([]);
+    // Profissional novo: o dia volta a ser escolhido (a agenda dela é outra).
+    if (selectedProf?.id !== p.id) setDiaEscolhido(false);
+    if (primeiraVez || selectedProf?.id !== p.id) descerPara(diaRef);
   };
 
   const goToConfirmation = () => {
@@ -441,7 +458,9 @@ export default function AgendamentoPage() {
       clientId: state.clientId,
       clientName: state.clientName,
     };
-    navigate(`${prefix}/confirmacao-agendamento`, { state: { bookingData: extra } });
+    // Com pagamento online, o passo 2 é a escolha de como pagar; a confirmação vem depois.
+    const proximo = passos.includes('pagamento') ? 'opcoes-pagamento' : 'confirmacao-agendamento';
+    navigate(`${prefix}/${proximo}`, { state: { bookingData: extra } });
   };
 
   const servicoNome =
@@ -500,7 +519,25 @@ export default function AgendamentoPage() {
     }
     setSelectedDate(d);
     setSelectedTime(null);
+    if (!diaEscolhido) {
+      setDiaEscolhido(true);
+      descerPara(horarioRef);
+    }
   };
+
+  // Parte atual do passo 1 e quanto do primeiro traço ela enche.
+  const parte: 'profissional' | 'dia' | 'horario' = !selectedProf ? 'profissional' : !diaEscolhido ? 'dia' : 'horario';
+  const progressoParte = parte === 'profissional' ? 1 / 3 : parte === 'dia' ? 2 / 3 : 1;
+  const legendaParte =
+    parte === 'profissional' ? t('reserva.stepProf') : parte === 'dia' ? t('reserva.stepDay') : t('reserva.stepTime');
+  const diaTravado = parte === 'profissional';
+  const horarioTravado = parte !== 'horario';
+
+  // Parte travada: não recebe toque nem foco (React 18 não conhece `inert` como prop).
+  useEffect(() => {
+    diaRef.current?.toggleAttribute('inert', diaTravado);
+    horarioRef.current?.toggleAttribute('inert', horarioTravado);
+  }, [diaTravado, horarioTravado]);
 
   const mesTitulo = capitalizar(
     new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(selectedDate),
@@ -539,7 +576,10 @@ export default function AgendamentoPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        <FlowSteps passos={passos} atual="horario" />
+        {/* Fica presa no topo enquanto a página desce de uma parte para a outra. */}
+        <div className="gutter sticky top-16 z-10 -mx-4 bg-bg pb-1 pt-2 md:-mx-6 lg:-mx-8">
+          <FlowSteps passos={passos} atual="horario" progresso={progressoParte} legenda={legendaParte} className="mb-2" />
+        </div>
         <PageHeader back fit title={servicoNome} subtitle={`${duracao} min · ${precoTexto}`} />
 
         {/* Profissional */}
@@ -615,8 +655,12 @@ export default function AgendamentoPage() {
           </div>
         </section>
 
-        {/* Dia */}
-        <section className="mt-8">
+        {/* Dia: liberado depois de escolher o profissional */}
+        <section
+          ref={diaRef}
+          aria-disabled={diaTravado || undefined}
+          className={cn('mt-8 scroll-mt-32 transition-opacity duration-base', diaTravado && 'pointer-events-none select-none opacity-40')}
+        >
           {/* Mês centralizado; as setas trocam de mês e já caem no primeiro dia com vaga. */}
           <div className="flex items-center justify-between gap-3">
             <button
@@ -660,8 +704,12 @@ export default function AgendamentoPage() {
           />
         </section>
 
-        {/* Horário */}
-        <section className="mt-8">
+        {/* Horário: liberado depois de escolher o dia */}
+        <section
+          ref={horarioRef}
+          aria-disabled={horarioTravado || undefined}
+          className={cn('mt-8 scroll-mt-32 transition-opacity duration-base', horarioTravado && 'pointer-events-none select-none opacity-40')}
+        >
           <p className="eyebrow">{t('reserva.chooseBestTime')}</p>
           <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('reserva.times')}</h2>
           <div className="mt-4">

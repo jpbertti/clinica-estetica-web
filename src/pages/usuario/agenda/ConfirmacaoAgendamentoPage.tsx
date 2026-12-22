@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CalendarDays, Clock, Sparkles, User } from 'lucide-react';
+import { Building2, CalendarDays, Clock, CreditCard, Sparkles, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -42,11 +42,37 @@ export default function ConfirmacaoAgendamentoPage() {
   const [cupom, setCupom] = useState<ResultadoCupom | null>(null);
   const [codigoDoLink] = useState(() => lerCupomDoLink(slug));
 
-  // Carrega a config pública de pagamento da clínica (define se oferece online).
+  // Config pública de pagamento da clínica (define se oferece online). O
+  // confirmar espera por ela: sem saber se a clínica cobra online, não dá para
+  // saber se falta escolher o pagamento.
+  const payCfgPromessa = useMemo(
+    () => (clinicaId ? pagamentosRepo.getConfigPublica(clinicaId).catch(() => null) : Promise.resolve(null)),
+    [clinicaId],
+  );
   useEffect(() => {
-    if (!clinicaId) return;
-    pagamentosRepo.getConfigPublica(clinicaId).then(setPayCfg).catch(() => {});
-  }, [clinicaId]);
+    let vivo = true;
+    payCfgPromessa.then((c) => vivo && setPayCfg(c));
+    return () => {
+      vivo = false;
+    };
+  }, [payCfgPromessa]);
+
+  // Pagamento online faz sentido para a cliente agendando para si (sem clientId
+  // de admin), serviço avulso (não pacote) e com preço > 0. Pacote é pago no
+  // contrato; "A consultar"/0 não tem o que cobrar.
+  const cobraOnline = (cfg: PagamentoConfigPublico | null) =>
+    !!data && !data.clientId && !data.pacote && (data.priceValue ?? 0) > 0 && !!cfg?.ativo;
+  const podePagarOnline = cobraOnline(payCfg);
+  const forma = data?.formaPagamento;
+  // A clínica cobra online e a cliente ainda não escolheu como pagar (chegou
+  // aqui sem passar pelo passo 2): volta para a escolha antes de agendar.
+  const voltarParaPagamento = useCallback(
+    () => navigate(`${prefix}/opcoes-pagamento`, { replace: true, state: { bookingData: data } }),
+    [navigate, prefix, data],
+  );
+  useEffect(() => {
+    if (podePagarOnline && !forma) voltarParaPagamento();
+  }, [podePagarOnline, forma, voltarParaPagamento]);
 
   const passos = usePassosReserva({
     clinicaId,
@@ -88,6 +114,12 @@ export default function ConfirmacaoAgendamentoPage() {
     setError(null);
     setLoading(true);
     try {
+      const cfg = await payCfgPromessa;
+      const online = cobraOnline(cfg);
+      if (online && !forma) {
+        voltarParaPagamento();
+        return;
+      }
       const clientId = data.clientId ?? userId;
       if (!clientId) throw new Error(t('confirmacao.errNoUser'));
 
@@ -243,18 +275,14 @@ export default function ConfirmacaoAgendamentoPage() {
       }
       esquecerCupomDoLink(slug);
 
-      // 7. Oferece o pagamento online quando faz sentido: cliente agendando para
-      // si (sem clientId de admin), serviço avulso (não pacote) e com preço > 0.
-      // Pacote é pago no contrato; "A consultar"/0 não tem o que cobrar.
-      const podePagarOnline =
-        !data.clientId && !data.pacote && priceValue > 0 && !!payCfg?.ativo;
-      if (podePagarOnline) {
-        navigate(`${prefix}/opcoes-pagamento`, {
+      // 7. Escolheu pagar online no passo 2: vai direto ao Pix/cartão.
+      if (online && forma === 'online') {
+        navigate(`${prefix}/checkout`, {
           replace: true,
-          state: { bookingData: data, appointmentId: created.id, clinicaId, payCfg, cupomNaConfirmacao: true },
+          state: { bookingData: data, appointmentId: created.id, clinicaId, payCfg: cfg, cupomNaConfirmacao: true },
         });
       } else {
-        navigate(`${prefix}/sucesso-agendamento`, { replace: true });
+        navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: false } });
       }
     } catch (e) {
       const msg = humanizeError(e, t('confirmacao.errUnexpected')).replace(/^Exception: /, '');
@@ -314,10 +342,22 @@ export default function ConfirmacaoAgendamentoPage() {
             <Linha icon={<Avatar src={professionalImage} name={professionalName} size={24} className="text-xs" />} label={t('comum.profissional')}>
               {professionalName}
             </Linha>
+            {forma && podePagarOnline && (
+              <Linha
+                icon={forma === 'online' ? <CreditCard className="h-4 w-4" /> : <Building2 className="h-4 w-4" />}
+                label={t('confirmacao.paymentLabel')}
+              >
+                {forma === 'online' ? t('confirmacao.payOnline') : t('confirmacao.payClinic')}
+              </Linha>
+            )}
           </dl>
 
           <div className="flex items-center justify-between border-t border-divider bg-bg-card px-5 py-4">
-            <span className="text-sm font-semibold text-ink">{t('confirmacao.totalService')}</span>
+            <span className="text-sm font-semibold text-ink">
+              {forma && podePagarOnline
+                ? t(forma === 'online' ? 'confirmacao.totalOnline' : 'confirmacao.totalClinic')
+                : t('confirmacao.totalService')}
+            </span>
             <span className="flex flex-col items-end">
               {cupom && <span className="num text-sm text-ink-muted line-through">{moeda(cupom.valorOriginal)}</span>}
               <span key={cupom?.total ?? 'cheio'} className="anim-swap num text-xl font-bold text-primary">
@@ -343,7 +383,7 @@ export default function ConfirmacaoAgendamentoPage() {
       <StickyActionBar stack>
         <p className="text-center text-xs leading-relaxed text-ink-muted">{t('confirmacao.finePrint')}</p>
         <Button size="lg" className="w-full" loading={loading} onClick={submit}>
-          {t('confirmacao.confirmBtn')}
+          {forma === 'online' && podePagarOnline ? t('confirmacao.confirmAndPay') : t('confirmacao.confirmBtn')}
         </Button>
       </StickyActionBar>
     </div>

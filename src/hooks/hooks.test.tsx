@@ -47,7 +47,7 @@ describe('usePassosReserva', () => {
   };
 
   it('clínica que cobra online e serviço com valor: três passos, com pagamento', async () => {
-    expect(await passos({ clinicaId: 'c1', valor: 150 }, true)).toEqual(['horario', 'confirmacao', 'pagamento']);
+    expect(await passos({ clinicaId: 'c1', valor: 150 }, true)).toEqual(['horario', 'pagamento', 'confirmacao']);
   });
 
   it('clínica sem pagamento online: só horário e confirmação', async () => {

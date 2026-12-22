@@ -106,6 +106,27 @@ describe('reserva: horários', () => {
   });
 });
 
+describe('reserva: profissional › dia › horário', () => {
+  const secaoDe = (texto: string) => screen.getByText(texto).closest('section')!;
+
+  it('uma parte libera a outra, e o primeiro traço enche em terços', async () => {
+    const t = abrir();
+    await screen.findByRole('button', { name: /Ana Lima/ });
+    expect(screen.getByText(/Escolha o profissional/)).toBeInTheDocument();
+    expect(secaoDe('Novembro de 2026')).toHaveAttribute('aria-disabled', 'true');
+    expect(secaoDe('Horários')).toHaveAttribute('aria-disabled', 'true');
+
+    await t.user.click(screen.getByRole('button', { name: /Ana Lima/ }));
+    expect(screen.getByText(/Escolha o dia/)).toBeInTheDocument();
+    expect(secaoDe('Novembro de 2026')).not.toHaveAttribute('aria-disabled');
+    expect(secaoDe('Horários')).toHaveAttribute('aria-disabled', 'true');
+
+    await t.user.click(screen.getByRole('button', { name: /segunda-feira, 2 de novembro/ }));
+    expect(screen.getByText(/Escolha o horário/)).toBeInTheDocument();
+    expect(secaoDe('Horários')).not.toHaveAttribute('aria-disabled');
+  });
+});
+
 describe('reserva: seguir', () => {
   it('sem horário escolhido o botão fica desligado', async () => {
     const t = abrir();
@@ -117,6 +138,7 @@ describe('reserva: seguir', () => {
   it('escolhe e vai para a confirmação com serviço, profissional, dia e hora', async () => {
     const t = abrir();
     await t.user.click(await screen.findByRole('button', { name: /Ana Lima/ }));
+    await t.user.click(screen.getByRole('button', { name: /segunda-feira, 2 de novembro/ }));
     await t.user.click(await screen.findByRole('button', { name: '11:00' }));
     await t.user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(t.onde()).toBe('/c/bella/confirmacao-agendamento');
@@ -160,6 +182,7 @@ describe('reserva: sessão de pacote', () => {
   it('segue para a confirmação no dia liberado', async () => {
     const t = abrirSessao();
     await t.user.click(await screen.findByRole('button', { name: /Ana Lima/ }));
+    await t.user.click(screen.getByRole('button', { name: /quarta-feira, 4 de novembro/ }));
     await t.user.click(await screen.findByRole('button', { name: '11:00' }));
     await t.user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(new Date(t.estado().bookingData.date).getDate()).toBe(4);

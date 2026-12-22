@@ -3,19 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Activity,
-  BarChart3,
   CalendarDays,
-  Clock,
   DollarSign,
-  FileText,
-  PiggyBank,
   ShoppingBag,
-  Ticket,
   TrendingDown,
   TrendingUp,
   Users,
   Wallet,
 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { reportsRepo } from '@/repositories/reports';
 import { useAuth } from '@/stores/auth';
 import { Card } from '@/components/ui/Card';
@@ -32,6 +28,16 @@ import {
   type PeriodKey,
 } from '@/components/common/PeriodFilter';
 
+const RelFinanceiro = iconeSistema('relatorio-financeiro');
+const ComAtendimentos = iconeSistema('comissao-atendimentos');
+const ComProdutos = iconeSistema('comissao-produtos');
+const Cupom = iconeSistema('cupom');
+const Relogio = iconeSistema('relogio');
+const Clientes = iconeSistema('clientes');
+const VendaProdutos = iconeSistema('venda-produtos');
+const VendaServico = iconeSistema('venda-servico');
+const Orcamentos = iconeSistema('orcamentos');
+
 /** Seções de relatório consideradas "avançadas" (gated por plano). */
 const ADVANCED_SECTIONS = new Set([
   'relatorios.section.operacional',
@@ -45,16 +51,16 @@ const REPORTS: {
   descKey: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: 'financeiro', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.fin.title', descKey: 'adminRelatorios.fin.desc', icon: Wallet },
-  { id: 'comissoes', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.com.title', descKey: 'adminRelatorios.com.desc', icon: PiggyBank },
-  { id: 'comissoes_produtos', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.comprod.title', descKey: 'adminRelatorios.comprod.desc', icon: ShoppingBag },
-  { id: 'cupons', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.cupons.title', descKey: 'adminRelatorios.cupons.desc', icon: Ticket },
+  { id: 'financeiro', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.fin.title', descKey: 'adminRelatorios.fin.desc', icon: RelFinanceiro },
+  { id: 'comissoes', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.com.title', descKey: 'adminRelatorios.com.desc', icon: ComAtendimentos },
+  { id: 'comissoes_produtos', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.comprod.title', descKey: 'adminRelatorios.comprod.desc', icon: ComProdutos },
+  { id: 'cupons', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.cupons.title', descKey: 'adminRelatorios.cupons.desc', icon: Cupom },
   { id: 'operacional', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.op.title', descKey: 'adminRelatorios.op.desc', icon: Activity },
-  { id: 'pico', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.pico.title', descKey: 'adminRelatorios.pico.desc', icon: Clock },
-  { id: 'clientes', sectionKey: 'relatorios.section.clientes', titleKey: 'adminRelatorios.cli.title', descKey: 'adminRelatorios.cli.desc', icon: Users },
-  { id: 'vendas_produtos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vprod.title', descKey: 'adminRelatorios.vprod.desc', icon: ShoppingBag },
-  { id: 'vendas_servicos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vserv.title', descKey: 'adminRelatorios.vserv.desc', icon: BarChart3 },
-  { id: 'orcamentos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.orc.title', descKey: 'adminRelatorios.orc.desc', icon: FileText },
+  { id: 'pico', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.pico.title', descKey: 'adminRelatorios.pico.desc', icon: Relogio },
+  { id: 'clientes', sectionKey: 'relatorios.section.clientes', titleKey: 'adminRelatorios.cli.title', descKey: 'adminRelatorios.cli.desc', icon: Clientes },
+  { id: 'vendas_produtos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vprod.title', descKey: 'adminRelatorios.vprod.desc', icon: VendaProdutos },
+  { id: 'vendas_servicos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vserv.title', descKey: 'adminRelatorios.vserv.desc', icon: VendaServico },
+  { id: 'orcamentos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.orc.title', descKey: 'adminRelatorios.orc.desc', icon: Orcamentos },
 ];
 
 export default function AdminRelatoriosPage() {

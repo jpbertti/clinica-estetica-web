@@ -3133,6 +3133,9 @@ const ptBRResto: Dict = {
   'reserva.evening': 'Noite',
   'reserva.continue': 'Continuar',
   'reserva.pickTime': 'Escolha um horário para continuar',
+  'reserva.stepProf': 'Escolha o profissional',
+  'reserva.stepDay': 'Escolha o dia',
+  'reserva.stepTime': 'Escolha o horário',
   'confirmacao.summary': 'Resumo',
   'confirmacao.service': 'Serviço',
 
@@ -3159,6 +3162,12 @@ const ptBRResto: Dict = {
   'confirmacao.timeLabel': 'Horário',
   'confirmacao.totalService': 'Total do serviço',
   'confirmacao.confirmBtn': 'Confirmar agendamento',
+  'confirmacao.paymentLabel': 'Pagamento',
+  'confirmacao.payOnline': 'Online, logo após confirmar',
+  'confirmacao.payClinic': 'Na clínica, no dia',
+  'confirmacao.totalOnline': 'Total a pagar online',
+  'confirmacao.totalClinic': 'Total a pagar na clínica',
+  'confirmacao.confirmAndPay': 'Confirmar e pagar',
   'confirmacao.finePrint': '* Ao confirmar, você concorda com nossa política de cancelamento de 24 horas.',
 
   // Opções de pagamento
@@ -3171,7 +3180,7 @@ const ptBRResto: Dict = {
   'opcoesPagamento.payOnlineSub': 'Pix ou cartão de crédito. O atendimento já fica pago.',
   'opcoesPagamento.payClinicTitle': 'Pagar na clínica',
   'opcoesPagamento.payClinicSub': 'Você paga presencialmente no dia do atendimento.',
-  'opcoesPagamento.note': 'O pagamento online é opcional. Em ambos os casos sua reserva já está garantida.',
+  'opcoesPagamento.note': 'O pagamento online é opcional. No próximo passo você confere tudo e confirma o agendamento.',
 
   // Checkout
   'checkout.header': 'Pagar online',
@@ -3186,6 +3195,10 @@ const ptBRResto: Dict = {
   'checkout.paymentApproved': 'Pagamento aprovado!',
   'checkout.payError': 'Erro ao processar o pagamento.',
   'checkout.unavailable': 'Pagamento online indisponível nesta clínica. Você pode pagar no atendimento.',
+  'checkout.finishFirst': 'Conclua o pagamento para sair desta tela.',
+  'checkout.payAtClinic': 'Prefiro pagar na clínica',
+  'checkout.payAtClinicHint': 'Seu horário continua reservado e você paga no dia do atendimento.',
+  'checkout.payAtClinicDone': 'Combinado: você paga na clínica, no dia do atendimento.',
   'checkout.simulatedDone': 'Pagamento simulado (desenvolvimento): nada foi cobrado nem registrado.',
   'checkout.totalToPay': 'Total a pagar',
   'checkout.installmentOf': 'x de ',

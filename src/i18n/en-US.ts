@@ -3214,6 +3214,9 @@ const enUS: Dict = {
   'reserva.evening': 'Evening',
   'reserva.continue': 'Continue',
   'reserva.pickTime': 'Pick a time to continue',
+  'reserva.stepProf': 'Choose the professional',
+  'reserva.stepDay': 'Choose the day',
+  'reserva.stepTime': 'Choose the time',
   'confirmacao.summary': 'Summary',
   'confirmacao.service': 'Service',
 
@@ -3240,6 +3243,12 @@ const enUS: Dict = {
   'confirmacao.timeLabel': 'Time',
   'confirmacao.totalService': 'Service total',
   'confirmacao.confirmBtn': 'Confirm Booking',
+  'confirmacao.paymentLabel': 'Payment',
+  'confirmacao.payOnline': 'Online, right after confirming',
+  'confirmacao.payClinic': 'At the clinic, on the day',
+  'confirmacao.totalOnline': 'Total to pay online',
+  'confirmacao.totalClinic': 'Total to pay at the clinic',
+  'confirmacao.confirmAndPay': 'Confirm and pay',
   'confirmacao.finePrint': '* By confirming, you agree to our 24-hour cancellation policy.',
 
   // Payment options
@@ -3252,7 +3261,7 @@ const enUS: Dict = {
   'opcoesPagamento.payOnlineSub': 'Pix or credit card. The service is already paid.',
   'opcoesPagamento.payClinicTitle': 'Pay at the clinic',
   'opcoesPagamento.payClinicSub': 'You pay in person on the day of the service.',
-  'opcoesPagamento.note': 'Online payment is optional. In both cases your booking is already secured.',
+  'opcoesPagamento.note': 'Online payment is optional. In the next step you review everything and confirm the booking.',
 
   // Checkout
   'checkout.header': 'Pay online',
@@ -3267,6 +3276,10 @@ const enUS: Dict = {
   'checkout.paymentApproved': 'Payment approved!',
   'checkout.payError': 'Error processing the payment.',
   'checkout.unavailable': 'Online payment is not available at this clinic. You can pay at your appointment.',
+  'checkout.finishFirst': 'Finish the payment to leave this screen.',
+  'checkout.payAtClinic': 'I prefer to pay at the clinic',
+  'checkout.payAtClinicHint': 'Your time stays booked and you pay on the day of the appointment.',
+  'checkout.payAtClinicDone': 'All set: you pay at the clinic on the day of the appointment.',
   'checkout.simulatedDone': 'Simulated payment (development): nothing was charged or recorded.',
   'checkout.totalToPay': 'Total to pay',
   'checkout.installmentOf': 'x of ',

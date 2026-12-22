@@ -3,9 +3,44 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { PixIcon } from './MarcaIcons';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import { ICONES_SISTEMA_USADOS, TAMANHO_ICONE_SISTEMA, caminhoIconeSistema, iconeSistema } from './IconeSistema';
 
 const RAIZ = path.resolve(__dirname, '../../..');
+
+/** Telas já trocadas e os ícones que o usuário escolheu para cada uma (DESIGN.md › Ícones ilustrados). */
+const TELAS: Record<string, string[]> = {
+  'src/components/layouts/AdminShell.tsx': [
+    'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes', 'retorno-cliente',
+    'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento', 'cupom',
+    'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair',
+  ],
+  'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
+    'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
+    'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
+    'promocao',
+  ],
+  'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminDetalhesPage.tsx': [
+    'wifi', 'carro', 'acessibilidade', 'atendimento-crianca', 'pix', 'cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok',
+    'youtube', 'linkedin', 'relogio', 'localizacao',
+  ],
+  // Formas de pagamento e redes sociais em todo o sistema.
+  'src/components/icons/WhatsAppIcon.tsx': ['whatsapp'],
+  'src/components/icons/MarcaIcons.tsx': ['pix'],
+  'src/features/servicos/DetalhesTab.tsx': ['cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok', 'youtube', 'linkedin'],
+  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao'],
+  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao'],
+  'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
+  'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao'],
+  'src/pages/publico/PagarLinkPage.tsx': ['cartao'],
+  'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
+    'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
+    'venda-servico', 'orcamentos',
+  ],
+};
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
 
 /** Largura e altura de um WebP (cabeçalhos VP8X, VP8L e VP8). */
@@ -75,8 +110,76 @@ describe('IconeSistema', () => {
 
   it('menu lateral, "Mais" e barra de baixo do admin usam os ícones combinados', () => {
     const shell = readFileSync(path.join(RAIZ, 'src/components/layouts/AdminShell.tsx'), 'utf8');
-    for (const nome of ICONES_SISTEMA_USADOS) expect(shell, nome).toContain(`iconeSistema('${nome}')`);
+    for (const nome of TELAS['src/components/layouts/AdminShell.tsx']) expect(shell, nome).toContain(`iconeSistema('${nome}')`);
     expect(shell).toContain('abas={[PAINEL, AGENDA, CLIENTES, CAIXA]}');
     expect(shell).not.toMatch(/LayoutDashboard|CalendarDays|DollarSign/);
+  });
+
+  it('cada tela trocada usa os ícones combinados com o usuário, e todo ícone usado está numa tela', () => {
+    for (const [arquivo, nomes] of Object.entries(TELAS)) {
+      const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
+      for (const nome of nomes) expect(fonte, `${arquivo}: ${nome}`).toContain(`iconeSistema('${nome}')`);
+    }
+    const emAlgumaTela = new Set(Object.values(TELAS).flat());
+    for (const nome of ICONES_SISTEMA_USADOS) expect(emAlgumaTela.has(nome), nome).toBe(true);
+  });
+
+  it('Configurações do admin: os 15 atalhos ilustrados, nenhum de traço', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
+    for (const tracoQueSai of ['Info', 'Clock', 'FileText', 'FileSignature', 'Images', 'HeartPulse', 'CreditCard', 'ShieldCheck', 'KeyRound', 'FileCheck2', 'Gift', 'Building2', 'DollarSign', 'Receipt', 'Tag']) {
+      expect(fonte, tracoQueSai).not.toMatch(new RegExp(`<${tracoQueSai} />`));
+    }
+    expect(fonte).not.toMatch(/from 'lucide-react'/);
+  });
+
+  it('Assinatura do admin: o círculo da forma de pagamento usa o cartão ilustrado; Pix e boleto seguem como estão', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/assinatura/AdminAssinaturaPage.tsx'), 'utf8');
+    expect(fonte).toMatch(/<PixIcon \/> : assinatura\?\.formaPagamento === 'boleto' \? <FileText \/> : <Cartao \/>/);
+    expect(fonte).not.toMatch(/<CreditCard \/>/);
+  });
+
+  it('Relatórios do admin: 9 dos 10 relatórios ilustrados; Performance operacional e os cartões de resumo seguem de traço', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/relatorios/AdminRelatoriosPage.tsx'), 'utf8');
+    const lista = fonte.slice(fonte.indexOf('const REPORTS'), fonte.indexOf('];', fonte.indexOf('const REPORTS')));
+    for (const tracoQueSai of ['Wallet', 'PiggyBank', 'ShoppingBag', 'Ticket', 'Clock', 'Users', 'BarChart3', 'FileText']) {
+      expect(lista, tracoQueSai).not.toMatch(new RegExp(`icon: ${tracoQueSai} }`));
+    }
+    expect(lista).toMatch(/icon: Activity }/);
+  });
+
+  it('Detalhes da clínica: comodidades, formas de pagamento, redes e atalhos ilustrados', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminDetalhesPage.tsx'), 'utf8');
+    // Do lucide ficam só o @ (rede sem ícone), o + e a lixeira; o Pix de traço sai.
+    expect(fonte).toMatch(/import \{ AtSign, Plus, Trash2 \} from 'lucide-react';/);
+    expect(fonte).not.toMatch(/PixIcon|MarcaIcons/);
+  });
+
+  it('WhatsApp e Pix são o ícone ilustrado em todo lugar que usa a peça', () => {
+    const { container } = render(<><WhatsAppIcon className="h-4 w-4" /><PixIcon className="h-5 w-5" /></>);
+    const imgs = container.querySelectorAll('img[data-icone-sistema]');
+    expect([...imgs].map((i) => i.getAttribute('data-icone-sistema'))).toEqual(['whatsapp', 'pix']);
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
+  it('cartão e dinheiro de traço saem de onde representam a forma de pagamento', () => {
+    const semTraco: Record<string, string[]> = {
+      'src/features/servicos/DetalhesTab.tsx': ['CreditCard', 'Instagram', 'Facebook', 'Music2', 'Youtube', 'Linkedin'],
+      'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['CreditCard'],
+      'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['CreditCard'],
+      'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['CreditCard', 'Banknote'],
+      'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['CreditCard'],
+      'src/pages/usuario/agenda/CheckoutPage.tsx': ['CreditCard'],
+      'src/pages/publico/PagarLinkPage.tsx': ['CreditCard'],
+    };
+    for (const [arquivo, nomes] of Object.entries(semTraco)) {
+      const lucide = readFileSync(path.join(RAIZ, arquivo), 'utf8').match(/import \{([^}]*)\} from 'lucide-react'/)?.[1] ?? '';
+      for (const nome of nomes) expect(lucide, `${arquivo}: ${nome}`).not.toMatch(new RegExp(`\\b${nome}\\b`));
+    }
+  });
+
+  it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
+    const lista = readFileSync(path.join(RAIZ, 'src/components/ui/MenuList.tsx'), 'utf8');
+    expect(lista).not.toMatch(/\[&>img\]:h-full/);
+    expect(lista).toContain('[&>img:not(.icone-sistema)]:h-full');
   });
 });

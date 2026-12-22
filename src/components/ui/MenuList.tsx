@@ -87,7 +87,7 @@ export function MenuItem({
       >
         <span
           className={cn(
-            'grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full [&>img]:h-full [&>img]:w-full [&>img]:object-cover [&>svg]:h-5 [&>svg]:w-5',
+            'grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full [&>img:not(.icone-sistema)]:h-full [&>img:not(.icone-sistema)]:w-full [&>img:not(.icone-sistema)]:object-cover [&>svg]:h-5 [&>svg]:w-5',
             perigo ? 'bg-status-error-light text-status-error' : 'bg-primary/10 text-primary',
           )}
         >

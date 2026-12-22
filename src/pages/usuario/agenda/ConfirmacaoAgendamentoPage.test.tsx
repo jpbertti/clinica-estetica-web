@@ -45,6 +45,8 @@ function montar(extra: Record<string, unknown> = {}) {
     <MemoryRouter initialEntries={[{ pathname: '/confirmacao', state: { bookingData } }]}>
       <Routes>
         <Route path="/confirmacao" element={<ConfirmacaoAgendamentoPage />} />
+        <Route path="/opcoes-pagamento" element={<p>tela de pagamento</p>} />
+        <Route path="/checkout" element={<p>tela do checkout</p>} />
         <Route path="*" element={<p>outra tela</p>} />
       </Routes>
     </MemoryRouter>,
@@ -127,5 +129,48 @@ describe('confirmação da reserva: cupom da clínica', () => {
   it('a equipe agendando para uma cliente não vê o campo', () => {
     montar({ priceValue: 200, clientId: 'cl9', clientName: 'Carla' });
     expect(screen.queryByRole('button', { name: 'Tenho um cupom' })).not.toBeInTheDocument();
+  });
+});
+
+describe('confirmação da reserva: pagamento escolhido antes', () => {
+  // Clínica com pagamento online e serviço com preço: o passo 2 é a escolha do pagamento.
+  const comPreco = { priceValue: 70, price: 'R$ 70,00' };
+  beforeEach(() => {
+    repos.appointmentsRepo.limiteReserva.mockResolvedValue(null);
+    repos.pagamentosRepo.getConfigPublica.mockResolvedValue({ ativo: true } as never);
+  });
+
+  it('sem a forma de pagamento escolhida, volta para a escolha e não agenda', async () => {
+    montar(comPreco);
+    expect(await screen.findByText('tela de pagamento')).toBeInTheDocument();
+    expect(repos.appointmentsRepo.create).not.toHaveBeenCalled();
+  });
+
+  it('online: mostra a forma, confirma e vai para o Pix/cartão', async () => {
+    const user = montar({ ...comPreco, formaPagamento: 'online' });
+    expect(await screen.findByText('Online, logo após confirmar')).toBeInTheDocument();
+    expect(screen.getByText('Total a pagar online')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirmar e pagar' }));
+    expect(await screen.findByText('tela do checkout')).toBeInTheDocument();
+    expect(repos.appointmentsRepo.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('na clínica: mostra a forma, confirma e termina sem cobrar', async () => {
+    const user = montar({ ...comPreco, formaPagamento: 'clinica' });
+    expect(await screen.findByText('Na clínica, no dia')).toBeInTheDocument();
+    expect(screen.getByText('Total a pagar na clínica')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
+    expect(await screen.findByText('outra tela')).toBeInTheDocument();
+    expect(repos.appointmentsRepo.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('clínica sem pagamento online: confirma direto, sem linha de pagamento', async () => {
+    repos.pagamentosRepo.getConfigPublica.mockResolvedValue(null);
+    const user = montar(comPreco);
+    await waitFor(() => expect(repos.pagamentosRepo.getConfigPublica).toHaveBeenCalled());
+    expect(screen.queryByText('Pagamento')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
+    expect(await screen.findByText('outra tela')).toBeInTheDocument();
+    expect(repos.appointmentsRepo.create).toHaveBeenCalledTimes(1);
   });
 });
