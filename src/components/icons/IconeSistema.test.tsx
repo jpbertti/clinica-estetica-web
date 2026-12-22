@@ -16,7 +16,7 @@ const TELAS: Record<string, string[]> = {
   ],
   'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
     'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
-    'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2',
+    'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
   ],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
@@ -102,12 +102,12 @@ describe('IconeSistema', () => {
     for (const nome of ICONES_SISTEMA_USADOS) expect(emAlgumaTela.has(nome), nome).toBe(true);
   });
 
-  it('Configurações do admin: os 11 atalhos combinados; os outros 4 seguem de traço', () => {
+  it('Configurações do admin: os 13 atalhos combinados; Promoções e Meu plano seguem de traço', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
-    for (const tracoQueSai of ['Info', 'Clock', 'FileText', 'FileSignature', 'Images', 'HeartPulse', 'CreditCard', 'ShieldCheck', 'KeyRound', 'FileCheck2', 'Gift']) {
+    for (const tracoQueSai of ['Info', 'Clock', 'FileText', 'FileSignature', 'Images', 'HeartPulse', 'CreditCard', 'ShieldCheck', 'KeyRound', 'FileCheck2', 'Gift', 'Building2', 'DollarSign']) {
       expect(fonte, tracoQueSai).not.toMatch(new RegExp(`<${tracoQueSai} />`));
     }
-    for (const fica of ['Building2', 'DollarSign', 'Tag', 'Receipt']) expect(fonte, fica).toMatch(new RegExp(`<${fica} />`));
+    for (const fica of ['Tag', 'Receipt']) expect(fonte, fica).toMatch(new RegExp(`<${fica} />`));
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
