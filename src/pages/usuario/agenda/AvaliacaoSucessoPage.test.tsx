@@ -49,4 +49,10 @@ describe('convite do Google depois de avaliar', () => {
     await vi.waitFor(() => expect(sb.de('configuracoes_clinica')).toHaveLength(1));
     expect(screen.queryByRole('button', { name: /Google/ })).not.toBeInTheDocument();
   });
+
+  it('o agradecimento leva o nome da clínica do atendimento', async () => {
+    sb.responder({ configuracoes_clinica: { data: { link_avaliacao_google: null } } });
+    abrirTela(<AvaliacaoSucessoPage />, { state: { appointment: { ...APPT, clinicaNome: 'Espaço Bella' }, nota: 5 } });
+    expect(await screen.findByText(/Espaço Bella\./)).toBeInTheDocument();
+  });
 });
