@@ -35,5 +35,6 @@ export function usePassosReserva({
     };
   }, [clinicaId]);
   const comPagamento = pagaOnline && valor > 0 && !pacote && !paraOutroCliente;
-  return comPagamento ? ['horario', 'confirmacao', 'pagamento'] : ['horario', 'confirmacao'];
+  // O pagamento vem antes da confirmação: só se agenda depois de escolher como pagar.
+  return comPagamento ? ['horario', 'pagamento', 'confirmacao'] : ['horario', 'confirmacao'];
 }

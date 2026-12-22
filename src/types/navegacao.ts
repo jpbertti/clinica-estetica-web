@@ -21,7 +21,12 @@ export interface DadosAgendamento {
   contratoId?: string | null;
   clientId?: string | null;
   clientName?: string | null;
+  /** Forma escolhida no passo de pagamento (antes da confirmação). */
+  formaPagamento?: FormaPagamentoReserva;
 }
+
+/** Como a cliente escolheu pagar na reserva: online (Pix ou cartão, logo após confirmar) ou na clínica. */
+export type FormaPagamentoReserva = 'online' | 'clinica';
 
 /** O que as telas de pagamento (opções e checkout) precisam do serviço. */
 export type DadosCobranca = Pick<DadosAgendamento, 'serviceId' | 'serviceName' | 'price' | 'priceValue'>;

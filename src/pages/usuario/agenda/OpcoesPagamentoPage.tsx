@@ -10,61 +10,51 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
-import type { EstadoPagamento } from '@/types/navegacao';
-import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
-import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
-import { moeda } from '@/utils/format';
+import { usePassosReserva } from '@/hooks/usePassosReserva';
+import type { DadosAgendamento, FormaPagamentoReserva } from '@/types/navegacao';
 
 /**
- * Tela exibida logo após o agendamento ser criado: o cliente escolhe entre
- * pagar na clínica (vai direto ao sucesso) ou pagar online (vai ao checkout).
- * O cupom da clínica (item 12.8) é digitado na confirmação e vale para as duas
- * formas; aqui ele aparece aplicado, com a opção de tirar.
+ * Passo 2 da reserva (quando a clínica cobra online): a cliente escolhe entre
+ * pagar online ou na clínica. Nada é gravado aqui; a escolha segue para a
+ * confirmação, que grava o agendamento e, se for online, leva ao checkout.
+ * O cupom da clínica (item 12.8) é digitado na confirmação, no passo seguinte.
  */
 export default function OpcoesPagamentoPage() {
   const navigate = useNavigate();
   const t = useT();
-  const stateData: EstadoPagamento = (useLocation().state as EstadoPagamento | null) ?? {};
-  const data = stateData.bookingData;
-  const appointmentId = stateData.appointmentId;
+  const data = (useLocation().state as { bookingData?: DadosAgendamento } | null)?.bookingData;
+  const clinicaId = useClinicSelection((s) => s.id);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const userId = useAuth((s) => s.userId);
   const [showCpf, setShowCpf] = useState(false);
-  const [cupom, setCupom] = useState<CupomNoAgendamento | null>(null);
+  const passos = usePassosReserva({
+    clinicaId,
+    valor: data?.priceValue ?? 0,
+    pacote: !!data?.pacote,
+    paraOutroCliente: !!data?.clientId,
+  });
 
   const serviceName = data?.serviceName ?? t('comum.procedimento');
   const servicePrice = data?.price ?? t('comum.aConsultar');
 
-  const pagarNaClinica = () => {
-    navigate(`${prefix}/sucesso-agendamento`, { replace: true, state: { paid: false } });
-  };
-
-  const irParaCheckout = () => {
-    navigate(`${prefix}/checkout`, {
-      state: {
-        bookingData: data,
-        appointmentId,
-        clinicaId: stateData.clinicaId,
-        payCfg: stateData.payCfg,
-        cupomNaConfirmacao: stateData.cupomNaConfirmacao,
-      },
-    });
+  const seguir = (formaPagamento: FormaPagamentoReserva) => {
+    navigate(`${prefix}/confirmacao-agendamento`, { state: { bookingData: { ...data, formaPagamento } } });
   };
 
   // Pagamento online exige CPF (gateway). Coleta uma única vez se não houver.
   const pagarOnline = async () => {
-    if (!userId) return irParaCheckout();
+    if (!userId) return seguir('online');
     try {
       const cpf = await perfilRepo.getCpf(userId);
-      if (cpf) irParaCheckout();
+      if (cpf) seguir('online');
       else setShowCpf(true);
     } catch {
       setShowCpf(true);
     }
   };
 
-  if (!data && !appointmentId) {
+  if (!data) {
     return (
       <EmptyState
         className="min-h-[60dvh]"
@@ -79,30 +69,21 @@ export default function OpcoesPagamentoPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        <FlowSteps passos={['horario', 'confirmacao', 'pagamento']} atual="pagamento" />
+        <FlowSteps passos={passos} atual="pagamento" />
         <PageHeader back fit title={t('opcoesPagamento.header')} className="mb-0" />
 
         <div className="space-y-8 py-6">
-          {/* Resumo: o que foi agendado e quanto custa */}
+          {/* Resumo: o que vai ser agendado e quanto custa */}
           <section className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <div className="p-5">
-              <p className="eyebrow-sm">{t('opcoesPagamento.confirmedFor')}</p>
+              <p className="eyebrow-sm">{t('confirmacao.service')}</p>
               <p className="font-display text-xl font-bold text-primary">{serviceName}</p>
             </div>
             <div className="flex items-center justify-between border-t border-divider px-5 py-4">
               <span className="eyebrow-sm">{t('opcoesPagamento.total')}</span>
-              <span className="flex flex-col items-end">
-                {cupom && <span className="num text-sm text-ink-muted line-through">{moeda(cupom.valorOriginal)}</span>}
-                <span key={cupom?.total ?? 'cheio'} className="anim-swap num text-xl font-bold text-primary">
-                  {cupom ? moeda(cupom.total) : servicePrice}
-                </span>
-              </span>
+              <span className="num text-xl font-bold text-primary">{servicePrice}</span>
             </div>
           </section>
-
-          {appointmentId && (
-            <CampoCupom agendamentoId={appointmentId} onMudou={setCupom} soAplicado={!!stateData.cupomNaConfirmacao} />
-          )}
 
           {/* Escolha: online ou na clínica */}
           <section>
@@ -119,7 +100,7 @@ export default function OpcoesPagamentoPage() {
                 icone={<Building2 />}
                 titulo={t('opcoesPagamento.payClinicTitle')}
                 descricao={t('opcoesPagamento.payClinicSub')}
-                onClick={pagarNaClinica}
+                onClick={() => seguir('clinica')}
               />
             </div>
             <p className="mt-4 text-sm text-ink-muted">{t('opcoesPagamento.note')}</p>
@@ -132,7 +113,7 @@ export default function OpcoesPagamentoPage() {
           userId={userId}
           onDone={() => {
             setShowCpf(false);
-            irParaCheckout();
+            seguir('online');
           }}
           onClose={() => setShowCpf(false)}
         />
