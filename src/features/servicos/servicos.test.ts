@@ -138,4 +138,11 @@ describe('ServicosPage só compõe', () => {
     expect(pagina).toContain('useServicosPage(');
     expect(pagina.split('\n').length).toBeLessThan(250);
   });
+
+  it('celular: arrastar o conteúdo troca de aba, na mesma ordem da faixa', () => {
+    expect(pagina).toContain('useArrastarLateral({');
+    expect(pagina).toMatch(/total: ORDEM_ABAS\.length/);
+    expect(pagina).toMatch(/<div ref=\{arrastoRef\} data-abas-arrasto="">/);
+    expect(pagina).toContain('<AbasServicos ativa={activeTab}');
+  });
 });
