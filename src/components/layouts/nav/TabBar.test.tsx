@@ -35,4 +35,17 @@ describe('barra de baixo', () => {
     await userEvent.setup().click(mais);
     expect(await screen.findByRole('link', { name: 'Cupons' })).toBeInTheDocument();
   });
+
+  it('"Mais" abre a lista acima da barra; Esc fecha e devolve o foco', async () => {
+    const user = userEvent.setup();
+    abrir('/agenda');
+    const mais = screen.getByRole('button', { name: 'Mais' });
+    expect(mais).toHaveAttribute('aria-expanded', 'false');
+    await user.click(mais);
+    expect(mais).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Cupons' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(mais).toHaveAttribute('aria-expanded', 'false');
+    expect(mais).toHaveFocus();
+  });
 });

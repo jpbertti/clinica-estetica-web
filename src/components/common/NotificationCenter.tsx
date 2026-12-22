@@ -6,6 +6,8 @@ import { notificationsRepo } from '@/repositories/notifications';
 import { Tabs } from '@/components/ui/Tabs';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
+import { cn } from '@/lib/cn';
+import { VIDRO_CELULAR } from '@/components/layouts/nav/vidro';
 
 type Aba = 'notificacoes' | 'atividades';
 
@@ -100,7 +102,7 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
         onPointerEnter={preCarregar}
         onFocus={preCarregar}
         onTouchStart={preCarregar}
-        className="icon-btn relative text-primary hover:bg-bg"
+        className={cn('icon-btn relative text-primary hover:bg-bg', VIDRO_CELULAR)}
         data-guia="sino"
         title={t('comum.notificacoes')}
         aria-label={total > 0 ? `${t('comum.notificacoes')} (${total})` : t('comum.notificacoes')}
