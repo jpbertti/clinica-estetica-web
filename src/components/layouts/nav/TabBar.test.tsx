@@ -67,4 +67,14 @@ describe('barra de baixo', () => {
     await user.click(within(cartao).getByRole('button', { name: 'Caixa' }));
     expect(screen.queryByRole('group', { name: 'Caixa' })).not.toBeInTheDocument();
   });
+
+  it('"Mais" aberto trava a rolagem do fundo; fechado, solta', async () => {
+    const user = userEvent.setup();
+    abrir('/agenda');
+    const mais = screen.getByRole('button', { name: 'Mais' });
+    await user.click(mais);
+    expect(document.body.style.overflow).toBe('hidden');
+    await user.click(mais);
+    expect(document.body.style.overflow).toBe('');
+  });
 });

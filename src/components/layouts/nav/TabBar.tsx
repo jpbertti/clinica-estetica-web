@@ -40,6 +40,15 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
     if (!maisAberto) setGrupo(null);
   }, [maisAberto]);
 
+  // Aberta: o fundo trava (só a lista rola), como nos modais.
+  useEffect(() => {
+    if (!maisAberto) return;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [maisAberto]);
+
   // Aberta: foco no primeiro item. Esc fecha o cartão do grupo, se houver; senão a lista.
   useEffect(() => {
     if (!maisAberto) return;
@@ -80,7 +89,11 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
         ref={navRef}
         aria-label={t('navegacao.principal')}
         data-compacta={compacta || undefined}
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden"
+        className={cn(
+          'pointer-events-none fixed inset-x-0 bottom-0 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden',
+          // Aberta, fica acima do véu (que cobre também o topo do app, z-20).
+          maisAberto ? 'z-[22]' : 'z-20',
+        )}
       >
         {/* Faixa de vidro: borra o que passa por trás, para o olhar ir para a barra. */}
         <div aria-hidden className="absolute inset-x-0 -top-6 bottom-0 bg-bg/40 backdrop-blur-md" style={{ WebkitMaskImage: FAIXA, maskImage: FAIXA }} />
@@ -93,7 +106,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
               aria-label={t('navegacao.mais')}
               role="group"
               className={cn(
-                'absolute inset-x-0 bottom-full mb-2 max-h-[calc(100dvh-var(--bottom-nav-h,6rem)-5rem)] origin-bottom-right overflow-y-auto rounded-3xl border border-white/60 bg-bg-card/85 p-1.5 shadow-elev backdrop-blur-xl transition-[opacity,transform,visibility] duration-base ease-out',
+                'absolute inset-x-0 bottom-full mb-2 max-h-[calc(100dvh-var(--bottom-nav-h,6rem)-5rem)] origin-bottom-right overflow-y-auto overscroll-contain rounded-3xl border border-white/60 bg-bg-card/85 p-1.5 shadow-elev backdrop-blur-xl transition-[opacity,transform,visibility] duration-base ease-out',
                 maisAberto ? 'pointer-events-auto visible scale-100 opacity-100' : 'invisible translate-y-2 scale-95 opacity-0',
               )}
             >
@@ -174,9 +187,15 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
         </div>
       </nav>
 
-      {/* Toque fora da lista fecha (fica atrás da barra, por cima da página). */}
+      {/* Véu: desfoca um pouco a tela (topo incluso) e trava o toque nela; tocar fecha. */}
       {mais && maisAberto && (
-        <button type="button" tabIndex={-1} aria-hidden className="fixed inset-0 z-[19] cursor-default bg-ink/10 md:hidden" onClick={() => setMaisAberto(false)} />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden
+          className="anim-fade fixed inset-0 z-[21] cursor-default touch-none bg-ink/10 backdrop-blur-sm md:hidden"
+          onClick={() => setMaisAberto(false)}
+        />
       )}
     </>
   );
