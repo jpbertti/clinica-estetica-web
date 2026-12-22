@@ -12,6 +12,7 @@ import {
   pedidoBoasVindasConta,
   pedidoConfirmacao,
   pedidoConviteEquipe,
+  pedidoAvaliacaoLembrete,
   pedidoOrcamentoEnviado,
   pedidoOrcamentoVencendo,
   pedidoOrientacoesCliente,
@@ -707,6 +708,53 @@ describe('orientações pós-procedimento (14.4)', () => {
   });
 });
 
+describe('lembrete de avaliar (12.5)', () => {
+  const base = (convite: Record<string, unknown> = {}, extra: Record<string, Record<string, unknown>[]> = {}) =>
+    banco({
+      avaliacoes_convites: [
+        {
+          agendamento_id: AG, clinica_id: CLINICA, cliente_id: 'cli-1',
+          lembrete_em: '2026-12-23T12:10:00+00:00', lembrete_email: true, ...convite,
+        },
+      ],
+      agendamentos: [
+        { id: AG, clinica_id: CLINICA, cliente_id: 'cli-1', profissional_id: 'prof-1', servico_id: 'srv-1',
+          data_hora: '2026-12-21T01:30:00+00:00', status: 'concluido' },
+      ],
+      avaliacoes: [],
+      ...extra,
+    });
+
+  it('o serviço, a profissional, o dia em São Paulo e o link da avaliação', async () => {
+    expect(await pedidoAvaliacaoLembrete(base().svc as never, AG, link)).toEqual({
+      para: 'carla@exemplo.com',
+      modelo: 'avaliacao_lembrete',
+      dados: {
+        nomeCliente: 'Carla',
+        clinica: 'Espaço Bella',
+        servico: 'Limpeza de pele',
+        profissional: 'Júlia Lima',
+        data: '2026-12-20',
+        linkAvaliar: `https://lembre.app.br/avaliar-atendimento?id=${AG}`,
+      },
+      chave: `avaliacao_lembrete:${AG}`,
+      responderPara: 'contato@bella.com.br',
+    });
+  });
+
+  it('sem o lembrete marcado pelo banco, já avaliado ou conta importada: nada sai', async () => {
+    expect(await pedidoAvaliacaoLembrete(base({ lembrete_em: null }).svc as never, AG, link)).toBeNull();
+    expect(await pedidoAvaliacaoLembrete(base({ lembrete_email: false }).svc as never, AG, link)).toBeNull();
+    expect(
+      await pedidoAvaliacaoLembrete(base({}, { avaliacoes: [{ id: 'av-1', agendamento_id: AG, nota: 5 }] }).svc as never, AG, link),
+    ).toBeNull();
+    const importada = base();
+    importada.tabelas.perfis.find((p) => p.id === 'cli-1')!.email = 'sem-email.x@importado.invalid';
+    expect(await pedidoAvaliacaoLembrete(importada.svc as never, AG, link)).toBeNull();
+    expect(await pedidoAvaliacaoLembrete(base().svc as never, CLINICA, link)).toBeNull();
+  });
+});
+
 describe('orçamento enviado (11.2)', () => {
   const ORC = '99999999-aaaa-4bbb-8ccc-dddddddddddd';
   const base = (orc: Record<string, unknown> = {}) =>
@@ -984,6 +1032,26 @@ describe('send-email com tarefa (chamada pelo banco)', () => {
     expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
     expect(corpo.subject).toBe('Cuidados depois do seu atendimento: Espaço Bella');
     expect((await processarEmail(pedido({ tarefa: 'orientacoes_cliente', orientacaoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
+  });
+
+  it('avaliacao_lembrete: lê o convite e manda em nome da clínica', async () => {
+    const fetchFalso = vi.fn(async () => new Response('{"id":"em_11"}', { status: 200 }));
+    const { svc } = banco({
+      avaliacoes_convites: [
+        { agendamento_id: AG, clinica_id: CLINICA, cliente_id: 'cli-1', lembrete_em: '2026-12-23T12:10:00+00:00', lembrete_email: true },
+      ],
+      agendamentos: [
+        { id: AG, clinica_id: CLINICA, cliente_id: 'cli-1', profissional_id: 'prof-1', servico_id: 'srv-1',
+          data_hora: '2026-12-21T01:30:00+00:00', status: 'concluido' },
+      ],
+      avaliacoes: [],
+    });
+    const r = await processarEmail(pedido({ tarefa: 'avaliacao_lembrete', agendamentoId: AG }), deps(svc, fetchFalso));
+    expect(await r.json()).toEqual({ ok: true, enviados: 1, pulados: 0, falhas: 0 });
+    const corpo = JSON.parse(String((fetchFalso.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.from).toBe('"Espaço Bella via Lembrê" <naoresponda@lembre.app.br>');
+    expect(corpo.subject).toBe('Como foi seu atendimento em Espaço Bella?');
+    expect((await processarEmail(pedido({ tarefa: 'avaliacao_lembrete', agendamentoId: 'x' }), deps(svc, fetchFalso))).status).toBe(400);
   });
 
   it('orcamento_enviado: lê o orçamento e envia em nome da clínica', async () => {
