@@ -60,6 +60,37 @@ describe('arrastar para trocar de aba', () => {
     expect(screen.getByText('aba:Serviços')).toBeInTheDocument();
   });
 
+  it('com um modal aberto não troca de aba (nem dentro dele, nem no fundo)', () => {
+    // O Modal fica dentro da página: o arrasto nele trocava a aba e o modal fechava junto.
+    render(
+      <Tela
+        filhos={
+          <div role="presentation" className="modal-overlay">
+            <div role="dialog" aria-modal="true">
+              <p>no modal</p>
+            </div>
+          </div>
+        }
+      />,
+    );
+    arrastar(screen.getByText('no modal'), 300, 150);
+    arrastar(screen.getByText('aba:Serviços'), 300, 150);
+    expect(screen.getByText('aba:Serviços')).toBeInTheDocument();
+  });
+
+  it('modal aberto fora da área (portal) também trava o arrasto da tela', () => {
+    render(<Tela />);
+    const fora = document.createElement('div');
+    fora.setAttribute('role', 'dialog');
+    fora.setAttribute('aria-modal', 'true');
+    document.body.appendChild(fora);
+    arrastar(screen.getByTestId('area'), 300, 150);
+    expect(screen.getByText('aba:Serviços')).toBeInTheDocument();
+    fora.remove();
+    arrastar(screen.getByTestId('area'), 300, 150);
+    expect(screen.getByText('aba:Detalhes')).toBeInTheDocument();
+  });
+
   it('uma área de dentro com abas próprias fica só com o gesto dela', () => {
     render(
       <Tela
