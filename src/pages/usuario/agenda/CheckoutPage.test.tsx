@@ -30,6 +30,7 @@ const DEZ_REAIS = { id: 'r1', titulo: 'R$ 50 de crédito', tipo: 'credito_reais'
 let intervalos: Array<() => void>;
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionStorage.clear();
   useAuth.setState({ userId: 'cl1' } as never);
   pag.pixPendente.mockResolvedValue(null);
   pag.cartaoPendente.mockResolvedValue(null);
@@ -193,6 +194,63 @@ describe('checkout', () => {
     expect(toast.error).toHaveBeenCalledWith('Pagamento online indisponível nesta clínica. Você pode pagar no atendimento.');
     expect(t.onde()).toBe('/sucesso-agendamento');
     expect(t.estado()).toEqual({ paid: false, sinal: false });
+  });
+});
+
+describe('checkout da reserva: só sai pagando', () => {
+  it('sem botão de voltar na reserva; no pagar depois (fora da reserva) ele continua', async () => {
+    abrir();
+    expect(await screen.findByRole('button', { name: 'Pagar agora' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeInTheDocument();
+  });
+
+  it('pagar depois pelo agendamento mantém o voltar', async () => {
+    abrirTela(<CheckoutPage />, {
+      caminho: '/checkout',
+      state: { bookingData: RESERVA, appointmentId: 'ag1', clinicaId: 'c1', payCfg: CFG, successTo: '/agenda' },
+    });
+    expect(await screen.findByRole('button', { name: 'Pagar agora' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Voltar' })).toBeInTheDocument();
+  });
+
+  it('prefiro pagar na clínica: termina sem cobrar', async () => {
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Prefiro pagar na clínica' }));
+    expect(t.onde()).toBe('/c/bella/sucesso-agendamento');
+    expect(pag.processPayment).not.toHaveBeenCalled();
+    expect(pag.cancelarCobranca).not.toHaveBeenCalled();
+  });
+
+  it('prefiro pagar na clínica com um Pix gerado: cancela o Pix antes', async () => {
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'pendente', transacaoId: 'tx1', pix: { payload: 'PIX-COPIA-E-COLA', qrBase64: 'qr' } });
+    pag.cancelarCobranca.mockResolvedValue({ ok: true });
+    const t = abrir();
+    await pagar(t);
+    await screen.findByText('PIX-COPIA-E-COLA');
+    await t.user.click(screen.getByRole('button', { name: 'Prefiro pagar na clínica' }));
+    expect(pag.cancelarCobranca).toHaveBeenCalledWith('tx1');
+    await waitFor(() => expect(t.onde()).toBe('/c/bella/sucesso-agendamento'));
+  });
+
+  it('pagar depois pelo agendamento não mostra o pagar na clínica', async () => {
+    abrirTela(<CheckoutPage />, {
+      caminho: '/checkout',
+      state: { bookingData: RESERVA, appointmentId: 'ag1', clinicaId: 'c1', payCfg: CFG, successTo: '/agenda' },
+    });
+    expect(await screen.findByRole('button', { name: 'Pagar agora' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Prefiro pagar na clínica' })).not.toBeInTheDocument();
+  });
+
+  it('ao atualizar a página (sem o estado da rota), volta com os dados do agendamento', async () => {
+    const primeira = abrir();
+    expect(await screen.findByRole('button', { name: 'Pagar agora' })).toBeInTheDocument();
+    primeira.unmount();
+    const depois = abrirTela(<CheckoutPage />, { caminho: '/c/bella/checkout' });
+    expect(await screen.findByRole('button', { name: 'Pagar agora' })).toBeInTheDocument();
+    expect(total()).toContain('200,00');
+    pag.processPayment.mockResolvedValue({ ok: true, status: 'confirmado' });
+    await pagar(depois);
+    expect(pag.processPayment).toHaveBeenCalledWith(expect.objectContaining({ appointmentId: 'ag1' }));
   });
 });
 
