@@ -28,6 +28,7 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
 
   const maisRef = useRef<HTMLButtonElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
+  const linhasRef = useRef<HTMLDivElement>(null);
   /** Grupo com o cartão de sub-abas aberto (pelo rótulo), ou null. */
   const [grupo, setGrupo] = useState<string | null>(null);
 
@@ -67,6 +68,12 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
   const maisAtivo = folhas.some((it) => navAtivo(it, pathname));
   const grupoAberto = mais?.find((e): e is NavGrupo => ehGrupo(e) && e.label === grupo);
 
+  // Cartão aberto: as linhas de trás ficam fora do toque, do Tab e do leitor de tela.
+  // (React 18 não conhece `inert` como prop, por isso vai direto no elemento.)
+  useEffect(() => {
+    linhasRef.current?.toggleAttribute('inert', !!grupoAberto);
+  }, [grupoAberto]);
+
   return (
     <>
       <nav
@@ -90,6 +97,11 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
                 maisAberto ? 'pointer-events-auto visible scale-100 opacity-100' : 'invisible translate-y-2 scale-95 opacity-0',
               )}
             >
+              {/* Com o cartão de um grupo aberto, as linhas de trás desfocam e esmaecem. */}
+              <div
+                ref={linhasRef}
+                className={cn('transition-[filter,opacity] duration-base ease-out', grupoAberto && 'opacity-60 blur-[3px]')}
+              >
               {mais.map((it) => {
                 const Icon = it.icon;
                 if (ehGrupo(it)) {
@@ -128,6 +140,9 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
                   </NavLink>
                 );
               })}
+              </div>
+              {/* Toque nas opções desfocadas fecha o cartão e volta à lista. */}
+              {grupoAberto && <button type="button" tabIndex={-1} aria-hidden className="absolute inset-0 cursor-default" onClick={fecharGrupo} />}
               {grupoAberto && <CartaoGrupo key={grupoAberto.label} grupo={grupoAberto} lista={listaRef} pathname={pathname} onFechar={fecharGrupo} />}
             </div>
           )}
@@ -202,7 +217,7 @@ function CartaoGrupo({
       role="group"
       aria-label={t(grupo.label)}
       style={{ top: topo }}
-      className="anim-fade absolute inset-x-0 z-10 rounded-3xl border border-divider bg-bg-card p-1.5 shadow-elev"
+      className="anim-fade absolute inset-x-0 z-10 rounded-3xl border border-white/60 bg-bg-card/85 p-1.5 shadow-elev backdrop-blur-xl"
     >
       <button
         type="button"
