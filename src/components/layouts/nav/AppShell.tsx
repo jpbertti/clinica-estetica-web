@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { SideNav } from './SideNav';
 import { TabBar } from './TabBar';
-import type { NavItem } from './types';
+import type { NavEntrada, NavItem } from './types';
 import { useArrastarEntreAbas } from './useArrastarEntreAbas';
 import { FAIXA_TOPO, VIDRO_CELULAR } from './vidro';
 
@@ -37,11 +37,12 @@ export function AppShell({
   conteudo,
   larguraMaxima = false,
 }: {
-  /** Menu lateral (tablet/computador). */
-  menu: NavItem[];
+  /** Menu lateral (tablet/computador): links soltos e grupos com sub-abas. */
+  menu: NavEntrada[];
   /** Barra de baixo (celular). Com `mais`, use no máximo 4. */
   abas: NavItem[];
-  mais?: NavItem[];
+  /** Lista do "Mais" (celular); grupos abrem as sub-abas num cartão. */
+  mais?: NavEntrada[];
   marca?: { logo: ReactNode; titulo: string; subtitulo: string };
   /** Título do topo no celular (nome da clínica). */
   titulo: ReactNode;
