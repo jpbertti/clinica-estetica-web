@@ -619,7 +619,7 @@ const [servicoReserva, profReserva] = servicos[0].split('|');
 const reserva = JSON.parse(
   sql(`SELECT json_build_object('serviceId', s.id, 'serviceName', s.nome, 'price', 'R$ ' || replace(to_char(s.preco, 'FM999990.00'), '.', ','),
          'priceValue', s.preco, 'duracaoMinutos', s.duracao_minutos, 'professionalId', p.id, 'professional', p.nome_completo,
-         'date', (now() + interval '9 days')::date::text || 'T12:00:00.000Z', 'time', '15:00')
+         'date', (now() + interval '9 days')::date::text || 'T12:00:00.000Z', 'time', '15:00', 'formaPagamento', 'clinica')
          FROM public.servicos s, public.perfis p WHERE s.id = ${lit(servicoReserva)} AND p.id = ${lit(profReserva)}`),
 );
 // Abre a confirmação da reserva com o state, como o passo anterior faz.

@@ -165,10 +165,13 @@ async function reservaComPix(page) {
       WHERE pc.clinica_id = ${lit(clinica)} AND pc.papel = 'profissional'`,
   ).split('|');
   await page.getByRole('button', { name: new RegExp(nomes.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')) }).first().click();
+  // O horário só libera depois de tocar no dia (o primeiro com vaga já vem marcado).
+  await page.getByRole('button', { pressed: true, name: /-feira|sábado|domingo/ }).click();
   await page.locator('button').filter({ hasText: /^\s*\d\d:\d\d\s*$/ }).first().click({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await page.getByRole('button', { name: 'Confirmar agendamento' }).click();
+  // Passo 2: como pagar (nada gravado ainda). Passo 3: confirma e vai ao Pix.
   await page.getByText('Pagar online agora').click();
+  await page.getByRole('button', { name: 'Confirmar e pagar' }).click();
   await page.getByRole('button', { name: 'Pagar agora' }).click();
   await page.getByText('PIX-E2E-COPIA-E-COLA').first().waitFor({ timeout: 30_000 });
 
