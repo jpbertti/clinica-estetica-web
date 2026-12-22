@@ -22676,7 +22676,7 @@ REVOKE ALL ON FUNCTION public.marcar_orientacao_lida(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.marcar_orientacao_lida(UUID) TO authenticated;
 
 -- ============================================================================
--- >>> 20270111000000_satisfacao_avaliacoes.sql
+-- >>> 20270113000000_satisfacao_avaliacoes.sql
 -- ============================================================================
 -- ============================================================================
 -- Item 12.5: satisfação nas avaliações (banco).
