@@ -45,6 +45,13 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
   'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao'],
   'src/pages/publico/PagarLinkPage.tsx': ['cartao'],
+  // Modelos de ficha, termo e orientação (lista e editor).
+  'src/pages/admin/modelos/ModelosFichaPage.tsx': ['ficha-anamnese'],
+  'src/pages/admin/modelos/ModelosTermoPage.tsx': ['termo-consentimento'],
+  'src/pages/admin/modelos/ModelosOrientacaoPage.tsx': ['orientacao-pos-atendimento'],
+  'src/pages/admin/modelos/ModeloFichaEditorPage.tsx': ['equipe'],
+  'src/pages/admin/modelos/ModeloTermoEditorPage.tsx': ['equipe'],
+  'src/pages/admin/modelos/ModeloOrientacaoEditorPage.tsx': ['equipe'],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
     'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
     'venda-servico', 'orcamentos',
@@ -215,6 +222,16 @@ describe('IconeSistema', () => {
     // Pagamento online ativo usa o cartão; o desconto máximo segue de traço até o ícone "desconto" chegar.
     expect(ler(`${C}AdminPagamentosPage.tsx`)).toMatch(/icone=\{<Cartao \/>\}\s*titulo=\{t\('gatewayPagamento.active'\)\}/);
     expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).toMatch(/icone=\{<BadgePercent \/>\}/);
+  });
+
+  it('Modelos: cada modelo da lista com o ícone do tipo; "compartilhar com a equipe" com equipe', () => {
+    const ler = (a: string) => readFileSync(path.join(RAIZ, 'src/pages/admin/modelos', a), 'utf8');
+    expect(ler('ModelosFichaPage.tsx')).not.toMatch(/icone=\{<FileText \/>\}/);
+    expect(ler('ModelosTermoPage.tsx')).not.toMatch(/icone=\{<FileSignature \/>\}/);
+    expect(ler('ModelosOrientacaoPage.tsx')).not.toMatch(/\[&>svg\]:w-5">\s*<HeartPulse \/>/);
+    for (const editor of ['ModeloFichaEditorPage.tsx', 'ModeloTermoEditorPage.tsx', 'ModeloOrientacaoEditorPage.tsx']) {
+      expect(ler(editor), editor).toMatch(/icone=\{<Equipe \/>\}\s*titulo=\{t\('modelos.share.title'\)\}/);
+    }
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
