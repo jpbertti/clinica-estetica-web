@@ -25,6 +25,17 @@ describe('posicaoDoMenu', () => {
     expect(posicaoDoMenu(botao(100, 1200), TELA).right).toBe(8);
   });
 
+  it('botão perto da esquerda (celular): o menu não sai pela borda esquerda', () => {
+    // Tela de 390 px, botão terminando em 160 px: alinhado pela direita, o menu
+    // de 224 px começaria em -64. Ele encosta a 8 px da borda esquerda.
+    const p = posicaoDoMenu({ top: 300, bottom: 328, right: 160 }, { largura: 390, altura: 844 });
+    expect(390 - p.right - 224).toBe(8);
+  });
+
+  it('tela mais estreita que o menu: fica a 8 px da direita', () => {
+    expect(posicaoDoMenu({ top: 100, bottom: 128, right: 100 }, { largura: 200, altura: 600 }).right).toBe(8);
+  });
+
   it('tela baixa: a altura nunca fica abaixo de 120', () => {
     expect(posicaoDoMenu({ top: 60, bottom: 88, right: 300 }, { largura: 400, altura: 150 }).maxAltura).toBe(120);
   });

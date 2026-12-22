@@ -76,7 +76,9 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavEntrada[] 
   };
 
   const folhas = (mais ?? []).flatMap((e) => (ehGrupo(e) ? e.filhos : [e]));
-  const maisAtivo = folhas.some((it) => navAtivo(it, pathname));
+  // O "Mais" marca a tela só quando ela não tem aba própria na barra (a Agenda, por
+  // exemplo, está nos dois): duas marcadas deixavam o "Mais" branco e sem fundo.
+  const maisAtivo = folhas.some((it) => navAtivo(it, pathname)) && !items.some((it) => navAtivo(it, pathname));
   const grupoAberto = mais?.find((e): e is NavGrupo => ehGrupo(e) && e.label === grupo);
   const barra = usePilulaDeslizante<HTMLDivElement>(`${pathname}|${maisAberto}|${compacta}`);
 
