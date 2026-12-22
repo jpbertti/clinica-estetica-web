@@ -301,28 +301,32 @@ export default function AdminListaEsperaPage() {
             </select>
           </div>
         </div>
-        <div>
-          <p className="label">{t('listaEspera.weekDays')}</p>
-          <DayChips value={filterDays} onChange={setFilterDays} nomesLongos />
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6">
-          <div className="w-full sm:w-48 md:shrink-0">
-            <Input
-              type="time"
-              label={t('listaEspera.availableAt')}
-              value={filterTime}
-              onChange={(e) => setFilterTime(e.target.value)}
-            />
+        {/* No computador, dias e horário na mesma linha, com o campo da altura dos dias. */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-3">
+          <div className="min-w-0 lg:flex-1">
+            <p className="label">{t('listaEspera.weekDays')}</p>
+            <DayChips value={filterDays} onChange={setFilterDays} nomesLongos />
           </div>
-          {filtrosAtivos && (
-            <button
-              type="button"
-              onClick={() => { setFilterDays([]); setFilterTime(''); }}
-              className="link-action self-start text-sm sm:mb-3 sm:self-end"
-            >
-              {t('listaEspera.clearFilters')}
-            </button>
-          )}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-6 lg:shrink-0 lg:gap-3">
+            <div className="w-full sm:w-48 md:shrink-0 lg:w-40">
+              <Input
+                type="time"
+                label={t('listaEspera.availableAt')}
+                value={filterTime}
+                onChange={(e) => setFilterTime(e.target.value)}
+                className="lg:h-10"
+              />
+            </div>
+            {filtrosAtivos && (
+              <button
+                type="button"
+                onClick={() => { setFilterDays([]); setFilterTime(''); }}
+                className="link-action self-start text-sm sm:mb-3 sm:self-end lg:mb-2 lg:whitespace-nowrap"
+              >
+                {t('listaEspera.clearFilters')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
