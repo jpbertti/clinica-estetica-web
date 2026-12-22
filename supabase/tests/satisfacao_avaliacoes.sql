@@ -189,18 +189,19 @@ BEGIN
     END LOOP;
 
     -- Para o índice: atendimentos já concluídos e avaliados em 2020 (fora dos outros testes).
-    -- k, profissional, nota
+    -- k, profissional, nota, dia (um por dia: a mesma profissional não sobrepõe)
     FOR r IN SELECT * FROM (VALUES
-        ('i1', p1, 5), ('i2', p1, 5), ('i3', p1, 4), ('i4', p1, 2),
-        ('i5', p2, 5), ('i6', p2, 3)
-    ) v(k, prof, nota) LOOP
+        ('i1', p1, 5, 3), ('i2', p1, 5, 4), ('i3', p1, 4, 5), ('i4', p1, 2, 6),
+        ('i5', p2, 5, 3), ('i6', p2, 3, 4)
+    ) v(k, prof, nota, dia) LOOP
         INSERT INTO _ctx VALUES (r.k, gen_random_uuid());
         INSERT INTO public.agendamentos (id, clinica_id, cliente_id, profissional_id, servico_id, data_hora,
                                          valor_total, status, criado_em)
         VALUES (pg_temp.id(r.k), c1, pg_temp.id('cliA'), r.prof, s1,
-                timestamptz '2020-02-03 09:00:00-03', 100, 'concluido', timestamptz '2020-02-01 09:00:00-03');
+                timestamptz '2020-02-01 09:00:00-03' + make_interval(days => r.dia - 1), 100, 'concluido',
+                timestamptz '2020-02-01 08:00:00-03');
         INSERT INTO public.avaliacoes (agendamento_id, clinica_id, cliente_id, profissional_id, nota, criado_em)
-        VALUES (pg_temp.id(r.k), c1, pg_temp.id('cliA'), r.prof, r.nota, timestamptz '2020-02-04 09:00:00-03');
+        VALUES (pg_temp.id(r.k), c1, pg_temp.id('cliA'), r.prof, r.nota, timestamptz '2020-02-01 12:00:00-03' + make_interval(days => r.dia - 1));
     END LOOP;
 END $$;
 
