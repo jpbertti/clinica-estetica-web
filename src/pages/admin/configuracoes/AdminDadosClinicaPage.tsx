@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { Toggle } from '@/components/ui/Toggle';
 import { Loading } from '@/components/common/Loading';
 import { mascaraCep, mascaraTelefone } from '@/utils/format';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { useT } from '@/i18n';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
@@ -155,7 +156,8 @@ export default function AdminDadosClinicaPage() {
     }
     setSaving(true);
     try {
-      let logoUrl: string | null = config.logoUrl;
+      // Sem prévia e sem arquivo: o logo foi tirado.
+      let logoUrl: string | null = logoPreview ? config.logoUrl : null;
       if (logoFile && clinicaAtivaId) {
         logoUrl = await enviarImagemPublica('perfis', clinicaAtivaId, logoFile, { prefixo: 'logo', maxDim: 512 });
       }
@@ -246,6 +248,17 @@ export default function AdminDadosClinicaPage() {
                 >
                   {logoPreview ? t('configuracoes.changeLogo') : t('configuracoes.addLogo')}
                 </Button>
+                {logoPreview && (
+                  <RemoverFoto
+                    rotulo={t('configuracoes.removeLogo')}
+                    className="mt-1"
+                    onClick={() => {
+                      setLogoFile(null);
+                      setLogoPreview(null);
+                      if (fileRef.current) fileRef.current.value = '';
+                    }}
+                  />
+                )}
                 <input
                   ref={fileRef}
                   type="file"

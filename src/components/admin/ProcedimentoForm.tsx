@@ -3,7 +3,7 @@
  * Stand-alone — apenas controla state, salvamento é do parent.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Sparkles } from 'lucide-react';
+import { Camera, Plus, Sparkles } from 'lucide-react';
 import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
@@ -15,6 +15,8 @@ import { useT } from '@/i18n';
 import { PRAZOS_SUGERIDOS, prazoValido } from '@/features/retornos/retornos';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
+import { RemoverFoto } from '@/components/common/RemoverFoto';
+import { CategoriaFormModal } from './CategoriaFormModal';
 
 type TFn = (k: string) => string;
 
@@ -67,6 +69,7 @@ export function ProcedimentoForm({
   const fileRef = useRef<HTMLInputElement>(null);
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [categorias, setCategorias] = useState<{ id: string; nome: string }[]>([]);
+  const [novaCategoria, setNovaCategoria] = useState(false);
 
   useEffect(() => {
     if (!clinicaAtivaId) return;
@@ -75,6 +78,14 @@ export function ProcedimentoForm({
       .then((rows) => setCategorias(rows.map((c) => ({ id: c.id, nome: c.nome }))))
       .catch(() => {});
   }, [clinicaAtivaId]);
+
+  /** Categoria criada pela janela: entra na lista e já fica escolhida. */
+  const categoriaCriada = (c: { id: string; nome: string }) => {
+    setNovaCategoria(false);
+    setCategorias((lista) => (lista.some((x) => x.id === c.id) ? lista : [...lista, c]));
+    onChange({ ...values, categoriaId: c.id });
+    clearError?.('categoriaId');
+  };
 
   const update = (patch: Partial<ProcedimentoFormValues>) => onChange({ ...values, ...patch });
 
@@ -110,13 +121,24 @@ export function ProcedimentoForm({
           </span>
         </button>
         <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
-          >
-            {temFoto ? t('formulario.changePhoto') : t('procedimentoForm.choosePhoto')}
-          </button>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="min-h-10 text-base font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              {temFoto ? t('formulario.changePhoto') : t('procedimentoForm.choosePhoto')}
+            </button>
+            {temFoto && (
+              <RemoverFoto
+                onClick={() => {
+                  onImageFile(null);
+                  update({ imagemUrl: null });
+                  if (fileRef.current) fileRef.current.value = '';
+                }}
+              />
+            )}
+          </div>
           <EscolherFotoBiblioteca
             atual={imagePreview ? null : values.imagemUrl}
             onEscolher={(c) => {
@@ -151,7 +173,17 @@ export function ProcedimentoForm({
             placeholder={t('procedimentoForm.namePlaceholder')}
           />
           <div>
-            <label className="label" htmlFor="procf-categoria">{t('procedimentoForm.category')}</label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label className="label mb-0" htmlFor="procf-categoria">{t('procedimentoForm.category')}</label>
+              <button
+                type="button"
+                onClick={() => setNovaCategoria(true)}
+                className="flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                <Plus className="h-4 w-4" aria-hidden />
+                {t('servicos.newCategory')}
+              </button>
+            </div>
             <select
               id="procf-categoria"
               value={values.categoriaId}
@@ -175,6 +207,12 @@ export function ProcedimentoForm({
             {errors?.categoriaId && (
               <p className="mt-1 text-xs text-status-error">{errors.categoriaId}</p>
             )}
+            <CategoriaFormModal
+              open={novaCategoria}
+              initial={null}
+              onClose={() => setNovaCategoria(false)}
+              onSaved={categoriaCriada}
+            />
           </div>
           <div>
             <label className="label" htmlFor="procf-descricao">

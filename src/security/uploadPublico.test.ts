@@ -54,7 +54,7 @@ describe('uploads passam pelo helper', () => {
     'src/repositories/appointments.ts',
     'src/stores/auth.ts',
     'src/pages/admin/configuracoes/AdminDadosClinicaPage.tsx',
-    'src/pages/admin/servicos/AdminServicosPage.tsx',
+    'src/components/admin/CategoriaFormModal.tsx',
   ];
 
   it('nenhum envia direto para um bucket público nem usa bucket reserva', () => {

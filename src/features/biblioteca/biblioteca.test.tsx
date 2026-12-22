@@ -63,7 +63,7 @@ describe('ícone da categoria', () => {
   });
 
   it('a janela de categoria não oferece mais os ícones antigos, só a biblioteca', () => {
-    const tela = readFileSync(path.join(RAIZ, 'src/pages/admin/servicos/AdminServicosPage.tsx'), 'utf-8');
+    const tela = readFileSync(path.join(RAIZ, 'src/components/admin/CategoriaFormModal.tsx'), 'utf-8');
     expect(tela).not.toMatch(/CATEGORY_ICON_KEYS|CATEGORY_ICONS/);
     expect(tela).toMatch(/<GradeBiblioteca\s+tipo="icone"\s+itens=\{ICONES_CATEGORIA\}/);
   });
