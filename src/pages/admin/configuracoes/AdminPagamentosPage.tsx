@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, CreditCard, Info, Trash2, Wallet } from 'lucide-react';
+import { CheckCircle2, Info, Trash2, Wallet } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -18,6 +19,8 @@ import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { humanizeError } from '@/lib/errors';
 import { percentualSinalDe } from '@/utils/validacao';
 import { dataHoraBR } from '@/utils/format';
+
+const Cartao = iconeSistema('cartao');
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -263,7 +266,7 @@ export default function AdminPagamentosPage() {
             </li>
             <li>
               <LinhaInterruptor
-                icone={<CreditCard />}
+                icone={<Cartao />}
                 titulo={t('formaPagamento.cartao_credito')}
                 ligado={cfg.aceitaCartao}
                 onToggle={() => set('aceitaCartao', !cfg.aceitaCartao)}
