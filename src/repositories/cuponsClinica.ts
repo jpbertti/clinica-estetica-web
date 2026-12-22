@@ -32,6 +32,7 @@ const USOS = `
 
 const _cupons = () => supabase.from('cupons_clinica').select(CAMPOS);
 const _usos = () => supabase.from('cupons_clinica_usos').select(USOS);
+const _usosRelatorio = () => supabase.from('cupons_clinica_usos').select(`codigo, cliente_id, ${USOS}` as const);
 type LinhaCupom = QueryData<ReturnType<typeof _cupons>>[number];
 type LinhaUso = QueryData<ReturnType<typeof _usos>>[number];
 
@@ -78,6 +79,12 @@ export interface UsoCupom {
   desconto: number;
   devolvidoEm: string | null;
   devolvidoMotivo: 'cancelado' | 'removido' | null;
+}
+
+/** Uso no relatório de cupons: com o código e quem usou. */
+export interface UsoNoRelatorio extends UsoCupom {
+  codigo: string;
+  clienteId: string;
 }
 
 /** Cupom que está no agendamento (o uso ativo). */
@@ -162,6 +169,19 @@ export const cuponsClinicaRepo = {
   async usos(cupomId: string): Promise<UsoCupom[]> {
     const data = await unwrap(_usos().eq('cupom_id', cupomId).order('criado_em', { ascending: false }).limit(500));
     return (data ?? []).map(uso);
+  },
+
+  /** Relatório: os usos de todos os cupons da clínica feitos no período. */
+  async usosNoPeriodo(clinicaId: string, inicio: Date, fim: Date): Promise<UsoNoRelatorio[]> {
+    const data = await unwrap(
+      _usosRelatorio()
+        .eq('clinica_id', clinicaId)
+        .gte('criado_em', inicio.toISOString())
+        .lte('criado_em', fim.toISOString())
+        .order('criado_em', { ascending: false })
+        .limit(5000),
+    );
+    return (data ?? []).map((r) => ({ ...uso(r), codigo: r.codigo, clienteId: r.cliente_id }));
   },
 
   /** Cria (sem id) ou edita. Devolve o id. */
