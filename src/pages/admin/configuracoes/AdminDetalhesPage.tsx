@@ -272,13 +272,13 @@ export default function AdminDetalhesPage() {
               icone={<Clock />}
               titulo={t('detalhesClinica.serviceHours')}
               descricao={t('detalhesClinica.serviceHoursDesc')}
-              onClick={() => navigate('/admin/horarios')}
+              onClick={() => navigate('/admin/horarios', { state: { voltar: '/admin/configuracoes/detalhes' } })}
             />
             <MenuItem
               icone={<MapPin />}
               titulo={t('detalhesClinica.addressContact')}
               descricao={t('detalhesClinica.addressContactDesc')}
-              onClick={() => navigate('/admin/configuracoes/dados')}
+              onClick={() => navigate('/admin/configuracoes/dados', { state: { voltar: '/admin/configuracoes/detalhes' } })}
             />
           </MenuList>
         </SecaoForm>
