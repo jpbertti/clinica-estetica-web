@@ -29,9 +29,18 @@ const TELAS: Record<string, string[]> = {
   // Formas de pagamento e redes sociais em todo o sistema.
   'src/components/icons/WhatsAppIcon.tsx': ['whatsapp'],
   'src/components/icons/MarcaIcons.tsx': ['pix'],
-  'src/features/servicos/DetalhesTab.tsx': ['cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok', 'youtube', 'linkedin'],
+  'src/features/servicos/DetalhesTab.tsx': [
+    'cartao', 'dinheiro', 'instagram', 'facebook', 'tiktok', 'youtube', 'linkedin', 'wifi', 'carro', 'acessibilidade',
+    'atendimento-crianca',
+  ],
+  'src/pages/admin/configuracoes/AdminDadosClinicaPage.tsx': ['clinicas'],
+  'src/pages/admin/configuracoes/AdminNfsePage.tsx': ['nfe'],
+  'src/pages/admin/configuracoes/AdminGerenciadorPromocoesPage.tsx': ['brilho', 'vazio-pacotes'],
+  'src/pages/admin/configuracoes/AdminFidelidadePage.tsx': [
+    'vazio-fidelidade', 'vazio-movimentos', 'calendario-confirmado', 'produtos', 'vazio-pacotes',
+  ],
   'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao'],
-  'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado'],
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao'],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
   'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao'],
@@ -175,6 +184,28 @@ describe('IconeSistema', () => {
       const lucide = readFileSync(path.join(RAIZ, arquivo), 'utf8').match(/import \{([^}]*)\} from 'lucide-react'/)?.[1] ?? '';
       for (const nome of nomes) expect(lucide, `${arquivo}: ${nome}`).not.toMatch(new RegExp(`\\b${nome}\\b`));
     }
+  });
+
+  it('Configurações (Dados, Pagamento online, Taxas, NFS-e, Promoções, Fidelidade) e comodidades do cliente', () => {
+    const ler = (a: string) => readFileSync(path.join(RAIZ, a), 'utf8');
+    const C = 'src/pages/admin/configuracoes/';
+    // Trechos de traço que saem, um por item combinado.
+    const saem: Record<string, RegExp[]> = {
+      'src/features/servicos/DetalhesTab.tsx': [/icon: Wifi \}/, /icon: Car \}/, /icon: Accessibility \}/, /icon: Baby \}/],
+      [`${C}AdminDadosClinicaPage.tsx`]: [/<Building2 className="h-8 w-8" \/>/],
+      [`${C}AdminPagamentosPage.tsx`]: [/icone=\{<Wallet \/>\}/],
+      [`${C}AdminTaxasFinanceirasPage.tsx`]: [/icone=\{<Layers \/>\}/, /icone=\{<CalendarX \/>\}/],
+      [`${C}AdminNfsePage.tsx`]: [/icone=\{<FileCheck2 \/>\}\s*titulo=\{t\('nfse.active'\)\}/],
+      [`${C}AdminGerenciadorPromocoesPage.tsx`]: [/<Sparkles /, /<Layers /],
+      [`${C}AdminFidelidadePage.tsx`]: [/<Coins \/>/, /<Wallet \/>/, /<CalendarCheck \/>/, /<ShoppingBag \/>/, /<Package \/>/],
+    };
+    for (const [arquivo, trechos] of Object.entries(saem)) {
+      const fonte = ler(arquivo);
+      for (const r of trechos) expect(fonte, `${arquivo}: ${r}`).not.toMatch(r);
+    }
+    // Pagamento online ativo usa o cartão; o desconto máximo segue de traço até o ícone "desconto" chegar.
+    expect(ler(`${C}AdminPagamentosPage.tsx`)).toMatch(/icone=\{<Cartao \/>\}\s*titulo=\{t\('gatewayPagamento.active'\)\}/);
+    expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).toMatch(/icone=\{<BadgePercent \/>\}/);
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
