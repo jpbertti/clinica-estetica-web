@@ -1,25 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  Accessibility,
-  AtSign,
-  Baby,
-  Banknote,
-  Car,
-  Clock,
-  CreditCard,
-  Facebook,
-  Instagram,
-  Linkedin,
-  MapPin,
-  Music2,
-  Plus,
-  Trash2,
-  Wifi,
-  Youtube,
-} from 'lucide-react';
-import { PixIcon } from '@/components/icons/MarcaIcons';
+import { AtSign, Plus, Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig, type Comodidades, type FormasPagamento, type RedeSocial } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
@@ -39,24 +22,39 @@ import type { ComponentType } from 'react';
 import { useEvento } from '@/hooks/useEvento';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
+const Wifi = iconeSistema('wifi');
+const Carro = iconeSistema('carro');
+const Acessibilidade = iconeSistema('acessibilidade');
+const Crianca = iconeSistema('atendimento-crianca');
+const Pix = iconeSistema('pix');
+const Cartao = iconeSistema('cartao');
+const Dinheiro = iconeSistema('dinheiro');
+const Instagram = iconeSistema('instagram');
+const Facebook = iconeSistema('facebook');
+const Tiktok = iconeSistema('tiktok');
+const Youtube = iconeSistema('youtube');
+const Linkedin = iconeSistema('linkedin');
+const Relogio = iconeSistema('relogio');
+const Localizacao = iconeSistema('localizacao');
+
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
-  { key: 'estacionamento', labelKey: 'detalhesClinica.parking', icon: Car },
-  { key: 'acessibilidade', labelKey: 'detalhesClinica.accessibility', icon: Accessibility },
-  { key: 'atendimento_crianca', labelKey: 'detalhesClinica.childCare', icon: Baby },
+  { key: 'estacionamento', labelKey: 'detalhesClinica.parking', icon: Carro },
+  { key: 'acessibilidade', labelKey: 'detalhesClinica.accessibility', icon: Acessibilidade },
+  { key: 'atendimento_crianca', labelKey: 'detalhesClinica.childCare', icon: Crianca },
 ];
 
 const PAGAMENTOS: Array<{ key: keyof FormasPagamento; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
-  { key: 'pix', labelKey: 'Pix', icon: PixIcon },
-  { key: 'debito', labelKey: 'formaPagamento.cartao_debito', icon: CreditCard },
-  { key: 'credito', labelKey: 'formaPagamento.cartao_credito', icon: CreditCard },
-  { key: 'dinheiro', labelKey: 'formaPagamento.dinheiro', icon: Banknote },
+  { key: 'pix', labelKey: 'Pix', icon: Pix },
+  { key: 'debito', labelKey: 'formaPagamento.cartao_debito', icon: Cartao },
+  { key: 'credito', labelKey: 'formaPagamento.cartao_credito', icon: Cartao },
+  { key: 'dinheiro', labelKey: 'formaPagamento.dinheiro', icon: Dinheiro },
 ];
 
 export const REDES_OPCOES: Array<{ value: string; label: string; icon: ComponentType<{ className?: string }> }> = [
   { value: 'instagram', label: 'Instagram', icon: Instagram },
   { value: 'facebook', label: 'Facebook', icon: Facebook },
-  { value: 'tiktok', label: 'TikTok', icon: Music2 },
+  { value: 'tiktok', label: 'TikTok', icon: Tiktok },
   { value: 'youtube', label: 'YouTube', icon: Youtube },
   { value: 'linkedin', label: 'LinkedIn', icon: Linkedin },
 ];
@@ -269,13 +267,13 @@ export default function AdminDetalhesPage() {
         <SecaoForm eyebrow={t('detalhesClinica.eyebrowOther')} titulo={t('detalhesClinica.alsoShownTitle')}>
           <MenuList>
             <MenuItem
-              icone={<Clock />}
+              icone={<Relogio />}
               titulo={t('detalhesClinica.serviceHours')}
               descricao={t('detalhesClinica.serviceHoursDesc')}
               onClick={() => navigate('/admin/horarios', { state: { voltar: '/admin/configuracoes/detalhes' } })}
             />
             <MenuItem
-              icone={<MapPin />}
+              icone={<Localizacao />}
               titulo={t('detalhesClinica.addressContact')}
               descricao={t('detalhesClinica.addressContactDesc')}
               onClick={() => navigate('/admin/configuracoes/dados', { state: { voltar: '/admin/configuracoes/detalhes' } })}

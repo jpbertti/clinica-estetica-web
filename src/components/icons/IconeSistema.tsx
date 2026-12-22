@@ -55,6 +55,18 @@ export const ICONES_SISTEMA_USADOS = [
   'venda-produtos',
   'venda-servico',
   'promocao',
+  'wifi',
+  'carro',
+  'acessibilidade',
+  'atendimento-crianca',
+  'pix',
+  'dinheiro',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'youtube',
+  'linkedin',
+  'localizacao',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
