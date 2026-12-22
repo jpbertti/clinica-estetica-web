@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { MoreHorizontal } from 'lucide-react';
-import { Modal } from '@/components/dialogs/Modal';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { useBottomNavOffset } from '../useBottomNavOffset';
@@ -11,7 +10,8 @@ import { navAtivo, type NavItem } from './types';
  * Barra de baixo do celular (DESIGN.md › Navegação): pílula de vidro solta do rodapé,
  * com uma faixa desfocada atrás. Até 5 posições, todas iguais: ícone + rótulo curto;
  * a ativa ganha fundo verde e fica branca.
- * Com `mais`, a última posição abre um modal com o resto do menu.
+ * Com `mais`, a última posição abre, logo acima da barra e da mesma largura, uma lista
+ * de vidro com o resto do menu (ícone + nome).
  * Some a partir do tablet (md), onde o menu é lateral.
  * Ao rolar para baixo a barra encolhe (some o rótulo, fica só o ícone); ao rolar para cima volta.
  */
@@ -25,7 +25,23 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
   const [maisAberto, setMaisAberto] = useState(false);
   const compacta = useCompactaAoRolar(pathname);
 
+  const maisRef = useRef<HTMLButtonElement>(null);
+  const listaRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => setMaisAberto(false), [pathname]);
+
+  // Aberta: foco no primeiro item; Esc fecha e devolve o foco ao "Mais".
+  useEffect(() => {
+    if (!maisAberto) return;
+    listaRef.current?.querySelector<HTMLElement>('a')?.focus();
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMaisAberto(false);
+      maisRef.current?.focus();
+    };
+    document.addEventListener('keydown', aoTeclar);
+    return () => document.removeEventListener('keydown', aoTeclar);
+  }, [maisAberto]);
 
   const maisAtivo = !!mais?.some((it) => navAtivo(it, pathname));
 
@@ -39,48 +55,70 @@ export function TabBar({ items, mais }: { items: NavItem[]; mais?: NavItem[] }) 
       >
         {/* Faixa de vidro: borra o que passa por trás, para o olhar ir para a barra. */}
         <div aria-hidden className="absolute inset-x-0 -top-6 bottom-0 bg-bg/40 backdrop-blur-md" style={{ WebkitMaskImage: FAIXA, maskImage: FAIXA }} />
-        <div
-          className={cn(
-            'pointer-events-auto relative mx-auto flex max-w-md items-stretch gap-1 border border-white/60 bg-bg-card/75 shadow-elev backdrop-blur-xl transition-[padding,border-radius] duration-300 ease-out',
-            compacta ? 'rounded-[1.375rem] p-1' : 'rounded-3xl p-1.5',
-          )}
-        >
-          {items.map((it) => (
-            <NavLink key={it.to} to={it.to} end={it.end} className="min-w-0 flex-1 rounded-2xl" data-guia={it.to}>
-              {({ isActive }) => <Aba icon={it.icon} rotulo={t(it.label)} ativo={isActive} compacta={compacta} />}
-            </NavLink>
-          ))}
+        {/* A lista do "Mais" é irmã da pílula (e não filha): vidro dentro de vidro não borra a página. */}
+        <div className="relative mx-auto max-w-md">
           {mais && (
-            <button type="button" onClick={() => setMaisAberto(true)} className="min-w-0 flex-1 rounded-2xl" aria-haspopup="dialog" data-guia="mais">
-              <Aba icon={MoreHorizontal} rotulo={t('navegacao.mais')} ativo={maisAtivo} compacta={compacta} />
-            </button>
+            <div
+              ref={listaRef}
+              id="menu-mais"
+              aria-label={t('navegacao.mais')}
+              role="group"
+              className={cn(
+                'absolute inset-x-0 bottom-full mb-2 max-h-[calc(100dvh-var(--bottom-nav-h,6rem)-5rem)] origin-bottom-right overflow-y-auto rounded-3xl border border-white/60 bg-bg-card/85 p-1.5 shadow-elev backdrop-blur-xl transition-[opacity,transform,visibility] duration-200 ease-out',
+                maisAberto ? 'pointer-events-auto visible scale-100 opacity-100' : 'invisible translate-y-2 scale-95 opacity-0',
+              )}
+            >
+              {mais.map((it) => {
+                const Icon = it.icon;
+                const ativo = navAtivo(it, pathname);
+                return (
+                  <NavLink
+                    key={it.to}
+                    to={it.to}
+                    end={it.end}
+                    className={cn(
+                      'press flex h-12 items-center gap-3 rounded-2xl px-3.5 text-sm transition-colors',
+                      ativo ? 'bg-primary font-semibold text-white' : 'font-medium text-ink hover:bg-primary/5',
+                    )}
+                  >
+                    <Icon className={cn('h-5 w-5 shrink-0', ativo ? 'text-white' : 'text-ink-muted')} />
+                    <span className="min-w-0 truncate">{t(it.label)}</span>
+                  </NavLink>
+                );
+              })}
+            </div>
           )}
+          <div
+            className={cn(
+              'pointer-events-auto relative flex items-stretch gap-1 border border-white/60 bg-bg-card/75 shadow-elev backdrop-blur-xl transition-[padding,border-radius] duration-300 ease-out',
+              compacta ? 'rounded-[1.375rem] p-1' : 'rounded-3xl p-1.5',
+            )}
+          >
+            {items.map((it) => (
+              <NavLink key={it.to} to={it.to} end={it.end} className="min-w-0 flex-1 rounded-2xl" data-guia={it.to}>
+                {({ isActive }) => <Aba icon={it.icon} rotulo={t(it.label)} ativo={isActive} compacta={compacta} />}
+              </NavLink>
+            ))}
+            {mais && (
+              <button
+                ref={maisRef}
+                type="button"
+                onClick={() => setMaisAberto((v) => !v)}
+                className="min-w-0 flex-1 rounded-2xl"
+                aria-expanded={maisAberto}
+                aria-controls="menu-mais"
+                data-guia="mais"
+              >
+                <Aba icon={MoreHorizontal} rotulo={t('navegacao.mais')} ativo={maisAtivo || maisAberto} compacta={compacta} />
+              </button>
+            )}
+          </div>
         </div>
       </nav>
 
-      {mais && (
-        <Modal open={maisAberto} onClose={() => setMaisAberto(false)} title={t('navegacao.mais')} size="sm">
-          <div className="grid grid-cols-2 gap-3">
-            {mais.map((it) => {
-              const Icon = it.icon;
-              const ativo = navAtivo(it, pathname);
-              return (
-                <NavLink
-                  key={it.to}
-                  to={it.to}
-                  end={it.end}
-                  className={cn(
-                    'press flex flex-col items-start gap-2 rounded-xl border p-4 text-sm font-semibold transition-colors',
-                    ativo ? 'border-primary/30 bg-primary-50 text-primary' : 'border-divider bg-bg-card text-ink hover:bg-bg',
-                  )}
-                >
-                  <Icon className={cn('h-5 w-5', ativo ? 'text-primary' : 'text-ink-muted')} />
-                  {t(it.label)}
-                </NavLink>
-              );
-            })}
-          </div>
-        </Modal>
+      {/* Toque fora da lista fecha (fica atrás da barra, por cima da página). */}
+      {mais && maisAberto && (
+        <div aria-hidden className="fixed inset-0 z-[19] bg-ink/10 md:hidden" onClick={() => setMaisAberto(false)} />
       )}
     </>
   );
