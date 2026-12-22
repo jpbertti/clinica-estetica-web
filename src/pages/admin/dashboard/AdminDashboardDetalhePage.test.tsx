@@ -8,8 +8,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
-const repo = vi.hoisted(() => ({ listAgendamentos: vi.fn(), listVendasProdutos: vi.fn() }));
+const repo = vi.hoisted(() => ({ listAgendamentos: vi.fn(), listVendasProdutos: vi.fn(), listAvaliacoes: vi.fn() }));
 vi.mock('@/repositories/dashboard', () => ({ dashboardRepo: repo }));
+const sat = vi.hoisted(() => ({ resumo: vi.fn(), paraRetornar: vi.fn(), resolver: vi.fn(), linkGoogle: vi.fn() }));
+vi.mock('@/repositories/satisfacao', () => ({ satisfacaoRepo: sat }));
 
 import { useAuth } from '@/stores/auth';
 import AdminDashboardDetalhePage from './AdminDashboardDetalhePage';
@@ -66,5 +68,53 @@ describe('detalhe do painel', () => {
     const rotulo = await screen.findByText('Valor somado');
     expect(rotulo.parentElement).toHaveTextContent(/300,00/);
     expect(rotulo.parentElement).not.toHaveTextContent(/1\.150,00/);
+  });
+
+  // 12.5: o cartão "Avaliações" virou "Satisfação".
+  it('satisfação: índice, média, distribuição das notas e índice por profissional', async () => {
+    const av = (id: string, nome: string, nota: number) => ({
+      id, nota, comentario: null, criado_em: '2026-12-03T15:00:00Z',
+      cliente: { nome_completo: nome }, agendamentos: { servicos: { nome: 'Peeling químico' } },
+    });
+    repo.listAvaliacoes.mockResolvedValue([
+      av('v1', 'Maria Lima', 5), av('v2', 'Joana Reis', 5), av('v3', 'Carla Dias', 4), av('v4', 'Bia Souza', 2),
+    ]);
+    sat.resumo.mockResolvedValue([
+      { profissionalId: 'p1', profissionalNome: 'Júlia Lima', total: 3, media: 4, notas: [0, 1, 0, 0, 2], indice: 33 },
+      { profissionalId: 'p2', profissionalNome: 'Ana Souza', total: 1, media: 4, notas: [0, 0, 0, 1, 0], indice: 0 },
+    ]);
+    sat.paraRetornar.mockResolvedValue([]);
+    abrir('avaliacoes');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Satisfação' })).toBeInTheDocument();
+    expect(screen.getByText(/^Índice de satisfação/)).toBeInTheDocument();
+    expect(screen.getByText('+25')).toBeInTheDocument();
+    expect(screen.getByText('Média').parentElement).toHaveTextContent('4,0');
+
+    const dist = screen.getByRole('heading', { name: 'Notas de 1 a 5' }).closest('section') as HTMLElement;
+    expect(within(dist).getByText('5 estrelas').closest('li')).toHaveTextContent('2 · 50%');
+    expect(within(dist).getByText('2 estrelas').closest('li')).toHaveTextContent('1 · 25%');
+
+    const porProf = screen.getByRole('heading', { name: 'Por profissional' }).closest('section') as HTMLElement;
+    const julia = within(porProf).getByText('Júlia Lima').closest('li') as HTMLElement;
+    expect(julia).toHaveTextContent('+33');
+    expect(julia).toHaveTextContent('3 avaliações');
+    expect(within(porProf).getByText('Ana Souza').closest('li')).toHaveTextContent('1 avaliação');
+    // A lista de sempre continua embaixo.
+    expect(screen.getByText('Bia Souza')).toBeInTheDocument();
+  });
+
+  it('satisfação sem avaliações no período: "Para retornar" continua aparecendo', async () => {
+    repo.listAvaliacoes.mockResolvedValue([]);
+    sat.resumo.mockResolvedValue([]);
+    sat.paraRetornar.mockResolvedValue([
+      {
+        avaliacaoId: 'av-1', agendamentoId: 'ag-1', clienteId: 'cli-1', clienteNome: 'Carla Dias',
+        clienteTelefone: null, profissionalNome: 'Júlia Lima', servicoNome: 'Limpeza de pele',
+        dataAtendimento: '2026-12-18T13:00:00Z', nota: 1, comentario: null, criadoEm: '2026-12-19T13:00:00Z',
+      },
+    ]);
+    abrir('avaliacoes');
+    expect(await screen.findByRole('heading', { name: 'Para retornar' })).toBeInTheDocument();
+    expect(screen.getByText('Carla Dias')).toBeInTheDocument();
   });
 });
