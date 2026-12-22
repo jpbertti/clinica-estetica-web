@@ -111,4 +111,13 @@ describe('menu lateral com grupos', () => {
     expect(agenda).toHaveAttribute('aria-expanded', 'true');
     expect(caixa).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('a sub-aba inativa tem a mesma cor do item principal, sem o cinza apagado', () => {
+    abrir('/lembretes');
+    const cor = (el: HTMLElement) => el.className.split(/\s+/).filter((c) => /^text-(ink|primary)/.test(c));
+    const principal = screen.getByRole('link', { name: 'Painel' });
+    const sub = screen.getByRole('link', { name: 'Calendário' });
+    expect(cor(sub)).toEqual(cor(principal));
+    expect(sub.className).not.toMatch(/text-ink-muted/);
+  });
 });
