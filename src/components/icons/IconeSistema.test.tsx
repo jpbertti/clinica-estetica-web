@@ -102,12 +102,12 @@ describe('IconeSistema', () => {
     for (const nome of ICONES_SISTEMA_USADOS) expect(emAlgumaTela.has(nome), nome).toBe(true);
   });
 
-  it('Configurações do admin: os 13 atalhos combinados; Promoções e Meu plano seguem de traço', () => {
+  it('Configurações do admin: os 14 atalhos combinados; Promoções segue de traço', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
-    for (const tracoQueSai of ['Info', 'Clock', 'FileText', 'FileSignature', 'Images', 'HeartPulse', 'CreditCard', 'ShieldCheck', 'KeyRound', 'FileCheck2', 'Gift', 'Building2', 'DollarSign']) {
+    for (const tracoQueSai of ['Info', 'Clock', 'FileText', 'FileSignature', 'Images', 'HeartPulse', 'CreditCard', 'ShieldCheck', 'KeyRound', 'FileCheck2', 'Gift', 'Building2', 'DollarSign', 'Receipt']) {
       expect(fonte, tracoQueSai).not.toMatch(new RegExp(`<${tracoQueSai} />`));
     }
-    for (const fica of ['Tag', 'Receipt']) expect(fonte, fica).toMatch(new RegExp(`<${fica} />`));
+    for (const fica of ['Tag']) expect(fonte, fica).toMatch(new RegExp(`<${fica} />`));
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {

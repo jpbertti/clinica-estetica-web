@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Receipt, Tag } from 'lucide-react';
+import { Tag } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
@@ -9,8 +9,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { useT } from '@/i18n';
 import { useEvento } from '@/hooks/useEvento';
 
-// Ícones ilustrados escolhidos pelo usuário (DESIGN.md › Ícones ilustrados). Promoções e
-// Meu plano seguem de traço até ele dizer. Dados da clínica mostra a logo; sem logo, `clinicas`.
+// Ícones ilustrados escolhidos pelo usuário (DESIGN.md › Ícones ilustrados). Promoções segue
+// de traço até ele dizer. Dados da clínica mostra a logo; sem logo, `clinicas`.
 const Clinica = iconeSistema('clinicas');
 const Taxas = iconeSistema('financeiro');
 const Detalhes = iconeSistema('informacoes');
@@ -81,7 +81,7 @@ export default function AdminConfiguracoesPage() {
           </MenuList>
 
           <MenuList grupo={t('configuracoes.grpAccount')}>
-            <MenuItem icone={<Receipt />} titulo={t('configuracoes.scPlan')} descricao={t('configuracoes.scPlanSub')} onClick={() => navigate('/admin/assinatura')} />
+            <MenuItem icone={<Pagamentos />} titulo={t('configuracoes.scPlan')} descricao={t('configuracoes.scPlanSub')} onClick={() => navigate('/admin/assinatura')} />
             <MenuItem icone={<Senha />} titulo={t('profissional.perfil.changePassword')} descricao={t('configuracoes.scPasswordSub')} onClick={() => navigate('/alterar-senha')} />
             <MenuItem icone={<DuasEtapas />} titulo={t('senha.doisFatores.title')} descricao={t('senha.doisFatores.menuDesc')} onClick={() => navigate('/verificacao-duas-etapas')} />
           </MenuList>
