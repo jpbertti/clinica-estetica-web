@@ -18,6 +18,7 @@ const TELAS: Record<string, string[]> = {
     'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
     'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
   ],
+  'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['cartao'],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
 
@@ -108,6 +109,12 @@ describe('IconeSistema', () => {
       expect(fonte, tracoQueSai).not.toMatch(new RegExp(`<${tracoQueSai} />`));
     }
     for (const fica of ['Tag']) expect(fonte, fica).toMatch(new RegExp(`<${fica} />`));
+  });
+
+  it('Assinatura do admin: o círculo da forma de pagamento usa o cartão ilustrado; Pix e boleto seguem como estão', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/assinatura/AdminAssinaturaPage.tsx'), 'utf8');
+    expect(fonte).toMatch(/<PixIcon \/> : assinatura\?\.formaPagamento === 'boleto' \? <FileText \/> : <Cartao \/>/);
+    expect(fonte).not.toMatch(/<CreditCard \/>/);
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
