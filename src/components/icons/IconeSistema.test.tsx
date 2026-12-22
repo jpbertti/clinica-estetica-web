@@ -234,6 +234,11 @@ describe('IconeSistema', () => {
     }
   });
 
+  it('Configurações: Fotos antes/depois abre a tela de fotos, não a lista de clientes', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
+    expect(fonte).toMatch(/icone=\{<Fotos \/>\}[^\n]*onClick=\{\(\) => navigate\('\/admin\/fotos'\)\}/);
+  });
+
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
     const lista = readFileSync(path.join(RAIZ, 'src/components/ui/MenuList.tsx'), 'utf8');
     expect(lista).not.toMatch(/\[&>img\]:h-full/);
