@@ -8,6 +8,7 @@ import { validarLinkGoogle } from '@/features/satisfacao/satisfacao';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
+import { useVoltarPara } from '@/hooks/useVoltarPara';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -28,6 +29,7 @@ import { atualizarTelas } from '@/lib/queryClient';
  */
 export default function AdminDadosClinicaPage() {
   const navigate = useNavigate();
+  const voltarPara = useVoltarPara('/admin/configuracoes');
   const t = useT();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
@@ -205,7 +207,7 @@ export default function AdminDadosClinicaPage() {
       void atualizarTelas();
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('configuracoes.saved'));
-      navigate('/admin/configuracoes');
+      navigate(voltarPara);
     } catch (e) {
       toast.error(humanizeError(e, t('comum.saveError')));
     } finally {
@@ -217,7 +219,7 @@ export default function AdminDadosClinicaPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <PageHeader back="/admin/configuracoes" title={t('configuracoes.dataTitle')} subtitle={t('configuracoes.dataSub')} />
+      <PageHeader back={voltarPara} title={t('configuracoes.dataTitle')} subtitle={t('configuracoes.dataSub')} />
 
       <div className="flex flex-col gap-8">
         <section>
@@ -349,7 +351,7 @@ export default function AdminDadosClinicaPage() {
       </div>
 
       <StickyActionBar>
-        <Button variant="cancel" onClick={() => navigate('/admin/configuracoes')} disabled={saving}>
+        <Button variant="cancel" onClick={() => navigate(voltarPara)} disabled={saving}>
           {t('comum.cancelar')}
         </Button>
         <Button onClick={handleSave} loading={saving}>

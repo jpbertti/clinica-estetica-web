@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { CheckCircle2, Copy, CreditCard, ExternalLink, Link2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Copy, ExternalLink, Link2, ShieldCheck } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { linksPagamentoRepo } from '@/repositories/linksPagamento';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -26,6 +27,8 @@ import { captureError } from '@/lib/monitoring';
 import { humanizeError } from '@/lib/errors';
 import { cpfValido, dataBR, mascaraCpf, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+
+const Cartao = iconeSistema('cartao');
 
 type Metodo = 'pix' | 'cartao_credito';
 type Estado = { fase: 'carregando' } | { fase: 'erro'; msg: string } | { fase: 'pronto'; link: LinkPublico };
@@ -271,7 +274,7 @@ export default function PagarLinkPage() {
                           }}
                           items={[
                             { id: 'pix', label: t('formaPagamento.pix'), icon: <PixIcon className="h-4 w-4" /> },
-                            { id: 'cartao_credito', label: t('checkout.card'), icon: <CreditCard className="h-4 w-4" /> },
+                            { id: 'cartao_credito', label: t('checkout.card'), icon: <Cartao /> },
                           ]}
                         />
                       )}

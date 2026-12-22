@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { BadgePercent, CalendarX, CreditCard, Layers } from 'lucide-react';
+import { BadgePercent, CalendarX, Layers } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
@@ -15,6 +16,8 @@ import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+
+const Cartao = iconeSistema('cartao');
 
 export default function AdminTaxasFinanceirasPage() {
   const navigate = useNavigate();
@@ -94,10 +97,10 @@ export default function AdminTaxasFinanceirasPage() {
         <SecaoForm eyebrow={t('taxa.eyebrowFees')} titulo={t('taxa.cardsPix')} apoio={t('taxa.feesHint')}>
           <ul className={lista}>
             <li>
-              <LinhaValor icone={<CreditCard />} titulo={t('taxa.debit')} sufixo="%" max={100} step={0.01} value={taxaDebito} onChange={setTaxaDebito} />
+              <LinhaValor icone={<Cartao />} titulo={t('taxa.debit')} sufixo="%" max={100} step={0.01} value={taxaDebito} onChange={setTaxaDebito} />
             </li>
             <li>
-              <LinhaValor icone={<CreditCard />} titulo={t('taxa.creditCash')} sufixo="%" max={100} step={0.01} value={taxaCredito} onChange={setTaxaCredito} />
+              <LinhaValor icone={<Cartao />} titulo={t('taxa.creditCash')} sufixo="%" max={100} step={0.01} value={taxaCredito} onChange={setTaxaCredito} />
             </li>
             <li>
               <LinhaValor

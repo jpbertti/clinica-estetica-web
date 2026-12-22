@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { UNSAFE_DataRouterContext, useBlocker, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, CalendarX, Copy, CreditCard, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Building2, CalendarX, Copy, ExternalLink, ShieldCheck } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
@@ -26,6 +27,8 @@ import { useEvento } from '@/hooks/useEvento';
 import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
 import { apagarSessao, gravarSessao, lerSessao } from '@/lib/armazenamento';
 import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
+
+const Cartao = iconeSistema('cartao');
 
 type Metodo = 'pix' | 'cartao_credito';
 
@@ -508,7 +511,7 @@ export default function CheckoutPage() {
                 onChange={setMetodo}
                 items={[
                   { id: 'pix', label: t('formaPagamento.pix'), icon: <PixIcon className="h-4 w-4" /> },
-                  { id: 'cartao_credito', label: t('checkout.card'), icon: <CreditCard className="h-4 w-4" /> },
+                  { id: 'cartao_credito', label: t('checkout.card'), icon: <Cartao /> },
                 ]}
               />
             )}
@@ -565,7 +568,7 @@ export default function CheckoutPage() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                      <CreditCard className="h-5 w-5" />
+                      <Cartao />
                     </span>
                     <p className="text-sm text-ink-muted">{t('checkout.cardHint')}</p>
                   </div>

@@ -5,10 +5,8 @@ import toast from 'react-hot-toast';
 import {
   ArrowDownCircle,
   ArrowUpCircle,
-  Banknote,
   ChevronRight,
   Building,
-  CreditCard,
   HandCoins,
   History,
   Lock,
@@ -17,6 +15,7 @@ import {
   TrendingDown,
   Wallet,
 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
@@ -37,6 +36,9 @@ import { humanizeError } from '@/lib/errors';
 import { errosSangria } from '@/utils/validacao';
 import type { ContaCaixa } from '@/repositories/caixa';
 
+const Dinheiro = iconeSistema('dinheiro');
+const Cartao = iconeSistema('cartao');
+
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'formaPagamento.dinheiro',
   pix: 'formaPagamento.pix',
@@ -53,8 +55,8 @@ function FormaIcon({ forma, className = 'h-4 w-4' }: { forma: string; className?
   if (forma === 'pix') {
     return <PixIcon className={className} />;
   }
-  if (forma === 'dinheiro') return <Banknote className={className} />;
-  if (forma === 'cartao_credito' || forma === 'cartao_debito') return <CreditCard className={className} />;
+  if (forma === 'dinheiro') return <Dinheiro className={className} />;
+  if (forma === 'cartao_credito' || forma === 'cartao_debito') return <Cartao className={className} />;
   if (forma === 'transferencia') return <Building className={className} />;
   if (forma === 'convenio') return <HandCoins className={className} />;
   return <Smartphone className={className} />;
@@ -357,7 +359,7 @@ function OpenState({
                   onClick={() => setDetail({ kind: 'forma', forma })}
                   className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
                 >
-                  <span className="rounded-full bg-soft-green p-2 text-primary">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft-green text-primary">
                     <FormaIcon forma={forma} />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -426,7 +428,7 @@ function DetailModal({
             <li key={r.id} className="flex items-center gap-3 py-3">
               <span
                 className={cn(
-                  'rounded-md p-2',
+                  'grid h-10 w-10 shrink-0 place-items-center rounded-md',
                   r.saida ? 'bg-status-error-light text-status-error' : 'bg-soft-green text-primary'
                 )}
               >

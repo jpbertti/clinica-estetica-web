@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { AlertTriangle, Ban, Clock, CreditCard, FileText, Lock, Sparkles } from 'lucide-react';
+import { AlertTriangle, Ban, Clock, FileText, Lock, Sparkles } from 'lucide-react';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
@@ -30,6 +30,7 @@ import {
   useAssinatura,
 } from './assinaturaDados';
 import { humanizeError } from '@/lib/errors';
+
 
 const Cartao = iconeSistema('cartao');
 
@@ -283,7 +284,7 @@ export default function AdminAssinaturaPage() {
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-4">
               {assinatura?.formaPagamento === 'cartao' && assinatura.cardLast4 && (
-                <Button variant="outline" leftIcon={<CreditCard className="h-4 w-4" />} onClick={trocarCartao}>
+                <Button variant="outline" leftIcon={<Cartao />} onClick={trocarCartao}>
                   {t('assinar.changeCard')}
                 </Button>
               )}
@@ -353,7 +354,7 @@ export default function AdminAssinaturaPage() {
         open={comoTrocar}
         onClose={() => setComoTrocar(false)}
         title={t('assinar.changeCard')}
-        icon={<CreditCard className="h-5 w-5" />}
+        icon={<Cartao />}
         size="sm"
         footer={
           <div className="flex justify-end">
