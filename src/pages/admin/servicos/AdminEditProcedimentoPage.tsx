@@ -58,7 +58,12 @@ export default function AdminEditProcedimentoPage() {
   useEffect(() => carregar(), [id, carregar]);
 
   const onImageFile = (file: File | null) => {
-    if (!file) return;
+    // null: a foto veio da biblioteca (o caminho já está em values.imagemUrl).
+    if (!file) {
+      setImageFile(null);
+      setImagePreview(null);
+      return;
+    }
     if (!file.type.startsWith('image/')) {
       toast.error(t('procedimentoForm.invalidImage'));
       return;

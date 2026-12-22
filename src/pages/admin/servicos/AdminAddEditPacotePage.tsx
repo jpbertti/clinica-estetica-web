@@ -28,6 +28,7 @@ import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { atualizarTelas } from '@/lib/queryClient';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -260,6 +261,14 @@ export default function AdminAddEditPacotePage() {
             >
               {temFoto ? t('formulario.changePhoto') : t('clienteNovo.choosePhoto')}
             </button>
+            <EscolherFotoBiblioteca
+              atual={imagePreview ? null : imagemUrl}
+              onEscolher={(c) => {
+                setImagemUrl(c);
+                setImageFile(null);
+                setImagePreview(null);
+              }}
+            />
             {!isEdit && <p className="text-sm text-ink-muted">{t('formulario.optional')}</p>}
           </div>
           <input

@@ -33,6 +33,7 @@ import {
   professionalColor,
   placeAppointments,
   computeHourHeight,
+  ehCancelado,
   faixaDeHoras,
   lunchSlotOf,
   type LunchTime,
@@ -422,6 +423,9 @@ export function GridCard({
   const date = new Date(appt.dataHora);
   const duration = appt.servicoDuracao ?? 60;
   const endDate = new Date(date.getTime() + duration * 60_000);
+  if (ehCancelado(appt)) {
+    return <CartaoCancelado appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />;
+  }
   return (
     <div
       className={cn(
@@ -473,6 +477,44 @@ export function GridCard({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Cancelado na grade: faixa pequena, cinza e transparente, que não ocupa o horário
+ * (ele fica livre para agendar). Mostra o status, o serviço e a cliente; o menu
+ * continua para reabrir pelo "Alterar status".
+ */
+function CartaoCancelado({
+  appt,
+  onAction,
+  activeCaixaId,
+}: {
+  appt: AppointmentModel;
+  onAction: (a: ActionId) => void;
+  activeCaixaId: string | null;
+}) {
+  const t = useT();
+  return (
+    <div
+      data-cancelado
+      className="flex h-full flex-col justify-center overflow-hidden rounded-xl border border-dashed border-ink-muted/40 bg-divider/40 px-2 py-1 opacity-60 transition-opacity hover:opacity-100"
+    >
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <StatusBadge appt={appt} />
+          <span className="num truncate text-xs font-semibold text-ink-muted">{horaMin(new Date(appt.dataHora))}</span>
+        </div>
+        <div className="-my-1 -mr-1.5 shrink-0">
+          <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
+        </div>
+      </div>
+      <p className="truncate text-xs text-ink-muted">
+        <span className="font-semibold">{appt.servicoNome ?? t('comum.servico')}</span>
+        {' · '}
+        {appt.clienteNome ?? t('comum.cliente')}
+      </p>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // tamanho do cartão conforme a altura que sobra para ele.
 import { describe, expect, it } from 'vitest';
 import type { AppointmentModel } from '@/types/models';
-import { ALTURA_CARTAO, HORA_VAZIA, alturaDaHora, eixoDasHoras, faixaDeHoras, placeAppointments, posicionarNoEixo } from './gridLayout';
+import { ALTURA_CANCELADO, ALTURA_CARTAO, HORA_VAZIA, alturaDaHora, computeHourHeight, eixoDasHoras, faixaDeHoras, placeAppointments, posicionarNoEixo } from './gridLayout';
 
 const appt = (id: string, h: number, m: number, dur = 60) =>
   ({ id, dataHora: new Date(2026, 11, 21, h, m).toISOString(), servicoDuracao: dur }) as AppointmentModel;
@@ -124,5 +124,37 @@ describe('posicionarNoEixo', () => {
   it('sozinho ocupa a largura toda', () => {
     const e = eixoDasHoras(8, 12, [appt('a', 9, 0)], 300);
     expect(posicionarNoEixo([appt('a', 9, 0)], e)[0].widthPct).toBe(100);
+  });
+});
+
+describe('cancelado não ocupa a agenda', () => {
+  const cancelado = (id: string, h: number, m: number, dur = 60) =>
+    ({ ...appt(id, h, m, dur), status: 'cancelado' }) as AppointmentModel;
+
+  it('o ativo no mesmo horário fica com a largura toda; o cancelado vem antes (por baixo), pequeno', () => {
+    const placed = placeAppointments([cancelado('c', 10, 0), appt('a', 10, 0)], 140);
+    expect(placed.map((p) => p.appt.id)).toEqual(['c', 'a']);
+    expect(placed[1]).toMatchObject({ leftPct: 0, widthPct: 100, height: 140 });
+    expect(placed[0]).toMatchObject({ top: 280, height: ALTURA_CANCELADO, leftPct: 0, widthPct: 100 });
+  });
+
+  it('dois cancelados juntos dividem a largura só entre eles', () => {
+    const placed = placeAppointments([cancelado('c1', 9, 0), cancelado('c2', 9, 15), appt('a', 9, 0)], 140);
+    expect(placed.find((p) => p.appt.id === 'a')).toMatchObject({ widthPct: 100 });
+    expect(placed.filter((p) => p.appt.id !== 'a').map((p) => p.widthPct)).toEqual([50, 50]);
+  });
+
+  it('não aumenta a altura da hora', () => {
+    expect(computeHourHeight([cancelado('c1', 9, 0), cancelado('c2', 9, 0), appt('a', 9, 0)])).toBe(140);
+    expect(computeHourHeight([cancelado('c', 9, 0)])).toBe(120);
+  });
+
+  it('na tela cheia, a hora só com cancelado continua vazia na régua', () => {
+    const eixo = eixoDasHoras(8, 12, [cancelado('c', 9, 0)], 400);
+    expect(eixo.alturas).toEqual([100, 100, 100, 100]);
+    const placed = posicionarNoEixo([cancelado('c', 9, 0), appt('a', 9, 0)], eixoDasHoras(8, 12, [appt('a', 9, 0)], 400));
+    expect(placed.map((p) => p.appt.id)).toEqual(['c', 'a']);
+    expect(placed[0].height).toBe(ALTURA_CANCELADO);
+    expect(placed[1].widthPct).toBe(100);
   });
 });
