@@ -556,6 +556,57 @@ export type Database = {
         }
         Relationships: []
       }
+      avaliacoes_convites: {
+        Row: {
+          agendamento_id: string
+          clinica_id: string
+          cliente_id: string
+          convidado_em: string
+          lembrete_em: string | null
+          lembrete_email: boolean
+        }
+        Insert: {
+          agendamento_id: string
+          clinica_id: string
+          cliente_id: string
+          convidado_em?: string
+          lembrete_em?: string | null
+          lembrete_email?: boolean
+        }
+        Update: {
+          agendamento_id?: string
+          clinica_id?: string
+          cliente_id?: string
+          convidado_em?: string
+          lembrete_em?: string | null
+          lembrete_email?: boolean
+        }
+        Relationships: []
+      }
+      avaliacoes_retornos: {
+        Row: {
+          avaliacao_id: string
+          clinica_id: string
+          observacao: string
+          resolvida_em: string
+          resolvida_por: string | null
+        }
+        Insert: {
+          avaliacao_id: string
+          clinica_id: string
+          observacao: string
+          resolvida_em?: string
+          resolvida_por?: string | null
+        }
+        Update: {
+          avaliacao_id?: string
+          clinica_id?: string
+          observacao?: string
+          resolvida_em?: string
+          resolvida_por?: string | null
+        }
+        Relationships: []
+      }
       avaliacoes: {
         Row: {
           agendamento_id: string
@@ -1303,6 +1354,7 @@ export type Database = {
           endereco: string | null
           formas_pagamento: NonNullable<Json>
           id: string
+          link_avaliacao_google: string | null
           logo_url: string | null
           nome_comercial: string
           numero: string | null
@@ -1333,6 +1385,7 @@ export type Database = {
           endereco?: string | null
           formas_pagamento?: NonNullable<Json>
           id?: string
+          link_avaliacao_google?: string | null
           logo_url?: string | null
           nome_comercial: string
           numero?: string | null
@@ -1362,6 +1415,7 @@ export type Database = {
           endereco?: string | null
           formas_pagamento?: NonNullable<Json>
           id?: string
+          link_avaliacao_google?: string | null
           logo_url?: string | null
           nome_comercial?: string
           numero?: string | null
@@ -4999,6 +5053,41 @@ export type Database = {
       aniversariantes_sem_data: {
         Args: { p_clinica: string }
         Returns: number
+      }
+      avaliacoes_para_retornar: {
+        Args: { p_clinica: string }
+        Returns: {
+          agendamento_id: string
+          avaliacao_id: string
+          cliente_id: string
+          cliente_nome: string | null
+          cliente_telefone: string | null
+          comentario: string | null
+          criado_em: string
+          data_atendimento: string | null
+          nota: number
+          profissional_nome: string | null
+          servico_nome: string | null
+        }[]
+      }
+      resolver_avaliacao: {
+        Args: { p_avaliacao: string; p_observacao: string }
+        Returns: undefined
+      }
+      satisfacao_resumo: {
+        Args: { p_ate: string; p_clinica: string; p_de: string; p_profissional?: string }
+        Returns: {
+          indice: number | null
+          media: number | null
+          nota1: number
+          nota2: number
+          nota3: number
+          nota4: number
+          nota5: number
+          profissional_id: string
+          profissional_nome: string | null
+          total: number
+        }[]
       }
       enviar_parabens: {
         Args: { p_canal: string; p_clinica: string; p_cliente: string }

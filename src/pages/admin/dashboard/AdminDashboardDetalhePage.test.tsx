@@ -86,7 +86,7 @@ describe('detalhe do painel', () => {
     sat.paraRetornar.mockResolvedValue([]);
     abrir('avaliacoes');
     expect(await screen.findByRole('heading', { level: 1, name: 'Satisfação' })).toBeInTheDocument();
-    expect(screen.getByText(/^Índice de satisfação/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Índice de satisfação/)).toBeInTheDocument();
     expect(screen.getByText('+25')).toBeInTheDocument();
     expect(screen.getByText('Média').parentElement).toHaveTextContent('4,0');
 
@@ -94,7 +94,7 @@ describe('detalhe do painel', () => {
     expect(within(dist).getByText('5 estrelas').closest('li')).toHaveTextContent('2 · 50%');
     expect(within(dist).getByText('2 estrelas').closest('li')).toHaveTextContent('1 · 25%');
 
-    const porProf = screen.getByRole('heading', { name: 'Por profissional' }).closest('section') as HTMLElement;
+    const porProf = (await screen.findByRole('heading', { name: 'Por profissional' })).closest('section') as HTMLElement;
     const julia = within(porProf).getByText('Júlia Lima').closest('li') as HTMLElement;
     expect(julia).toHaveTextContent('+33');
     expect(julia).toHaveTextContent('3 avaliações');

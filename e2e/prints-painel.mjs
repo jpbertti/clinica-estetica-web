@@ -139,6 +139,34 @@ try {
   console.log(`avaliações puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Satisfação (12.5): link do Google da clínica e um atendimento de ontem que a
+// Mariana ainda não avaliou. Ele é concluído por UPDATE, para o gatilho mandar o
+// convite "Como foi seu atendimento?". As notas 3 acima entram em "Para retornar".
+let agAvaliar = '';
+try {
+  sql(`UPDATE public.configuracoes_clinica SET link_avaliacao_google = 'https://g.page/r/exemplo-prints/review'
+        WHERE clinica_id = ${lit(clinica)}`);
+  const [s, p] = servicos[0].split('|');
+  agAvaliar = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+       SELECT ${lit(clinica)}, ${lit(cliente)}, ${lit(p)}, s.id,
+              (((now() AT TIME ZONE '${FUSO}')::date - 1) + time '18:00') AT TIME ZONE '${FUSO}',
+              (((now() AT TIME ZONE '${FUSO}')::date - 1) AT TIME ZONE '${FUSO}'), s.preco, 'confirmado'
+         FROM public.servicos s WHERE s.id = ${lit(s)}
+       RETURNING id`);
+  sql(`UPDATE public.agendamentos SET status = 'concluido' WHERE id = ${lit(agAvaliar)}`);
+} catch (e) {
+  agAvaliar = '';
+  console.log(`satisfação pulada: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+// Avalia pela tela e apaga a nota depois, para cada largura repetir o caminho.
+const avaliarComNota = (nota) => async (page) => {
+  await page.getByRole('radio', { name: `${nota} estrelas` }).click();
+  await page.getByRole('button', { name: 'Enviar avaliação' }).click();
+  await page.waitForURL((u) => u.pathname === '/avaliar-sucesso');
+  await page.getByRole('button', { name: /Google/ }).first().waitFor();
+};
+const apagarNota = () => sql(`DELETE FROM public.avaliacoes WHERE agendamento_id = ${lit(agAvaliar)}`);
+
 // Despesas do financeiro (item 11.1): uma atrasada, umas pagas, umas a vencer
 // e o aluguel repetindo todo mês.
 try {
@@ -672,6 +700,22 @@ const ADMIN = [
   ['admin-topo-idioma', '/admin', (page) => page.getByRole('button', { name: 'Idioma' }).locator('visible=true').first().click(), { paginaInteira: false, larguras: ['1440', '1920'] }],
   ['admin-topo-conta', '/admin', (page) => page.getByRole('button', { name: 'Menu da conta' }).click(), { paginaInteira: false }],
   ['admin-painel-detalhe', '/admin/dashboard/detalhes/fat_total'],
+  // Satisfação (12.5): índice, notas de 1 a 5, por profissional e "Para retornar".
+  ['admin-satisfacao', '/admin/dashboard/detalhes/avaliacoes'],
+  [
+    'admin-satisfacao-resolver',
+    '/admin/dashboard/detalhes/avaliacoes',
+    (page) => page.getByRole('button', { name: 'Marcar como resolvida' }).first().click(),
+    { paginaInteira: false },
+  ],
+  [
+    'admin-notificacao-avaliacao-baixa',
+    '/admin',
+    async (page) => {
+      await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+      await page.getByText(/^Avaliação baixa/).first().click();
+    },
+  ],
   ['admin-atividades', '/admin/atividades'],
   ['admin-lista-espera', '/admin/lista-espera'],
   ['admin-lembretes', '/admin/lembretes'],
@@ -931,6 +975,20 @@ const CLIENTE = [
     ? [['cliente-orcamento-checkout', `/orcamento/${tokenPagar}`, (page) => page.getByRole('button', { name: 'Pagar online' }).click()]]
     : []),
   ['cliente-avaliacoes', '/historico-avaliacoes'],
+  ...(agAvaliar
+    ? [
+        [
+          'cliente-notificacao-avaliar',
+          '/agenda',
+          async (page) => {
+            await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+            await page.getByText('Como foi seu atendimento?').first().click();
+          },
+        ],
+        ['cliente-avaliacao-sucesso-5', `/avaliar-atendimento?id=${agAvaliar}`, avaliarComNota(5), { depois: apagarNota }],
+        ['cliente-avaliacao-sucesso-2', `/avaliar-atendimento?id=${agAvaliar}`, avaliarComNota(2), { depois: apagarNota, larguras: ['390'] }],
+      ]
+    : []),
   // Cupom da clínica no checkout (item 12.8): "Tenho um cupom", aplicado.
   ...(cupomAtivo
     ? [[
@@ -1026,6 +1084,7 @@ const CONTAS = [
   ['super@demo.com', SENHA_SEED, SUPER],
   ['mariana.souza.prints@exemplo.com', SENHA_CLIENTE, CLIENTE],
   ...(emailProfComissao ? [[emailProfComissao, SENHA_SEED, [
+    ['profissional-inicio', '/profissional/inicio'],
     ['profissional-comissoes', '/profissional/comissoes'],
     ['profissional-agenda', '/profissional/agenda'],
     ['profissional-agenda-tela-cheia', '/profissional/agenda', telaCheiaAmanha, { paginaInteira: false }],

@@ -1,10 +1,14 @@
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Star, User } from 'lucide-react';
+import { ExternalLink, Star, User } from 'lucide-react';
 import type { AppointmentModel } from '@/types/models';
 import { useAppConfig } from '@/stores/appConfig';
 import { useT } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { ResultScreen } from '@/components/common/ResultScreen';
+import { satisfacaoRepo } from '@/repositories/satisfacao';
+import { validarLinkGoogle } from '@/features/satisfacao/satisfacao';
+import { captureError } from '@/lib/monitoring';
 
 export default function AvaliacaoSucessoPage() {
   const navigate = useNavigate();
@@ -16,6 +20,27 @@ export default function AvaliacaoSucessoPage() {
   const nota = Math.max(0, Math.min(5, Math.round(locState?.nota ?? 0)));
   const { nomeComercial } = useAppConfig();
   const goHome = () => navigate('/inicio', { replace: true });
+
+  // Convite do Google (12.5): para toda nota, só com o link cadastrado pela clínica.
+  const clinicaId = appointment?.clinicaId ?? null;
+  const [linkGoogle, setLinkGoogle] = useState<string | null>(null);
+  useEffect(() => {
+    if (!clinicaId) return;
+    let vivo = true;
+    satisfacaoRepo
+      .linkGoogle(clinicaId)
+      .then((link) => {
+        if (vivo && link && validarLinkGoogle(link) === 'ok') setLinkGoogle(link);
+      })
+      // Sem o link a tela segue igual; a falha fica registrada.
+      .catch((e) => captureError(e, { onde: 'avaliacao.linkGoogle' }));
+    return () => {
+      vivo = false;
+    };
+  }, [clinicaId]);
+  const abrirGoogle = () => {
+    if (linkGoogle) window.open(linkGoogle, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <ResultScreen
@@ -59,6 +84,22 @@ export default function AvaliacaoSucessoPage() {
             </span>
           </div>
         </div>
+      )}
+
+      {/* Em destaque na nota 5; discreto nas outras (o Google proíbe pedir só a quem gostou). */}
+      {linkGoogle && nota === 5 && (
+        <div className="mt-4 rounded-2xl bg-bg-card p-5 shadow-card">
+          <p className="font-display text-lg font-bold text-primary">{t('satisfacao.google.destaque')}</p>
+          <p className="mt-1 text-sm text-ink-muted">{t('satisfacao.google.destaqueSub')}</p>
+          <Button className="mt-4 w-full" variant="outline" rightIcon={<ExternalLink className="h-4 w-4" />} onClick={abrirGoogle}>
+            {t('satisfacao.google.botao')}
+          </Button>
+        </div>
+      )}
+      {linkGoogle && nota !== 5 && (
+        <button type="button" onClick={abrirGoogle} className="link-action mt-4 w-full py-2 text-sm">
+          {t('satisfacao.google.discreto')}
+        </button>
       )}
     </ResultScreen>
   );
