@@ -9,11 +9,13 @@ import { SideNav } from './SideNav';
 import { TabBar } from './TabBar';
 import type { NavItem } from './types';
 import { useArrastarEntreAbas } from './useArrastarEntreAbas';
+import { FAIXA_TOPO, VIDRO_CELULAR } from './vidro';
 
 /**
  * Moldura única das áreas logadas (DESIGN.md › Navegação), igual para cliente,
  * profissional, admin e super admin:
- *  - topo fixo: no celular o nome da clínica (uma linha, FitText); no computador a
+ *  - topo fixo: no celular sem barra, só três peças de vidro soltas (nome/logo, sino e
+ *    conta) sobre uma faixa desfocada; no computador a
  *    marca Lembrê. À direita, idioma (computador), sino, troca de clínica e a conta;
  *  - celular: barra de baixo (até 5 posições, com "Mais" quando sobra item); arrastar a
  *    tela para o lado troca de aba;
@@ -69,10 +71,14 @@ export function AppShell({
       <SideNav items={menu} marca={marca} onSair={onSair} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-divider bg-bg-card">
-          <div className="flex h-16 items-center gap-3 px-4 md:px-6 lg:px-8">
+        <header className="sticky top-0 z-20 md:border-b md:border-divider md:bg-bg-card">
+          {/* Celular: faixa de vidro que borra o conteúdo rolando por baixo das peças. */}
+          <div aria-hidden className="absolute inset-x-0 top-0 -bottom-6 bg-bg/40 backdrop-blur-md md:hidden" style={{ WebkitMaskImage: FAIXA_TOPO, maskImage: FAIXA_TOPO }} />
+          <div className="relative flex h-16 items-center gap-3 px-4 md:px-6 lg:px-8">
             <div className="min-w-0 flex-1 md:hidden">
-              {typeof titulo === 'string' ? <FitText className="font-display text-primary">{titulo}</FitText> : titulo}
+              <div className={cn('inline-flex h-10 max-w-full items-center rounded-full px-3', VIDRO_CELULAR)}>
+                {typeof titulo === 'string' ? <FitText className="min-w-0 font-display text-primary">{titulo}</FitText> : titulo}
+              </div>
             </div>
             <img loading="eager" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="hidden h-8 w-auto md:block" />
             <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-2">

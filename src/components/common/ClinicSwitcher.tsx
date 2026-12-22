@@ -3,6 +3,7 @@ import { Building2, Check, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import { VIDRO_CELULAR } from '@/components/layouts/nav/vidro';
 
 interface Props {
   /** Quando true, oculta o nome em telas pequenas (usado no shell mobile). */
@@ -43,7 +44,8 @@ export function ClinicSwitcher({ compact }: Props) {
         onClick={() => setOpen((v) => !v)}
         className={cn(
           'inline-flex max-w-[220px] items-center gap-2 rounded-full border border-divider bg-bg-card px-3 py-1.5 text-sm shadow-card transition',
-          'cursor-pointer hover:bg-bg'
+          'cursor-pointer hover:bg-bg',
+          VIDRO_CELULAR,
         )}
         title={ativa.nome}
       >
