@@ -17,6 +17,7 @@ const SIGN_TTL = 60 * 60;
 
 const SELECT = `
   *,
+  cliente:perfis!cliente_id( nome_completo ),
   profissional:perfis!profissional_id( nome_completo ),
   agendamento:agendamento_id ( data_hora, servicos:servico_id ( nome ) ),
   arquivos:fotos_arquivos ( * )
@@ -50,6 +51,7 @@ const mapRow = (row: Linha): FotoSessaoModel => ({
   arquivos: (row.arquivos ?? [])
     .map(mapArquivo)
     .sort((a: FotoArquivoModel, b: FotoArquivoModel) => a.ordem - b.ordem),
+  clienteNome: row.cliente?.nome_completo ?? null,
   profissionalNome: row.profissional?.nome_completo ?? null,
   servicoNome: row.agendamento?.servicos?.nome ?? null,
   dataHora: row.agendamento?.data_hora ?? null,
@@ -77,6 +79,17 @@ function lidos<T extends { id: string }>(rows: T[]): T[] {
 }
 
 export const fotosAntesDepoisRepo = {
+  /** Sessões de fotos da clínica (todos os clientes), das mais recentes; para a tela Fotos antes/depois. */
+  async listByClinic(clinicaId: string, limite = 60): Promise<FotoSessaoModel[]> {
+    const data = await unwrap(supabase
+      .from('fotos_sessoes')
+      .select(SELECT)
+      .eq('clinica_id', clinicaId)
+      .order('criado_em', { ascending: false })
+      .limit(limite));
+    return signSessoes(lidos((data ?? []).map(mapRow)));
+  },
+
   async listByClient(clienteId: string): Promise<FotoSessaoModel[]> {
     const data = await unwrap(supabase
       .from('fotos_sessoes')

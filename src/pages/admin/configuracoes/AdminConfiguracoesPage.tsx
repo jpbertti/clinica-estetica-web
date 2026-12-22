@@ -79,7 +79,7 @@ export default function AdminConfiguracoesPage() {
             <MenuItem icone={<Fichas />} titulo={t('configuracoes.scFichas')} descricao={t('configuracoes.scFichasSub')} onClick={() => navigate('/admin/modelos-ficha')} />
             <MenuItem icone={<Termos />} titulo={t('configuracoes.scTermos')} descricao={t('configuracoes.scTermosSub')} onClick={() => navigate('/admin/modelos-termo')} />
             <MenuItem icone={<Orientacoes />} titulo={t('orientacoes.menuTitulo')} descricao={t('orientacoes.menuSubClinica')} onClick={() => navigate('/admin/modelos-orientacao')} />
-            <MenuItem icone={<Fotos />} titulo={t('configuracoes.scFotos')} descricao={t('configuracoes.scFotosSub')} onClick={() => navigate('/admin/clientes')} />
+            <MenuItem icone={<Fotos />} titulo={t('configuracoes.scFotos')} descricao={t('configuracoes.scFotosSub')} onClick={() => navigate('/admin/fotos')} />
           </MenuList>
 
           <MenuList grupo={t('configuracoes.grpAccount')}>

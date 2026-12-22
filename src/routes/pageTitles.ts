@@ -43,6 +43,7 @@ const RULES: { match: RegExp; name: string }[] = [
   { match: /^\/admin\/horarios/, name: 'Horários' },
   { match: /^\/admin\/promocoes/, name: 'Promoções' },
   { match: /^\/admin\/reports-admin/, name: 'Relatórios' },
+  { match: /^\/admin\/fotos/, name: 'Fotos antes/depois' },
   { match: /^\/admin\/confirmacao-logout/, name: 'Sair' },
   { match: /^\/admin$/, name: 'Dashboard' },
 

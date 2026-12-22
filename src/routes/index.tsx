@@ -216,6 +216,7 @@ export const router = createBrowserRouter([
       { path: '/admin/clientes/importar', element: lazyPage(() => import('@/pages/admin/clientes/AdminImportarClientesPage')) },
       { path: '/admin/clientes/:id', element: lazyPage(() => import('@/pages/admin/clientes/AdminDetalhesClientePage')) },
       { path: '/admin/clientes/:id/anamnese/:fichaId', element: lazyPage(() => import('@/pages/admin/clientes/AnamneseFichaPage')) },
+      { path: '/admin/fotos', element: lazyPage(() => import('@/pages/admin/fotos/AdminFotosPage')) },
       { path: '/admin/modelos-ficha', element: lazyPage(() => import('@/pages/admin/modelos/ModelosFichaPage')) },
       { path: '/admin/modelos-ficha/:modeloId', element: lazyPage(() => import('@/pages/admin/modelos/ModeloFichaEditorPage')) },
       { path: '/admin/modelos-termo', element: lazyPage(() => import('@/pages/admin/modelos/ModelosTermoPage')) },
