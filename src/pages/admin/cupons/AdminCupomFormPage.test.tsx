@@ -47,6 +47,9 @@ beforeEach(() => {
           max_por_cliente: 1,
           primeira_visita: false,
           servicos_ids: ['s2'],
+          vale_avulso: true,
+          vale_pacote: false,
+          pacotes_ids: null,
           cliente_id: null,
           ativo: true,
           criado_em: `${hoje}T12:00:00Z`,
@@ -57,6 +60,9 @@ beforeEach(() => {
     }
     if (c.alvo === 'rpc:cupons_clinica_resumo') return { data: [{ cupom_id: 'k1', usos, desconto: 18 * usos, faturado: 162 * usos }] };
     if (c.alvo === 'rpc:salvar_cupom_clinica') return { data: 'k9' };
+    if (c.alvo === 'pacotes_templates') {
+      return { data: [{ id: 'p1', titulo: 'Pacote Glow', valor_total: 600, quantidade_sessoes: 3, ativo: true }, { id: 'p2', titulo: 'Pacote Detox', valor_total: 400, quantidade_sessoes: 2, ativo: true }] };
+    }
     return { data: [] };
   });
 });
@@ -108,6 +114,39 @@ describe('novo cupom', () => {
     expect(await screen.findByText('O código vai de 3 a 20 letras ou números.')).toBeInTheDocument();
     expect(screen.getByText('O desconto vai de 0,01% a 100%.')).toBeInTheDocument();
     expect(screen.getByText('Escolha pelo menos um serviço.')).toBeInTheDocument();
+    expect(sb.de('rpc:salvar_cupom_clinica')).toHaveLength(0);
+  });
+});
+
+describe('onde vale', () => {
+  it('só em pacotes escolhidos: manda os pacotes e não os serviços', async () => {
+    const t = abrir();
+    await t.user.type(await screen.findByLabelText('Código'), 'PACOTE20');
+    await t.user.type(screen.getByLabelText('Valor do desconto'), '20');
+    await t.user.click(screen.getByRole('checkbox', { name: /Serviço avulso/ }));
+    expect(screen.queryByRole('tab', { name: 'Escolher serviços' })).not.toBeInTheDocument();
+    await t.user.click(screen.getByRole('checkbox', { name: /^Pacote/ }));
+    await t.user.click(screen.getByRole('tab', { name: 'Escolher pacotes' }));
+    await t.user.click(await screen.findByRole('checkbox', { name: 'Pacote Detox' }));
+    await t.user.click(screen.getByRole('button', { name: 'Criar cupom' }));
+
+    await waitFor(() => expect(sb.de('rpc:salvar_cupom_clinica')).toHaveLength(1));
+    const args = arg(sb.de('rpc:salvar_cupom_clinica')[0], 'rpc');
+    expect(args).toMatchObject({ p_codigo: 'PACOTE20', p_vale_avulso: false, p_vale_pacote: true, p_pacotes: ['p2'] });
+    expect(args.p_servicos).toBeUndefined();
+  });
+
+  it('sem lugar nenhum ou sem pacote escolhido: erro na tela', async () => {
+    const t = abrir();
+    await t.user.type(await screen.findByLabelText('Código'), 'NADA10');
+    await t.user.type(screen.getByLabelText('Valor do desconto'), '10');
+    await t.user.click(screen.getByRole('checkbox', { name: /Serviço avulso/ }));
+    await t.user.click(screen.getByRole('button', { name: 'Criar cupom' }));
+    expect(await screen.findByText('Escolha onde o cupom vale: serviço avulso, pacote ou os dois.')).toBeInTheDocument();
+    await t.user.click(screen.getByRole('checkbox', { name: /^Pacote/ }));
+    await t.user.click(screen.getByRole('tab', { name: 'Escolher pacotes' }));
+    await t.user.click(screen.getByRole('button', { name: 'Criar cupom' }));
+    expect(await screen.findByText('Escolha pelo menos um pacote.')).toBeInTheDocument();
     expect(sb.de('rpc:salvar_cupom_clinica')).toHaveLength(0);
   });
 });

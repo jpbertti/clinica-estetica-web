@@ -30,11 +30,17 @@ beforeEach(() => {
   });
 });
 
-function abrir(codigoDoLink?: string, onUsou = vi.fn()) {
+function abrir(codigoDoLink?: string, onUsou = vi.fn(), soAplicado = false) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return abrirTela(
     <QueryClientProvider client={qc}>
-      <CampoCupom agendamentoId="ag1" codigoDoLink={codigoDoLink} onMudou={onMudou} onUsouCodigoDoLink={onUsou} />
+      <CampoCupom
+        agendamentoId="ag1"
+        codigoDoLink={codigoDoLink}
+        onMudou={onMudou}
+        onUsouCodigoDoLink={onUsou}
+        soAplicado={soAplicado}
+      />
     </QueryClientProvider>,
   );
 }
@@ -76,5 +82,21 @@ describe('tenho um cupom', () => {
     await waitFor(() => expect(sb.de('rpc:aplicar_cupom_clinica')).toHaveLength(1));
     expect(onUsou).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Cupom VERAO10')).toBeInTheDocument();
+  });
+
+  it('cupom pedido na confirmação: sem cupom, não mostra o campo', async () => {
+    abrir(undefined, vi.fn(), true);
+    await waitFor(() => expect(sb.de('cupons_clinica_usos')).toHaveLength(1));
+    await waitFor(() => expect(onMudou).toHaveBeenLastCalledWith(null));
+    expect(screen.queryByRole('button', { name: 'Tenho um cupom' })).not.toBeInTheDocument();
+  });
+
+  it('cupom pedido na confirmação: o aplicado aparece e sai', async () => {
+    aplicado = { codigo: 'VERAO10', valor_original: 180, desconto: 18 };
+    const t = abrir(undefined, vi.fn(), true);
+    await t.user.click(await screen.findByRole('button', { name: 'Tirar cupom' }));
+    await waitFor(() => expect(sb.de('rpc:remover_cupom_clinica')).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText('Cupom VERAO10')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Tenho um cupom' })).not.toBeInTheDocument();
   });
 });
