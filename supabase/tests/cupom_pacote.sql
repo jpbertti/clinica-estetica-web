@@ -106,7 +106,7 @@ DECLARE
     tpl UUID; tpl2 UUID; tplOutra UUID;
     cli  UUID := '00000000-0000-4000-a000-0000000128d1';
     cli2 UUID := '00000000-0000-4000-a000-0000000128d2';
-    k TEXT; cliente UUID; modelo UUID; valor NUMERIC; pc UUID;
+    nome TEXT; cliente UUID; modelo UUID; valor NUMERIC; pc UUID;
 BEGIN
     SELECT id INTO c1 FROM public.clinicas WHERE slug = 'bella-estetica';
     SELECT id INTO outra FROM public.clinicas WHERE slug = 'renova';
@@ -150,19 +150,19 @@ BEGIN
 
     -- Contratos: k1 (cli, A), k2 (cli, B), k3 (cli, B), kc2 (cli2, A), kpago,
     -- ksessao (uma sessão feita), ktx (cobrança online pendente).
-    FOREACH k IN ARRAY ARRAY['k1', 'k2', 'k3', 'kc2', 'kpago', 'ksessao', 'ktx'] LOOP
-        cliente := CASE WHEN k = 'kc2' THEN cli2 ELSE cli END;
-        modelo  := CASE WHEN k IN ('k2', 'k3') THEN tpl2 ELSE tpl END;
+    FOREACH nome IN ARRAY ARRAY['k1', 'k2', 'k3', 'kc2', 'kpago', 'ksessao', 'ktx'] LOOP
+        cliente := CASE WHEN nome = 'kc2' THEN cli2 ELSE cli END;
+        modelo  := CASE WHEN nome IN ('k2', 'k3') THEN tpl2 ELSE tpl END;
         valor   := CASE WHEN modelo = tpl2 THEN 400 ELSE 600 END;
         INSERT INTO public.pacotes_contratados (clinica_id, template_id, cliente_id, profissional_id, valor_pago,
                                                 sessoes_totais, sessoes_realizadas, status, pago)
-        VALUES (c1, modelo, cliente, p1, valor, 3, CASE WHEN k = 'ksessao' THEN 1 ELSE 0 END, 'ativo', k = 'kpago')
+        VALUES (c1, modelo, cliente, p1, valor, 3, CASE WHEN nome = 'ksessao' THEN 1 ELSE 0 END, 'ativo', nome = 'kpago')
         RETURNING id INTO pc;
-        INSERT INTO _ctx VALUES (k, pc);
+        INSERT INTO _ctx VALUES (nome, pc);
     END LOOP;
     INSERT INTO public.pagamentos_transacoes (clinica_id, pacote_contratado_id, cliente_id, gateway_payment_id,
                                               metodo, tipo, valor, status)
-    VALUES (c1, (SELECT v FROM _ctx WHERE k = 'ktx'), cli, 'pay_cupom_pac', 'pix', 'total', 600, 'pendente');
+    VALUES (c1, (SELECT c.v FROM _ctx c WHERE c.k = 'ktx'), cli, 'pay_cupom_pac', 'pix', 'total', 600, 'pendente');
 
     -- Agendamento avulso da cli2, R$ 150.
     WITH a AS (

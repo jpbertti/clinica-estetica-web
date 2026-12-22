@@ -117,6 +117,11 @@ describe('detalhe do cupom', () => {
     expect(screen.getByText('Devolvido: agendamento cancelado')).toBeInTheDocument();
     // Uso num pacote: o nome do pacote no lugar do serviço.
     expect(screen.getByText(/^Pacote Pacote Glow/)).toBeInTheDocument();
+    // Controle de usos: do limite, por lugar, quanto resta e os devolvidos.
+    expect(screen.getByText('1 de 50')).toBeInTheDocument();
+    expect(screen.getByText('1 em serviços · 1 em pacotes')).toBeInTheDocument();
+    expect(screen.getByText('Restam 48')).toBeInTheDocument();
+    expect(screen.getByText('1 devolvido')).toBeInTheDocument();
     // Com uso, não exclui (só desativa).
     expect(screen.queryByRole('button', { name: 'Excluir cupom' })).not.toBeInTheDocument();
   });

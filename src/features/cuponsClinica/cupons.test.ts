@@ -5,6 +5,7 @@ import {
   abaDoCupom,
   argumentosDoRascunho,
   chaveMotivo,
+  contagemUsos,
   esquecerCupomDoLink,
   guardarCupomDoLink,
   lerCupomDoLink,
@@ -123,6 +124,19 @@ describe('prévia do banco', () => {
     expect(chaveMotivo('so_avulso')).toBe('cupomClinica.motivo.so_avulso');
     expect(chaveMotivo('outro_pacote')).toBe('cupomClinica.motivo.outro_pacote');
     expect(chaveMotivo('xyz')).toBe('cupomClinica.motivo.nao_encontrado');
+  });
+});
+
+describe('controle de usos', () => {
+  it('conta por lugar, separa os devolvidos e diz quanto resta', () => {
+    const usos = [
+      { pacoteContratadoId: null, devolvidoMotivo: null },
+      { pacoteContratadoId: 'ct1', devolvidoMotivo: null },
+      { pacoteContratadoId: null, devolvidoMotivo: 'cancelado' },
+    ];
+    expect(contagemUsos(usos, 50)).toEqual({ ativos: 2, avulso: 1, pacote: 1, devolvidos: 1, restam: 48 });
+    expect(contagemUsos(usos, null).restam).toBeNull();
+    expect(contagemUsos(usos, 1).restam).toBe(0);
   });
 });
 
