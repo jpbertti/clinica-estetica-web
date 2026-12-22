@@ -22,6 +22,7 @@ import {
   vigiarInatividade,
 } from '@/lib/expiracaoSessao';
 import toast from 'react-hot-toast';
+import { atualizarTelas } from '@/lib/queryClient';
 
 /** Para de observar o uso (enquanto há login, vigiarInatividade fica ligado). */
 let pararVigia: (() => void) | null = null;
@@ -369,6 +370,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: url }).eq('id', userId);
     if (perfilErr) throw perfilErr;
     await get().refreshProfile();
+    void atualizarTelas();
   },
 
   login: async (email, password, captchaToken) => {

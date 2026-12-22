@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/stores/auth';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 interface LocationState {
   procedure?: ServiceModel;
@@ -99,6 +100,7 @@ export default function AdminEditProcedimentoPage() {
         dataFimPromocao: values.dataFimPromocao,
         retornoDias: values.retornoDias,
       });
+      void atualizarTelas();
       toast.success(t('procedimentoForm.updated'));
       navigate('/admin/servicos');
     } catch (e) {

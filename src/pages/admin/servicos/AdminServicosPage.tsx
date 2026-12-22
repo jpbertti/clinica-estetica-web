@@ -39,6 +39,7 @@ import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { atualizarTelas } from '@/lib/queryClient';
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -590,6 +591,7 @@ function CategoriaFormModal({
         });
         toast.success(t('servicos.catCreated'));
       }
+      void atualizarTelas();
       onSaved();
     } catch (e) {
       toast.error(humanizeError(e, t('comum.saveError')));

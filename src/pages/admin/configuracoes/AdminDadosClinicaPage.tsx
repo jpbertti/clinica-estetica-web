@@ -20,6 +20,7 @@ import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 /**
  * Dados da clínica (saiu de Configurações): logo, nome, descrição, endereço e contato.
@@ -201,6 +202,7 @@ export default function AdminDadosClinicaPage() {
         captureError(e, { onde: 'config.enderecoClinica' });
       }
 
+      void atualizarTelas();
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('configuracoes.saved'));
       navigate('/admin/configuracoes');

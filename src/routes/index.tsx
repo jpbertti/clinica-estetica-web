@@ -4,7 +4,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RootLayout } from './RootLayout';
 import { gravarSessao, lerSessao } from '@/lib/armazenamento';
 import { iniciarSessao } from '@/lib/sessao';
-import { temSessaoSalva } from '@/lib/expiracaoSessao';
+import { appInstalado, temSessaoSalva } from '@/lib/expiracaoSessao';
 
 /** Troca de tela: a estrela da marca (só aparece se demorar mais de 300ms). */
 function PageLoader() {
@@ -81,10 +81,13 @@ const guardedLazy = (factory: () => Promise<{ default: ComponentType<unknown> }>
 /**
  * Raiz do site: o visitante vê a landing, sem baixar o login nem o Supabase.
  * Com login salvo, passa pelo guard, que leva cada um para a sua área (painel,
- * agenda da profissional ou lista de clínicas).
+ * agenda da profissional ou lista de clínicas). No app instalado (PWA) a landing
+ * não aparece: sem login, abre direto no /login (o manifest já abre lá).
  */
 function Raiz({ pagina }: { pagina: JSX.Element }) {
-  return temSessaoSalva() ? <RouteGuard>{pagina}</RouteGuard> : pagina;
+  if (temSessaoSalva()) return <RouteGuard>{pagina}</RouteGuard>;
+  if (appInstalado()) return <Navigate to="/login" replace />;
+  return pagina;
 }
 const raizDoSite = (factory: () => Promise<{ default: ComponentType<unknown> }>): JSX.Element => (
   <Raiz pagina={lazyPage(factory)} />
