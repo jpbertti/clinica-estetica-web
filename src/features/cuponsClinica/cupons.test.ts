@@ -5,6 +5,7 @@ import {
   abaDoCupom,
   argumentosDoRascunho,
   chaveMotivo,
+  contagemUsos,
   esquecerCupomDoLink,
   guardarCupomDoLink,
   lerCupomDoLink,
@@ -28,8 +29,12 @@ const rascunho = (p: Partial<RascunhoCupom> = {}): RascunhoCupom => ({
   maxUsos: '',
   maxPorCliente: '1',
   primeiraVisita: false,
+  valeAvulso: true,
   todosServicos: true,
   servicos: [],
+  valePacote: false,
+  todosPacotes: true,
+  pacotes: [],
   clienteId: null,
   ...p,
 });
@@ -76,6 +81,12 @@ describe('formulário', () => {
       servicos: 'cupomClinica.erro.servicos',
     });
   });
+  it('onde vale: pelo menos um lugar; a lista só conta onde vale', () => {
+    expect(validarCupom(rascunho({ valeAvulso: false, valePacote: false })).onde).toBe('cupomClinica.erro.onde');
+    expect(validarCupom(rascunho({ valeAvulso: false, valePacote: true, todosServicos: false }))).toEqual({});
+    expect(validarCupom(rascunho({ valePacote: true, todosPacotes: false })).pacotes).toBe('cupomClinica.erro.pacotes');
+    expect(validarCupom(rascunho({ valePacote: true, todosPacotes: false, pacotes: ['p1'] }))).toEqual({});
+  });
   it('em reais aceita mais de 100 e recusa zero', () => {
     expect(validarCupom(rascunho({ tipo: 'reais', valor: 150 }))).toEqual({});
     expect(validarCupom(rascunho({ tipo: 'reais', valor: null })).valor).toBe('cupomClinica.erro.valorReais');
@@ -87,6 +98,16 @@ describe('formulário', () => {
     expect(a.p_max_usos).toBeUndefined();
     const b = argumentosDoRascunho(rascunho({ todosServicos: false, servicos: ['s1'], maxUsos: '50', clienteId: 'cli1' }));
     expect(b).toMatchObject({ p_servicos: ['s1'], p_max_usos: 50, p_max_por_cliente: 1, p_cliente: 'cli1' });
+  });
+  it('argumentos: onde vale; listas só onde vale e quando não é "todos"', () => {
+    expect(argumentosDoRascunho(rascunho())).toMatchObject({ p_vale_avulso: true, p_vale_pacote: false });
+    expect(argumentosDoRascunho(rascunho()).p_pacotes).toBeUndefined();
+    const so = argumentosDoRascunho(
+      rascunho({ valeAvulso: false, todosServicos: false, servicos: ['s1'], valePacote: true, todosPacotes: false, pacotes: ['p1'] }),
+    );
+    expect(so).toMatchObject({ p_vale_avulso: false, p_vale_pacote: true, p_pacotes: ['p1'] });
+    expect(so.p_servicos).toBeUndefined();
+    expect(argumentosDoRascunho(rascunho({ valePacote: true, pacotes: ['p1'] })).p_pacotes).toBeUndefined();
   });
 });
 
@@ -100,7 +121,22 @@ describe('prévia do banco', () => {
   });
   it('motivo desconhecido cai em "não encontrado"', () => {
     expect(chaveMotivo('esgotado')).toBe('cupomClinica.motivo.esgotado');
+    expect(chaveMotivo('so_avulso')).toBe('cupomClinica.motivo.so_avulso');
+    expect(chaveMotivo('outro_pacote')).toBe('cupomClinica.motivo.outro_pacote');
     expect(chaveMotivo('xyz')).toBe('cupomClinica.motivo.nao_encontrado');
+  });
+});
+
+describe('controle de usos', () => {
+  it('conta por lugar, separa os devolvidos e diz quanto resta', () => {
+    const usos = [
+      { pacoteContratadoId: null, devolvidoMotivo: null },
+      { pacoteContratadoId: 'ct1', devolvidoMotivo: null },
+      { pacoteContratadoId: null, devolvidoMotivo: 'cancelado' },
+    ];
+    expect(contagemUsos(usos, 50)).toEqual({ ativos: 2, avulso: 1, pacote: 1, devolvidos: 1, restam: 48 });
+    expect(contagemUsos(usos, null).restam).toBeNull();
+    expect(contagemUsos(usos, 1).restam).toBe(0);
   });
 });
 

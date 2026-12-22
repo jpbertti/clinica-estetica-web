@@ -42,6 +42,8 @@ export interface EstadoPagamento {
   successTo?: string;
   /** State levado para o `successTo` (ex.: o pacote e a profissional, para agendar as sessões). */
   successState?: unknown;
+  /** Veio da confirmação, onde a cliente já pôde digitar o cupom: aqui só aparece o aplicado. */
+  cupomNaConfirmacao?: boolean;
 }
 
 /** State da tela de sucesso do agendamento. */

@@ -12,7 +12,7 @@ import type { EstadoLogin } from '@/types/navegacao';
 import { Skeleton } from '@/components/ui/Spinner';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/common/EmptyState';
-import { FundoFolhas } from '@/components/common/TopoFolhas';
+import { FundoFolhas, SOB_O_TOPO } from '@/components/common/TopoFolhas';
 import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
 import { formatarNota, normalizar, notaParaOrdenar } from '@/utils/clinicasLista';
@@ -267,7 +267,7 @@ export default function ClinicasListPage() {
         Topo com o fundo de folhas. Celular: de ponta a ponta, com a imagem alta.
         Tablet e computador: banner arredondado alinhado aos cartões, com a imagem larga.
       */}
-      <section className="relative isolate overflow-hidden md:mx-6 md:mt-6 md:rounded-2xl lg:mx-8">
+      <section className={cn('relative isolate overflow-hidden md:mx-6 md:mt-6 md:rounded-2xl lg:mx-8', SOB_O_TOPO)}>
         <FundoFolhas />
 
         <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-8 pt-8 md:max-w-none md:px-10 md:pb-10 md:pt-12">

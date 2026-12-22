@@ -1,5 +1,5 @@
 // Barra de baixo flutuante: a aba ativa tem fundo verde e texto branco; "Mais" abre o resto.
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { CalendarDays, LayoutDashboard, Ticket, Users } from 'lucide-react';
@@ -34,5 +34,47 @@ describe('barra de baixo', () => {
     expect(mais.firstElementChild).toHaveClass('bg-primary');
     await userEvent.setup().click(mais);
     expect(await screen.findByRole('link', { name: 'Cupons' })).toBeInTheDocument();
+  });
+
+  it('"Mais" abre a lista acima da barra; Esc fecha e devolve o foco', async () => {
+    const user = userEvent.setup();
+    abrir('/agenda');
+    const mais = screen.getByRole('button', { name: 'Mais' });
+    expect(mais).toHaveAttribute('aria-expanded', 'false');
+    await user.click(mais);
+    expect(mais).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'Cupons' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(mais).toHaveAttribute('aria-expanded', 'false');
+    expect(mais).toHaveFocus();
+  });
+
+  it('grupo no "Mais" abre o cartão de sub-abas; a seta para cima volta à lista', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/painel']}>
+        <TabBar
+          items={ITENS}
+          mais={[{ label: 'Caixa', icon: Ticket, filhos: [{ to: '/caixa', label: 'Controle', icon: Ticket }, { to: '/cupons', label: 'Cupons', icon: Ticket }] }]}
+        />
+      </MemoryRouter>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Mais' }));
+    const linha = screen.getByRole('button', { name: 'Caixa', expanded: false });
+    await user.click(linha);
+    const cartao = screen.getByRole('group', { name: 'Caixa' });
+    expect(within(cartao).getByRole('link', { name: 'Cupons' })).toHaveAttribute('href', '/cupons');
+    await user.click(within(cartao).getByRole('button', { name: 'Caixa' }));
+    expect(screen.queryByRole('group', { name: 'Caixa' })).not.toBeInTheDocument();
+  });
+
+  it('"Mais" aberto trava a rolagem do fundo; fechado, solta', async () => {
+    const user = userEvent.setup();
+    abrir('/agenda');
+    const mais = screen.getByRole('button', { name: 'Mais' });
+    await user.click(mais);
+    expect(document.body.style.overflow).toBe('hidden');
+    await user.click(mais);
+    expect(document.body.style.overflow).toBe('');
   });
 });

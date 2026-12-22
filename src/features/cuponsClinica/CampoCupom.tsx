@@ -1,7 +1,10 @@
-// "Tenho um cupom" da cliente (item 12.8), na escolha de pagamento e no
-// checkout. O cupom é gravado no agendamento na hora (aplicar_cupom_clinica):
-// vale para pagar online ou na clínica, e o checkout cobra o valor com
-// desconto. Com o código do link /c/:slug?cupom=, aplica sozinho uma vez.
+// "Tenho um cupom" da cliente (item 12.8) num agendamento que já existe: na
+// escolha de pagamento e no checkout. O cupom é gravado no agendamento na hora
+// (aplicar_cupom_clinica): vale para pagar online ou na clínica, e o checkout
+// cobra o valor com desconto. Com o código do link /c/:slug?cupom=, aplica
+// sozinho uma vez. Com soAplicado (o cupom já foi pedido na confirmação), só
+// mostra o cupom aplicado, com "Tirar cupom".
+// A parte visual (VisualCupom) é a mesma do campo da confirmação.
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { TicketPercent, X } from 'lucide-react';
@@ -19,6 +22,7 @@ export function CampoCupom({
   codigoDoLink,
   onMudou,
   onUsouCodigoDoLink,
+  soAplicado,
   className,
 }: {
   agendamentoId: string;
@@ -26,6 +30,8 @@ export function CampoCupom({
   codigoDoLink?: string | null;
   onMudou: (c: CupomNoAgendamento | null) => void;
   onUsouCodigoDoLink?: () => void;
+  /** Sem cupom aplicado, não mostra nada (o campo ficou na confirmação). */
+  soAplicado?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -100,7 +106,52 @@ export function CampoCupom({
   };
 
   if (isLoading) return null;
+  if (soAplicado && !aplicado) return null;
 
+  return (
+    <VisualCupom
+      className={className}
+      aplicado={aplicado}
+      aberto={aberto}
+      onAbrir={() => setAberto(true)}
+      codigo={codigo}
+      onCodigo={(c) => {
+        setCodigo(c);
+        setErro(null);
+      }}
+      erro={erro}
+      ocupado={ocupado}
+      onAplicar={() => void aplicar(codigo)}
+      onTirar={tirar}
+    />
+  );
+}
+
+/** O cupom aplicado (com "Tirar cupom"), o botão "Tenho um cupom" ou o campo. */
+export function VisualCupom({
+  aplicado,
+  aberto,
+  onAbrir,
+  codigo,
+  onCodigo,
+  erro,
+  ocupado,
+  onAplicar,
+  onTirar,
+  className,
+}: {
+  aplicado: { codigo: string; desconto: number } | null;
+  aberto: boolean;
+  onAbrir: () => void;
+  codigo: string;
+  onCodigo: (c: string) => void;
+  erro: string | null;
+  ocupado: boolean;
+  onAplicar: () => void;
+  onTirar: () => void;
+  className?: string;
+}) {
+  const t = useT();
   if (aplicado) {
     return (
       <div className={className}>
@@ -110,7 +161,7 @@ export function CampoCupom({
             {t('cupomClinica.noAgendamento', { codigo: aplicado.codigo })}{' '}
             <span className="num whitespace-nowrap font-semibold text-primary">-{moeda(aplicado.desconto)}</span>
           </p>
-          <Button size="sm" variant="text" leftIcon={<X className="h-4 w-4" />} loading={ocupado} onClick={tirar}>
+          <Button size="sm" variant="text" leftIcon={<X className="h-4 w-4" />} loading={ocupado} onClick={onTirar}>
             {t('cupomClinica.tirar')}
           </Button>
         </div>
@@ -121,7 +172,7 @@ export function CampoCupom({
   if (!aberto) {
     return (
       <div className={className}>
-        <Button variant="text" leftIcon={<TicketPercent className="h-4 w-4" />} onClick={() => setAberto(true)}>
+        <Button variant="text" leftIcon={<TicketPercent className="h-4 w-4" />} onClick={onAbrir}>
           {t('cupomClinica.tenho')}
         </Button>
       </div>
@@ -133,7 +184,7 @@ export function CampoCupom({
       className={className}
       onSubmit={(e) => {
         e.preventDefault();
-        void aplicar(codigo);
+        onAplicar();
       }}
     >
       <div className="flex items-start gap-2">
@@ -146,10 +197,7 @@ export function CampoCupom({
             className="num"
             value={codigo}
             error={erro ?? undefined}
-            onChange={(e) => {
-              setCodigo(normalizarCodigo(e.target.value));
-              setErro(null);
-            }}
+            onChange={(e) => onCodigo(normalizarCodigo(e.target.value))}
           />
         </div>
         <Button type="submit" variant="outline" className="mt-6" loading={ocupado}>

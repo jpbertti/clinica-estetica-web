@@ -11,7 +11,7 @@ import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import { pacotePrecoVigente } from '@/features/atendimentos/packagePayment';
 import type { PagamentoConfigPublico } from '@/types/models';
-import { capitalizar, dataLonga, dataBR, horaMin } from '@/utils/format';
+import { capitalizar, dataLonga, dataBR, horaMin, moeda } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -23,7 +23,8 @@ import { humanizeError } from '@/lib/errors';
 import type { DadosAgendamento } from '@/types/navegacao';
 import { captureError } from '@/lib/monitoring';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
-import { esquecerCupomDoLink, lerCupomDoLink } from '@/features/cuponsClinica/cupons';
+import { esquecerCupomDoLink, lerCupomDoLink, type ResultadoCupom } from '@/features/cuponsClinica/cupons';
+import { CupomNaConfirmacao } from '@/features/cuponsClinica/CupomNaConfirmacao';
 
 export default function ConfirmacaoAgendamentoPage() {
   const navigate = useNavigate();
@@ -37,6 +38,9 @@ export default function ConfirmacaoAgendamentoPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [payCfg, setPayCfg] = useState<PagamentoConfigPublico | null>(null);
+  // Cupom da clínica conferido aqui (prévia); é gravado ao confirmar.
+  const [cupom, setCupom] = useState<ResultadoCupom | null>(null);
+  const [codigoDoLink] = useState(() => lerCupomDoLink(slug));
 
   // Carrega a config pública de pagamento da clínica (define se oferece online).
   useEffect(() => {
@@ -77,6 +81,8 @@ export default function ConfirmacaoAgendamentoPage() {
   const pacoteNome = data.pacoteNome;
   const procedimentoNome = data.procedimentoNome;
   const sessaoNumero = data.sessaoNumero;
+  // O campo do cupom: a própria cliente, serviço avulso com preço.
+  const aceitaCupom = !data.clientId && !data.pacote && !data.contratoId && !!data.serviceId && priceValue > 0;
 
   const submit = async () => {
     setError(null);
@@ -224,7 +230,20 @@ export default function ConfirmacaoAgendamentoPage() {
         captureError(e, { onde: 'agendamento.avisoCliente' });
       }
 
-      // 6. Oferece o pagamento online quando faz sentido: cliente agendando para
+      // 6. O cupom conferido aqui entra no agendamento (vale para pagar online
+      // ou na clínica). Se não entrar mais (ex.: esgotou agora), o agendamento
+      // fica com o valor cheio e a cliente é avisada.
+      if (cupom && aceitaCupom) {
+        try {
+          const r = await cuponsClinicaRepo.aplicar(created.id, cupom.codigo);
+          toast.success(t('cupomClinica.aplicado', { codigo: r.codigo }));
+        } catch (e) {
+          toast.error(humanizeError(e, t('cupomClinica.erroAplicar')));
+        }
+      }
+      esquecerCupomDoLink(slug);
+
+      // 7. Oferece o pagamento online quando faz sentido: cliente agendando para
       // si (sem clientId de admin), serviço avulso (não pacote) e com preço > 0.
       // Pacote é pago no contrato; "A consultar"/0 não tem o que cobrar.
       const podePagarOnline =
@@ -232,21 +251,9 @@ export default function ConfirmacaoAgendamentoPage() {
       if (podePagarOnline) {
         navigate(`${prefix}/opcoes-pagamento`, {
           replace: true,
-          state: { bookingData: data, appointmentId: created.id, clinicaId, payCfg },
+          state: { bookingData: data, appointmentId: created.id, clinicaId, payCfg, cupomNaConfirmacao: true },
         });
       } else {
-        // Sem a tela de pagamento, o cupom do link da clínica (item 12.8)
-        // entra aqui mesmo, para pagar na clínica com desconto.
-        const codigo = lerCupomDoLink(slug);
-        if (codigo && !data.clientId && !data.pacote && priceValue > 0) {
-          esquecerCupomDoLink(slug);
-          try {
-            const r = await cuponsClinicaRepo.aplicar(created.id, codigo);
-            toast.success(t('cupomClinica.aplicado', { codigo: r.codigo }));
-          } catch (e) {
-            toast.error(humanizeError(e, t('cupomClinica.erroAplicar')));
-          }
-        }
         navigate(`${prefix}/sucesso-agendamento`, { replace: true });
       }
     } catch (e) {
@@ -311,9 +318,24 @@ export default function ConfirmacaoAgendamentoPage() {
 
           <div className="flex items-center justify-between border-t border-divider bg-bg-card px-5 py-4">
             <span className="text-sm font-semibold text-ink">{t('confirmacao.totalService')}</span>
-            <span className="num text-xl font-bold text-primary">{servicePrice}</span>
+            <span className="flex flex-col items-end">
+              {cupom && <span className="num text-sm text-ink-muted line-through">{moeda(cupom.valorOriginal)}</span>}
+              <span key={cupom?.total ?? 'cheio'} className="anim-swap num text-xl font-bold text-primary">
+                {cupom ? moeda(cupom.total) : servicePrice}
+              </span>
+            </span>
           </div>
         </section>
+
+        {aceitaCupom && clinicaId && data.serviceId && (
+          <CupomNaConfirmacao
+            className="mt-4"
+            clinicaId={clinicaId}
+            alvo={{ servicoId: data.serviceId }}
+            codigoDoLink={codigoDoLink}
+            onMudou={setCupom}
+          />
+        )}
 
         {error && <p className="mt-4 text-sm font-semibold text-status-error">{error}</p>}
       </div>

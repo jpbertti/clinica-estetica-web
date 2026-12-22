@@ -1,7 +1,8 @@
 // Novo cupom e editar cupom (item 12.8). Código (3 a 20 letras ou números),
 // desconto em % ou R$, validade (de/até), limites (usos no total e por
-// cliente), "só na primeira visita", serviços em que vale (padrão: todos) e
-// uma cliente só (opcional). Depois do primeiro uso, código, tipo e valor
+// cliente), "só na primeira visita", onde vale (serviço avulso, com todos ou
+// alguns serviços, e pacote, com todos ou alguns pacotes) e uma cliente só
+// (opcional). Depois do primeiro uso, código, tipo e valor
 // ficam travados (o banco também recusa).
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -11,6 +12,7 @@ import { CalendarDays, DollarSign, Percent, TicketPercent } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { servicesRepo } from '@/repositories/services';
+import { packagesRepo } from '@/repositories/packages';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -44,8 +46,12 @@ const novoRascunho = (hoje: string): RascunhoCupom => ({
   maxUsos: '',
   maxPorCliente: '1',
   primeiraVisita: false,
+  valeAvulso: true,
   todosServicos: true,
   servicos: [],
+  valePacote: false,
+  todosPacotes: true,
+  pacotes: [],
   clienteId: null,
 });
 
@@ -74,6 +80,11 @@ export default function AdminCupomFormPage() {
     enabled: !!clinicaAtivaId,
     queryFn: () => servicesRepo.listAll(cId),
   });
+  const { data: pacotes = [] } = useQuery({
+    queryKey: ['cuponsClinica', 'pacotes', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => packagesRepo.listTemplates(cId, false),
+  });
 
   // Editando: preenche uma vez com o cupom salvo.
   const preencheu = useRef(false);
@@ -90,8 +101,12 @@ export default function AdminCupomFormPage() {
       maxUsos: atual.maxUsos != null ? String(atual.maxUsos) : '',
       maxPorCliente: atual.maxPorCliente != null ? String(atual.maxPorCliente) : '',
       primeiraVisita: atual.primeiraVisita,
+      valeAvulso: atual.valeAvulso,
       todosServicos: !atual.servicosIds,
       servicos: atual.servicosIds ?? [],
+      valePacote: atual.valePacote,
+      todosPacotes: !atual.pacotesIds,
+      pacotes: atual.pacotesIds ?? [],
       clienteId: atual.clienteId,
     });
     setCliente(atual.clienteId ? { id: atual.clienteId, nome: atual.clienteNome ?? '' } : null);
@@ -104,12 +119,16 @@ export default function AdminCupomFormPage() {
     setErros((e) => {
       const n = { ...e };
       for (const k of limpar) delete n[k];
-      if ('todosServicos' in m) delete n.servicos;
+      if ('todosServicos' in m || 'valeAvulso' in m) delete n.servicos;
+      if ('todosPacotes' in m || 'valePacote' in m) delete n.pacotes;
+      if ('valeAvulso' in m || 'valePacote' in m) delete n.onde;
       return n;
     });
   };
   const alternarServico = (sid: string) =>
     mudar({ servicos: r.servicos.includes(sid) ? r.servicos.filter((s) => s !== sid) : [...r.servicos, sid] });
+  const alternarPacote = (pid: string) =>
+    mudar({ pacotes: r.pacotes.includes(pid) ? r.pacotes.filter((p) => p !== pid) : [...r.pacotes, pid] });
 
   const voltar = () => navigate(id ? `${base}/cupons/${id}` : `${base}/cupons`);
 
@@ -288,33 +307,55 @@ export default function AdminCupomFormPage() {
           <p className="eyebrow">{t('cupomClinica.ondeEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('cupomClinica.onde')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
-            <Tabs<'todos' | 'alguns'>
-              value={r.todosServicos ? 'todos' : 'alguns'}
-              onChange={(v) => mudar({ todosServicos: v === 'todos' })}
-              items={[
-                { id: 'todos', label: t('cupomClinica.todosServicos') },
-                { id: 'alguns', label: t('cupomClinica.algunsServicos') },
-              ]}
-            />
-            {!r.todosServicos && (
-              <fieldset>
-                <legend className="sr-only">{t('cupomClinica.algunsServicos')}</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {servicos.map((s) => (
-                    <label key={s.id} className="flex cursor-pointer items-center gap-2 text-base text-ink">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-primary"
-                        checked={r.servicos.includes(s.id)}
-                        onChange={() => alternarServico(s.id)}
-                      />
-                      <span className="min-w-0 truncate">{s.nome}</span>
-                    </label>
-                  ))}
-                </div>
-                {erros.servicos && <p className="mt-2 text-sm text-status-error">{t(erros.servicos)}</p>}
-              </fieldset>
+            <label className="flex cursor-pointer items-start gap-2 text-base text-ink">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-primary"
+                checked={r.valeAvulso}
+                onChange={(e) => mudar({ valeAvulso: e.target.checked })}
+              />
+              <span>
+                {t('cupomClinica.valeAvulso')}
+                <span className="block text-sm text-ink-muted">{t('cupomClinica.valeAvulsoDica')}</span>
+              </span>
+            </label>
+            {r.valeAvulso && (
+              <EscolherItens
+                todos={r.todosServicos}
+                onTodos={(todosServicos) => mudar({ todosServicos })}
+                rotuloTodos={t('cupomClinica.todosServicos')}
+                rotuloAlguns={t('cupomClinica.algunsServicos')}
+                itens={servicos.map((s) => ({ id: s.id, nome: s.nome }))}
+                marcados={r.servicos}
+                onAlternar={alternarServico}
+                erro={erros.servicos ? t(erros.servicos) : undefined}
+              />
             )}
+            <label className="flex cursor-pointer items-start gap-2 text-base text-ink">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-primary"
+                checked={r.valePacote}
+                onChange={(e) => mudar({ valePacote: e.target.checked })}
+              />
+              <span>
+                {t('cupomClinica.valePacote')}
+                <span className="block text-sm text-ink-muted">{t('cupomClinica.valePacoteDica')}</span>
+              </span>
+            </label>
+            {r.valePacote && (
+              <EscolherItens
+                todos={r.todosPacotes}
+                onTodos={(todosPacotes) => mudar({ todosPacotes })}
+                rotuloTodos={t('cupomClinica.todosPacotes')}
+                rotuloAlguns={t('cupomClinica.algunsPacotes')}
+                itens={pacotes.map((p) => ({ id: p.id, nome: p.titulo }))}
+                marcados={r.pacotes}
+                onAlternar={alternarPacote}
+                erro={erros.pacotes ? t(erros.pacotes) : undefined}
+              />
+            )}
+            {erros.onde && <p className="text-sm text-status-error">{t(erros.onde)}</p>}
             <div>
               <p className="label">
                 {t('cupomClinica.soUmaCliente')} <span className="font-normal text-ink-muted">· {t('formulario.optional')}</span>
@@ -334,6 +375,59 @@ export default function AdminCupomFormPage() {
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Todos ou alguns (serviços ou pacotes): as abas e a lista para marcar. */
+function EscolherItens({
+  todos,
+  onTodos,
+  rotuloTodos,
+  rotuloAlguns,
+  itens,
+  marcados,
+  onAlternar,
+  erro,
+}: {
+  todos: boolean;
+  onTodos: (todos: boolean) => void;
+  rotuloTodos: string;
+  rotuloAlguns: string;
+  itens: { id: string; nome: string }[];
+  marcados: string[];
+  onAlternar: (id: string) => void;
+  erro?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <Tabs<'todos' | 'alguns'>
+        value={todos ? 'todos' : 'alguns'}
+        onChange={(v) => onTodos(v === 'todos')}
+        items={[
+          { id: 'todos', label: rotuloTodos },
+          { id: 'alguns', label: rotuloAlguns },
+        ]}
+      />
+      {!todos && (
+        <fieldset>
+          <legend className="sr-only">{rotuloAlguns}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {itens.map((s) => (
+              <label key={s.id} className="flex cursor-pointer items-center gap-2 text-base text-ink">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={marcados.includes(s.id)}
+                  onChange={() => onAlternar(s.id)}
+                />
+                <span className="min-w-0 truncate">{s.nome}</span>
+              </label>
+            ))}
+          </div>
+          {erro && <p className="mt-2 text-sm text-status-error">{erro}</p>}
+        </fieldset>
+      )}
     </div>
   );
 }

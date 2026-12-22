@@ -10,6 +10,18 @@ export type NavItem = {
   end?: boolean;
 };
 
+/** Grupo do menu lateral: abre e fecha, com sub-abas dentro. */
+export type NavGrupo = {
+  label: string;
+  icon: ComponentType<{ className?: string }>;
+  filhos: NavItem[];
+};
+
+/** Posição do menu lateral: um link solto ou um grupo com sub-abas. */
+export type NavEntrada = NavItem | NavGrupo;
+
+export const ehGrupo = (e: NavEntrada): e is NavGrupo => 'filhos' in e;
+
 /** A rota atual pertence a este item? */
 export function navAtivo(item: NavItem, pathname: string) {
   if (item.end) return pathname === item.to;

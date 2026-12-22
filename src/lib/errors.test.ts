@@ -83,6 +83,14 @@ describe('humanizeError', () => {
     expect(humanizeError(new Error('Informe o motivo.'), FALLBACK)).toBe('Informe o motivo.');
   });
 
+  it('RAISE com código de restrição (check_violation, unique_violation) mostra o texto do banco', () => {
+    expect(humanizeError({ code: '23514', message: 'Este cupom venceu.' }, FALLBACK)).toBe('Este cupom venceu.');
+    expect(humanizeError({ code: '23505', message: 'Já existe um cupom com esse código.' }, FALLBACK)).toBe('Já existe um cupom com esse código.');
+    // O texto do próprio Postgres continua virando o aviso do app.
+    expect(humanizeError({ code: '23514', message: 'new row violates check constraint "chk_x"' }, FALLBACK)).toBe(ptBR['erro.valorInvalido']);
+    expect(humanizeError({ code: '23505', message: 'duplicate key value violates unique constraint "x"' }, FALLBACK)).toBe(ptBR['erro.duplicado']);
+  });
+
   it('mensagem técnica vira o fallback da tela', () => {
     expect(humanizeError(new Error('relation "x" does not exist'), FALLBACK)).toBe(FALLBACK);
     expect(humanizeError({ code: 'PGRST116', message: 'JSON object requested' }, FALLBACK)).toBe(FALLBACK);

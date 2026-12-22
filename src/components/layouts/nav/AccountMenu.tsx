@@ -6,6 +6,7 @@ import { useAuth } from '@/stores/auth';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import type { NavItem } from './types';
+import { VIDRO_CELULAR } from './vidro';
 
 /**
  * Foto (ou as iniciais) do usuário no canto do topo, numa pílula cinza com a
@@ -40,7 +41,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
     <div className="relative" ref={ref}>
       <button type="button"
         onClick={() => setAberto((v) => !v)}
-        className="flex h-9 items-center gap-1 rounded-full bg-bg pl-1 pr-2 transition-colors hover:bg-divider"
+        className={cn('flex h-9 items-center gap-1 rounded-full bg-bg pl-1 pr-2 transition-colors hover:bg-divider max-md:h-10 max-md:pl-1.5', VIDRO_CELULAR)}
         aria-label={t('navegacao.contaMenu')}
         aria-haspopup="menu"
         aria-expanded={aberto}

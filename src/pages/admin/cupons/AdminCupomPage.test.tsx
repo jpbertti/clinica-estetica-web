@@ -43,6 +43,17 @@ beforeEach(() => {
       cliente: { nome_completo: 'Bia Lima' },
       agendamento: { id: 'ag2', data_hora: `${hoje}T15:00:00Z`, status: 'cancelado', pago: false, servico: { nome: 'Peeling' } },
     },
+    {
+      id: 'u3',
+      criado_em: `${hoje}T10:00:00Z`,
+      desconto: 60,
+      valor_original: 600,
+      devolvido_em: null,
+      devolvido_motivo: null,
+      cliente: { nome_completo: 'Cora Reis' },
+      agendamento: null,
+      pacote: { id: 'ct1', status: 'ativo', pago: false, criado_em: `${hoje}T10:00:00Z`, template: { titulo: 'Pacote Glow' } },
+    },
   ];
   useAuth.setState({
     userId: 'adm1',
@@ -67,6 +78,9 @@ beforeEach(() => {
           max_por_cliente: 1,
           primeira_visita: true,
           servicos_ids: null,
+          vale_avulso: true,
+          vale_pacote: false,
+          pacotes_ids: null,
           cliente_id: null,
           ativo: true,
           criado_em: `${hoje}T12:00:00Z`,
@@ -101,6 +115,13 @@ describe('detalhe do cupom', () => {
     expect(screen.getByText(/R\$\s162,00/)).toBeInTheDocument();
     expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
     expect(screen.getByText('Devolvido: agendamento cancelado')).toBeInTheDocument();
+    // Uso num pacote: o nome do pacote no lugar do serviço.
+    expect(screen.getByText(/^Pacote Pacote Glow/)).toBeInTheDocument();
+    // Controle de usos: do limite, por lugar, quanto resta e os devolvidos.
+    expect(screen.getByText('1 de 50')).toBeInTheDocument();
+    expect(screen.getByText('1 em serviços · 1 em pacotes')).toBeInTheDocument();
+    expect(screen.getByText('Restam 48')).toBeInTheDocument();
+    expect(screen.getByText('1 devolvido')).toBeInTheDocument();
     // Com uso, não exclui (só desativa).
     expect(screen.queryByRole('button', { name: 'Excluir cupom' })).not.toBeInTheDocument();
   });
@@ -125,6 +146,9 @@ describe('detalhe do cupom', () => {
       p_valor: 10,
       p_primeira_visita: true,
       p_ativo: false,
+      // Desativar não muda onde o cupom vale.
+      p_vale_avulso: true,
+      p_vale_pacote: false,
     });
   });
 
