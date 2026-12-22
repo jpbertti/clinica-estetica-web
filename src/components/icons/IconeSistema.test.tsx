@@ -19,6 +19,10 @@ const TELAS: Record<string, string[]> = {
     'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
   ],
   'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['cartao'],
+  'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
+    'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
+    'venda-servico', 'orcamentos',
+  ],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
 
@@ -115,6 +119,15 @@ describe('IconeSistema', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/assinatura/AdminAssinaturaPage.tsx'), 'utf8');
     expect(fonte).toMatch(/<PixIcon \/> : assinatura\?\.formaPagamento === 'boleto' \? <FileText \/> : <Cartao \/>/);
     expect(fonte).not.toMatch(/<CreditCard \/>/);
+  });
+
+  it('Relatórios do admin: 9 dos 10 relatórios ilustrados; Performance operacional e os cartões de resumo seguem de traço', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/relatorios/AdminRelatoriosPage.tsx'), 'utf8');
+    const lista = fonte.slice(fonte.indexOf('const REPORTS'), fonte.indexOf('];', fonte.indexOf('const REPORTS')));
+    for (const tracoQueSai of ['Wallet', 'PiggyBank', 'ShoppingBag', 'Ticket', 'Clock', 'Users', 'BarChart3', 'FileText']) {
+      expect(lista, tracoQueSai).not.toMatch(new RegExp(`icon: ${tracoQueSai} }`));
+    }
+    expect(lista).toMatch(/icon: Activity }/);
   });
 
   it('na lista de atalhos o ícone ilustrado não estica: só a logo enche o círculo', () => {
