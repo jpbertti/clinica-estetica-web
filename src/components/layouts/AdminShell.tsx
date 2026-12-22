@@ -10,6 +10,7 @@ import { TrialBanner } from '@/components/common/TrialBanner';
 import { GuiaPainel } from '@/components/admin/GuiaPainel';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
+import { ConviteAvisos } from '@/features/avisos/ConviteAvisos';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavEntrada, NavItem } from './nav/types';
@@ -107,6 +108,7 @@ export function AdminShell() {
   return (
     <>
     <AppShell
+      convite={<ConviteAvisos />}
       menu={MENU}
       abas={[PAINEL, AGENDA, CLIENTES, CAIXA]}
       mais={MAIS}

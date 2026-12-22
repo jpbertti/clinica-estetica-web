@@ -35,6 +35,7 @@ export function AppShell({
   onSair,
   faixa,
   flutuante,
+  convite,
   semBarraEm = [],
   conteudo,
   larguraMaxima = false,
@@ -61,6 +62,8 @@ export function AppShell({
   faixa?: ReactNode;
   /** Botão flutuante; fica acima da barra de baixo. */
   flutuante?: ReactNode;
+  /** Convite no início da área (a primeira aba), ex.: receber avisos no celular. */
+  convite?: ReactNode;
   semBarraEm?: RegExp[];
   /** Mostra isto no lugar da página da rota (ex.: clínica indisponível). */
   conteudo?: ReactNode;
@@ -114,6 +117,7 @@ export function AppShell({
         >
           <div ref={arrastoRef}>
             <RouteErrorBoundary>
+              {!conteudo && pathname === abas[0]?.to && convite}
               {conteudo ?? <Outlet />}
             </RouteErrorBoundary>
           </div>

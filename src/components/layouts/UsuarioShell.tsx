@@ -13,6 +13,7 @@ import { GuiaCliente } from '@/components/common/GuiaCliente';
 import { useSairDaConta } from '@/features/auth/useSairDaConta';
 import { useT } from '@/i18n';
 import { guardarCupomDoLink } from '@/features/cuponsClinica/cupons';
+import { ConviteAvisos } from '@/features/avisos/ConviteAvisos';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
@@ -99,6 +100,7 @@ export function UsuarioShell() {
   return (
     <>
     <AppShell
+      convite={<ConviteAvisos />}
       menu={ITENS}
       abas={ITENS}
       titulo={<img loading="eager" src="/lembre_escrito_360.webp" alt="Lembrê" width={720} height={241} className="h-7 w-auto" />}

@@ -132,11 +132,14 @@ export function UserNotificationsModal({
   onClose,
   tabs,
   instant,
+  inicial,
 }: {
   userId: string;
   onClose: () => void;
   tabs?: ReactNode;
   instant?: boolean;
+  /** Abre direto o detalhe deste aviso (toque no push sem link). */
+  inicial?: string | null;
 }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
@@ -188,10 +191,19 @@ export function UserNotificationsModal({
     return Array.from(m.entries());
   }, [anteriores, lang, t]);
 
-  const onTap = (n: NotificationModel) => {
+  const onTap = useEvento((n: NotificationModel) => {
     if (!n.isLida) marcarComoLida(n.id);
     setDetail({ ...n, isLida: true });
-  };
+  });
+
+  // Toque no push: depois de carregar, abre o aviso pedido (uma vez só).
+  const [abriuInicial, setAbriuInicial] = useState(false);
+  useEffect(() => {
+    if (!inicial || abriuInicial || loading) return;
+    setAbriuInicial(true);
+    const n = items.find((x) => x.id === inicial);
+    if (n) onTap(n);
+  }, [inicial, abriuInicial, loading, items, onTap]);
 
   return (
     <div className={cn('modal-overlay', instant && '!animate-none')}>

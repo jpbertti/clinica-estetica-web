@@ -65,16 +65,34 @@ self.addEventListener('push', (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const title = data.title || 'Clínica Estética';
-  event.waitUntil(
+  const title = data.title || 'Lembrê';
+  const avisos = [
     self.registration.showNotification(title, {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
-      data: { url: data.url || '/' },
+      // Avisos do mesmo tipo se agrupam (o novo substitui o anterior, com som).
+      tag: typeof data.tipo === 'string' && data.tipo ? 'lembre-' + data.tipo : undefined,
+      renotify: !!data.tipo,
+      data: { url: data.url || null, id: data.id || null },
     }),
-  );
+  ];
+  // Número de não lidas no ícone do app, onde o aparelho aceita.
+  if (typeof data.naoLidas === 'number' && self.navigator && self.navigator.setAppBadge) {
+    avisos.push(
+      (data.naoLidas > 0 ? self.navigator.setAppBadge(data.naoLidas) : self.navigator.clearAppBadge()).catch(() => undefined),
+    );
+  }
+  event.waitUntil(Promise.all(avisos));
 });
+
+// Aviso sem link: o app abre o sino nele (/?aviso=<id> → a área de quem está logado).
+function linkDoAviso(dados) {
+  if (!dados) return null;
+  if (typeof dados.url === 'string' && dados.url !== '') return dados.url;
+  if (typeof dados.id === 'string' && /^[0-9a-f-]{36}$/i.test(dados.id)) return '/?aviso=' + dados.id;
+  return null;
+}
 
 // O clique só abre páginas do próprio app. Link de outro site (ou "//site",
 // "javascript:") vira a página inicial (C21).
@@ -91,7 +109,7 @@ function destinoDoAviso(url) {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = destinoDoAviso(event.notification.data && event.notification.data.url);
+  const target = destinoDoAviso(linkDoAviso(event.notification.data));
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {

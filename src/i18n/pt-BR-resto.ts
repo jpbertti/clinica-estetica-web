@@ -4945,6 +4945,15 @@ const ptBRResto: Dict = {
   'biblioteca.nada': 'Nenhuma imagem com esse nome.',
   'biblioteca.escolhida': 'Escolhida',
   'biblioteca.enviarPropria': 'Enviar imagem própria',
+  'avisosCelular.titulo': 'Receber avisos no celular',
+  'avisosCelular.texto': 'Agendamentos, pagamentos e lembretes chegam na hora, mesmo com o app fechado.',
+  'avisosCelular.ativar': 'Ativar avisos',
+  'avisosCelular.depois': 'Agora não',
+  'avisosCelular.iphoneTitulo': 'Avisos no iPhone',
+  'avisosCelular.iphoneTexto': 'Para receber avisos, instale o Lembrê: toque em Compartilhar e depois em Adicionar à Tela de Início. Abra pelo ícone e ative os avisos.',
+  'avisosCelular.entendi': 'Entendi',
+  'avisosCelular.menuLigar': 'Ativar avisos neste aparelho',
+  'avisosCelular.menuDesligar': 'Desativar avisos neste aparelho',
 };
 
 export default ptBRResto;
