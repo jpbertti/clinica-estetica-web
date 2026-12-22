@@ -2,14 +2,10 @@
 // pagamento, redes e contato da clínica.
 import type { ComponentType } from 'react';
 import {
-  Accessibility,
-  Baby,
   Banknote,
-  Car,
   Copy,
   MapPin,
   Phone,
-  Wifi,
 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
@@ -21,6 +17,11 @@ import type { HorarioClinicaRow } from '@/repositories/professionals';
 import { COLOR_ERROR, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 
+const IconeWifi = iconeSistema('wifi');
+const Carro = iconeSistema('carro');
+const Acessibilidade = iconeSistema('acessibilidade');
+const Crianca = iconeSistema('atendimento-crianca');
+
 const Cartao = iconeSistema('cartao');
 const Dinheiro = iconeSistema('dinheiro');
 const IconeInstagram = iconeSistema('instagram');
@@ -30,10 +31,10 @@ const IconeYoutube = iconeSistema('youtube');
 const IconeLinkedin = iconeSistema('linkedin');
 
 const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
-  wifi: { labelKey: 'Wi-Fi', icon: Wifi },
-  estacionamento: { labelKey: 'detalhesClinica.parking', icon: Car },
-  acessibilidade: { labelKey: 'detalhesClinica.accessibility', icon: Accessibility },
-  atendimento_crianca: { labelKey: 'detalhesClinica.childCare', icon: Baby },
+  wifi: { labelKey: 'Wi-Fi', icon: IconeWifi },
+  estacionamento: { labelKey: 'detalhesClinica.parking', icon: Carro },
+  acessibilidade: { labelKey: 'detalhesClinica.accessibility', icon: Acessibilidade },
+  atendimento_crianca: { labelKey: 'detalhesClinica.childCare', icon: Crianca },
 };
 
 const PAGAMENTO_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {

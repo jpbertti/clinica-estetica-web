@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Info, Trash2, Wallet } from 'lucide-react';
+import { CheckCircle2, Info, Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
@@ -19,6 +19,7 @@ import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { humanizeError } from '@/lib/errors';
 import { percentualSinalDe } from '@/utils/validacao';
 import { dataHoraBR } from '@/utils/format';
+
 
 const Cartao = iconeSistema('cartao');
 
@@ -170,7 +171,7 @@ export default function AdminPagamentosPage() {
         <SecaoForm eyebrow={t('gatewayPagamento.eyebrowGateway')} titulo={t('gatewayPagamento.gatewayTitle')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <LinhaInterruptor
-              icone={<Wallet />}
+              icone={<Cartao />}
               titulo={t('gatewayPagamento.active')}
               descricao={cfg.ativo ? t('gatewayPagamento.activeOn') : t('gatewayPagamento.activeOff')}
               ligado={cfg.ativo}

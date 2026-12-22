@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ExternalLink, FileCheck2, Info } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { nfseRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -18,6 +19,8 @@ import { Badge } from '@/components/ui/Badge';
 import { mascaraCnpj, moeda, dataBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+
+const Nfe = iconeSistema('nfe');
 
 // Item 5.2: a nota sai pela conta Asaas da clínica (a de pagamentos).
 const PROVEDORES = [
@@ -116,7 +119,7 @@ export default function AdminNfsePage() {
         <SecaoForm eyebrow={t('nfse.eyebrowIntegration')} titulo={t('nfse.integrationTitle')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <LinhaInterruptor
-              icone={<FileCheck2 />}
+              icone={<Nfe />}
               titulo={t('nfse.active')}
               descricao={cfg.ativo ? t('nfse.activeOn') : t('nfse.activeOff')}
               ligado={cfg.ativo}

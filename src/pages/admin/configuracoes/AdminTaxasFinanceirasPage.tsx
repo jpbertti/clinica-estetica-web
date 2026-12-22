@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { BadgePercent, CalendarX, Layers } from 'lucide-react';
+import { BadgePercent } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig } from '@/stores/appConfig';
@@ -16,6 +16,8 @@ import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+
+const CalendarioCancelado = iconeSistema('calendario-cancelado');
 
 const Cartao = iconeSistema('cartao');
 
@@ -104,7 +106,7 @@ export default function AdminTaxasFinanceirasPage() {
             </li>
             <li>
               <LinhaValor
-                icone={<Layers />}
+                icone={<Cartao />}
                 titulo={t('taxa.creditInstallment')}
                 apoio={t('taxa.whenInstallment')}
                 sufixo="%" max={100} step={0.01}
@@ -134,7 +136,7 @@ export default function AdminTaxasFinanceirasPage() {
         <SecaoForm eyebrow={t('taxa.eyebrowCancel')} titulo={t('taxa.cancelSection')}>
           <div className={lista}>
             <LinhaValor
-              icone={<CalendarX />}
+              icone={<CalendarioCancelado />}
               titulo={t('taxa.cancelHoursShort')}
               apoio={t('taxa.cancelHint')}
               sufixo="h"
