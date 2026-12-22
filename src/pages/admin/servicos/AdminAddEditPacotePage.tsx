@@ -26,6 +26,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { atualizarTelas } from '@/lib/queryClient';
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -207,6 +208,7 @@ export default function AdminAddEditPacotePage() {
         }
         toast.success(t('pacoteForm.created'));
       }
+      void atualizarTelas();
       navigate('/admin/servicos?aba=pacotes');
     } catch (e) {
       toast.error(planErrorMessage(e) ?? humanizeError(e, t('pacoteForm.saveError')));

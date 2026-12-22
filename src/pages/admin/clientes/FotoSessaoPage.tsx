@@ -19,6 +19,7 @@ import { dataBR, dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
@@ -149,6 +150,7 @@ export default function FotoSessaoPage() {
         i += 1;
       }
       await reload();
+      void atualizarTelas();
       toast.success(files.length > 1 ? t('foto.photosAdded') : t('foto.photoAdded'));
     } catch (e) {
       toast.error(humanizeError(e, t('foto.uploadError')));

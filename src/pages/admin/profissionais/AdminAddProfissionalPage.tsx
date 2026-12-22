@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
 import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from '@/components/admin/ProfissionalForm';
 import { humanizeError } from '@/lib/errors';
+import { atualizarTelas } from '@/lib/queryClient';
 
 export default function AdminAddProfissionalPage() {
   const navigate = useNavigate();
@@ -109,6 +110,7 @@ export default function AdminAddProfissionalPage() {
         comissaoProdutosPercentual: values.comissaoProdutosPercentual,
         avatarFile,
       });
+      void atualizarTelas();
       toast.success(t('profissionalForm.createdInvite', { email: values.email.trim() }));
       navigate('/admin/profissionais');
     } catch (e) {

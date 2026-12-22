@@ -35,6 +35,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { atualizarTelas } from '@/lib/queryClient';
 
 interface EditState {
   id?: string;
@@ -178,6 +179,7 @@ export default function AdminGerenciadorPromocoesPage() {
           ativo: p.ativo,
         });
       }
+      void atualizarTelas();
       toast.success(t('promocoes.saved'));
       await load();
     } catch (e) {

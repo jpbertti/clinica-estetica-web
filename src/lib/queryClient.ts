@@ -34,3 +34,10 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/**
+ * Salvou algo que outras telas mostram (ex.: foto de produto, serviço ou perfil):
+ * marca todas as consultas como velhas. As telas abertas buscam de novo na hora e
+ * as outras ao abrir, sem esperar os 15s do `staleTime` nem precisar de F5.
+ */
+export const atualizarTelas = () => queryClient.invalidateQueries();

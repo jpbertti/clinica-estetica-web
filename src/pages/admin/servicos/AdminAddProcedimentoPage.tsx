@@ -15,6 +15,7 @@ import {
   type ProcedimentoFormValues,
 } from '@/components/admin/ProcedimentoForm';
 import { humanizeError } from '@/lib/errors';
+import { atualizarTelas } from '@/lib/queryClient';
 
 export default function AdminAddProcedimentoPage() {
   const navigate = useNavigate();
@@ -71,6 +72,7 @@ export default function AdminAddProcedimentoPage() {
         dataFimPromocao: values.dataFimPromocao,
         retornoDias: values.retornoDias,
       });
+      void atualizarTelas();
       toast.success(t('procedimentoForm.registered'));
       navigate('/admin/servicos');
     } catch (e) {

@@ -16,6 +16,7 @@ import { Avatar } from '@/components/common/Avatar';
 
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 export default function AvaliarAtendimentoPage() {
   const navigate = useNavigate();
@@ -155,6 +156,7 @@ export default function AvaliarAtendimentoPage() {
         tags: Array.from(selectedTags),
         fotos: urls.length > 0 ? urls : initial?.fotos ?? [],
       });
+      void atualizarTelas();
       // O agradecimento, o aviso à profissional e a atividade do painel saem
       // do banco (gatilho na avaliação, 12.5).
       if (initial) {

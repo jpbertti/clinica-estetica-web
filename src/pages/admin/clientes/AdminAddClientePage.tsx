@@ -21,6 +21,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 export default function AdminAddClientePage() {
   const navigate = useNavigate();
@@ -91,6 +92,7 @@ export default function AdminAddClientePage() {
         observacoes: observacoes.trim(),
         dataNascimento: nascimento || undefined,
       });
+      void atualizarTelas();
       setSalvouSemEmail(semEmail);
       setCredentialsOpen(true);
     } catch (e) {

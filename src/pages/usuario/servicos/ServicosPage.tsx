@@ -8,7 +8,8 @@ import { useClinicSelection } from '@/stores/clinicSelection';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useT } from '@/i18n';
 import { useServicosPage } from '@/features/servicos/useServicosPage';
-import { TabItem } from '@/features/servicos/CartoesServicos';
+import { AbasServicos, ORDEM_ABAS } from '@/features/servicos/AbasServicos';
+import { useArrastarLateral } from '@/hooks/useArrastarLateral';
 import { ProcedimentosTab } from '@/features/servicos/ProcedimentosTab';
 import { DetalhesTab } from '@/features/servicos/DetalhesTab';
 import { ProfissionaisTab } from '@/features/servicos/ProfissionaisTab';
@@ -37,6 +38,11 @@ export default function ServicosPage() {
   const { showSearch, searchQuery, searchResults, searching, activeTab, highlightedId, showFilters } = estado;
   const setActiveTab = (aba: typeof activeTab) => dispatch({ type: 'aba', aba });
   const toggleSearch = () => dispatch({ type: 'alternarBusca' });
+  const arrastoRef = useArrastarLateral({
+    total: ORDEM_ABAS.length,
+    indice: ORDEM_ABAS.findIndex((a) => a.aba === activeTab),
+    ir: (i) => setActiveTab(ORDEM_ABAS[i].aba),
+  });
 
   // Rola até o serviço destacado depois de carregar.
   const targetServiceRef = useRef<HTMLButtonElement>(null);
@@ -132,15 +138,11 @@ export default function ServicosPage() {
           ref={abasRef}
           className="sticky top-16 z-10 scroll-mt-16 border-b bg-bg border-accent/10"
         >
-          <nav className="no-scrollbar fade-x mx-auto flex max-w-3xl items-center justify-between gap-3 overflow-x-auto px-4 md:px-6">
-            <TabItem label={t('appCliente.svcs.tabProcedures')} active={activeTab === 'procedimentos'} onClick={() => setActiveTab('procedimentos')} />
-            <TabItem label={t('appCliente.svcs.tabDetails')} active={activeTab === 'detalhes'} onClick={() => setActiveTab('detalhes')} />
-            <TabItem label={t('appCliente.svcs.tabTeam')} active={activeTab === 'profissionais'} onClick={() => setActiveTab('profissionais')} />
-            <TabItem label={t('appCliente.svcs.tabPackages')} active={activeTab === 'pacotes'} onClick={() => setActiveTab('pacotes')} />
-            <TabItem label={t('appCliente.svcs.tabReviews')} active={activeTab === 'avaliacoes'} onClick={() => setActiveTab('avaliacoes')} />
-          </nav>
+          <AbasServicos ativa={activeTab} onTrocar={setActiveTab} />
         </div>
 
+        {/* Celular: arrastar o conteúdo para o lado troca de aba, na ordem da faixa acima. */}
+        <div ref={arrastoRef} data-abas-arrasto="">
         {activeTab === 'procedimentos' && (
           <ProcedimentosTab
             estado={estado}
@@ -172,6 +174,7 @@ export default function ServicosPage() {
         {activeTab === 'avaliacoes' && (
           <AvaliacoesTab loading={loading} avaliacoes={dados.avaliacoes} resumo={resumo} />
         )}
+        </div>
 
         <div className="h-24" />
       </div>

@@ -17,6 +17,7 @@ import {
 } from '@/features/permissoes/permissoes';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { atualizarTelas } from '@/lib/queryClient';
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -156,6 +157,7 @@ export default function AdminEditProfissionalPage() {
       if (values.tipo === 'profissional' && clinicaAtivaId) {
         await professionalsRepo.setPermissoes(initial.id, clinicaAtivaId, permissoes);
       }
+      void atualizarTelas();
       toast.success(t('profissionalForm.updated'));
       navigate('/admin/profissionais');
     } catch (e) {
