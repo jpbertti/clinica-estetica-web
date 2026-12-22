@@ -284,6 +284,18 @@ body {
   --dur-slow: 400ms;   /* troca de tela, sucesso */
 }
 
+/* Escolha única com pílula deslizante (usePilulaDeslizante): com a pílula medida,
+   a opção marcada perde o próprio fundo e a pílula, por cima do fundo das outras
+   e por baixo do texto, faz o papel dela. */
+[data-deslizante] > [aria-pressed="true"],
+[data-deslizante] > [aria-selected="true"],
+[data-deslizante] > [aria-checked="true"],
+[data-deslizante] [data-marcada] {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
 @property --fade-a { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --fade-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @keyframes v-fade-ends {

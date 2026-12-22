@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { usePilulaDeslizante } from '@/components/ui/PilulaDeslizante';
 
 /**
  * Cartão de item das listas do admin (DESIGN.md › Listas em cartões): Clientes,
@@ -117,8 +118,10 @@ export function FiltroChips<K extends string>({
   valor: K;
   onChange: (k: K) => void;
 }) {
+  const { ref, pilula, grupo } = usePilulaDeslizante<HTMLDivElement>(valor);
   return (
-    <div className="no-scrollbar fade-x -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+    <div ref={ref} {...grupo} className="no-scrollbar fade-x relative -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+      {pilula}
       {opcoes.map((f) => (
         <button
           key={f.key}
@@ -126,11 +129,11 @@ export function FiltroChips<K extends string>({
           onClick={() => onChange(f.key)}
           aria-pressed={valor === f.key}
           className={cn(
-            'press h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors',
+            'press h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors duration-base',
             valor === f.key ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
           )}
         >
-          {f.label}
+          <span className="relative">{f.label}</span>
         </button>
       ))}
     </div>

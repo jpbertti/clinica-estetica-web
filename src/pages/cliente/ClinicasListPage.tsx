@@ -27,6 +27,7 @@ import {
 } from '@/utils/geolocalizacao';
 import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 const EMPTY_CLINICAS: ClinicaModel[] = [];
 
@@ -301,7 +302,8 @@ export default function ClinicasListPage() {
             </Button>
           </form>
 
-          <div
+          <GrupoDeslizante
+            valor={filtro}
             role="group"
             aria-label={t('listaClinicas.filtros')}
             className="no-scrollbar fade-x -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0"
@@ -322,12 +324,14 @@ export default function ClinicasListPage() {
                       : 'bg-bg-card text-ink shadow-card hover:bg-primary/5 [&>svg]:text-accent-bright',
                   )}
                 >
-                  {f.icone}
-                  {f.rotulo}
+                  <span className="relative inline-flex items-center gap-2">
+                    {f.icone}
+                    {f.rotulo}
+                  </span>
                 </button>
               );
             })}
-          </div>
+          </GrupoDeslizante>
         </div>
       </section>
 

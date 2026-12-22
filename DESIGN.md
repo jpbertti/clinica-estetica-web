@@ -485,6 +485,20 @@ Nunca `transition-all`: ele anima também o que não devia (altura, padding) e p
 | Toque em botão ou card clicável | afunda para 98%, 150ms | já vem no `Button` e no `.btn-*`; em outros elementos use `press` |
 | Sucesso (agendou, cancelou, avaliou) | selo cresce com leve passada do ponto, 400ms | `anim-pop` no círculo do ícone |
 | Erro em campo obrigatório | tremida curta, 450ms | `animate-shake` |
+| Escolha única (abas, chips de filtro, segmentos) | a cor da opção marcada é uma pílula só, que **desliza** até a nova opção, 250ms | `Tabs` e `FiltroChips` já fazem; grupo próprio usa `GrupoDeslizante` (`components/ui/PilulaDeslizante.tsx`) |
+
+### Escolha única: pílula deslizante
+
+Em todo grupo em que só uma opção fica marcada, a cor não troca de opção: ela desliza.
+
+- Peça pronta: `Tabs` (faixa de abas) e `FiltroChips` (chips redondos). Para um grupo próprio, troque o contêiner por `<GrupoDeslizante valor={escolhido}>` (serve também dentro de `.map`); quem precisa do contêiner próprio usa `const { ref, pilula, grupo } = usePilulaDeslizante(valor)`: o contêiner leva `ref`, `{...grupo}` e `relative`; `{pilula}` vem antes das opções; a opção marcada tem `aria-pressed`, `aria-selected` ou `aria-checked`, e o conteúdo dela fica num `<span className="relative">` (o texto passa por cima da pílula).
+- O visual parado não muda: a opção marcada mantém as próprias classes; com a pílula medida, o `[data-deslizante]` do `index.css` apaga o fundo dela e a pílula copia o tamanho e o raio.
+- Ao abrir a tela a pílula já está no lugar (só anima a partir da segunda troca). Com "reduzir movimento" ela pula direto.
+- Cor diferente da marcada (ex.: vermelho): `classePilula` no `GrupoDeslizante` (ou o 2º argumento do hook).
+- A opção marcada não pode ter `relative` (o fundo das outras cobriria a pílula); só o `<span>` de dentro tem.
+- Não vale para: grupos que marcam vários (dias da semana, etiquetas), cartões com contorno, faixa em que o escolhido fica parado no meio.
+- Barra de baixo do celular: a cor fica num elemento de dentro do link, marcado com `data-marcada`.
+- Guarda: `src/theme/pilula-deslizante.test.ts` (com a lista do que não se aplica e o motivo).
 
 ### Carregando
 

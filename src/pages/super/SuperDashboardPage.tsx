@@ -23,6 +23,7 @@ import { moeda, dataBR, mesCurto } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { COLOR_ACCENT } from '@/theme/tokens';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 type Period = '30' | '90' | '365' | 'all';
 type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -69,7 +70,7 @@ export default function SuperDashboardPage() {
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('superPainel.title')} subtitle={t('superPainel.subtitle')} />
 
-      <div role="radiogroup" aria-label={t('superPainel.periodLabel')} className="mb-6 flex flex-wrap gap-2">
+      <GrupoDeslizante valor={period} role="radiogroup" aria-label={t('superPainel.periodLabel')} className="mb-6 flex flex-wrap gap-2">
         {periods.map((p) => (
           <button
             key={p.key}
@@ -82,10 +83,10 @@ export default function SuperDashboardPage() {
               period === p.key ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
             )}
           >
-            {p.label}
+            <span className="relative">{p.label}</span>
           </button>
         ))}
-      </div>
+      </GrupoDeslizante>
 
       {isLoading ? (
         <Loading variant="relatorio" />
