@@ -105,6 +105,9 @@ export function useArrastarLateral({
       const t = e.touches[0];
       if (t.clientX < BORDA || t.clientX > window.innerWidth - BORDA) return;
       if (temArrastoProprio(e.target, el)) return;
+      // Com um modal aberto (dentro da página ou num portal), o arrasto não troca a aba:
+      // a tela de trás sairia e levaria o modal junto.
+      if (document.querySelector('[aria-modal="true"]')) return;
       x0 = t.clientX;
       y0 = t.clientY;
       lateral = null;
