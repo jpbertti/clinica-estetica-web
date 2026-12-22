@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogOut } from 'lucide-react';
+import { Bell, BellOff, ChevronDown, LogOut } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { useAuth } from '@/stores/auth';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import type { NavItem } from './types';
@@ -12,7 +13,8 @@ import { VIDRO_CELULAR } from './vidro';
  * Foto (ou as iniciais) do usuário no canto do topo, numa pílula cinza com a
  * setinha, sem o nome (DESIGN.md › Navegação). Abre um menu curto com
  * os atalhos da conta e "Sair", igual para todos os perfis. É o jeito de sair no
- * celular, onde não há menu lateral.
+ * celular, onde não há menu lateral. Onde o aparelho aceita push, tem a chave
+ * dos avisos deste aparelho (escopo do push, 22/12/2026).
  */
 export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () => void }) {
   const t = useT();
@@ -20,6 +22,7 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
   const { pathname } = useLocation();
   const { userNome, userEmail, userAvatarUrl } = useAuth();
   const [aberto, setAberto] = useState(false);
+  const push = usePushNotifications();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => setAberto(false), [pathname]);
@@ -70,6 +73,17 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
               </button>
             );
           })}
+          {push.available && (
+            <button type="button"
+              role="menuitem"
+              onClick={() => void push.toggle()}
+              disabled={push.busy}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium text-ink transition-colors hover:bg-bg disabled:opacity-60"
+            >
+              {push.enabled ? <BellOff className="h-4 w-4 text-ink-muted" /> : <Bell className="h-4 w-4 text-ink-muted" />}
+              {t(push.enabled ? 'avisosCelular.menuDesligar' : 'avisosCelular.menuLigar')}
+            </button>
+          )}
           <div className="my-1 border-t border-divider" />
           <button type="button"
             role="menuitem"

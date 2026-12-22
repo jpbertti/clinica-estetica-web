@@ -5343,6 +5343,15 @@ const enUS: Dict = {
   'biblioteca.nada': 'No image with that name.',
   'biblioteca.escolhida': 'Selected',
   'biblioteca.enviarPropria': 'Upload your own image',
+  'avisosCelular.titulo': 'Get alerts on your phone',
+  'avisosCelular.texto': 'Appointments, payments and reminders arrive right away, even with the app closed.',
+  'avisosCelular.ativar': 'Turn on alerts',
+  'avisosCelular.depois': 'Not now',
+  'avisosCelular.iphoneTitulo': 'Alerts on iPhone',
+  'avisosCelular.iphoneTexto': 'To get alerts, install Lembrê: tap Share and then Add to Home Screen. Open it from the icon and turn on alerts.',
+  'avisosCelular.entendi': 'Got it',
+  'avisosCelular.menuLigar': 'Turn on alerts on this device',
+  'avisosCelular.menuDesligar': 'Turn off alerts on this device',
 };
 
 export default enUS;
