@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, FileText, Plus } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
@@ -18,6 +18,8 @@ import { MODELOS_SEED, type ModeloSeed } from '@/features/anamnese/schema/seeds'
 import { ListaModelos } from '@/features/modelos/ListaModelosUI';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+
+const Copiar = iconeSistema('copiar');
 
 const FichaAnamnese = iconeSistema('ficha-anamnese');
 
@@ -168,7 +170,7 @@ export default function ModelosFichaPage() {
                   variant="outline"
                   size="sm"
                   className="shrink-0"
-                  leftIcon={<Copy className="h-4 w-4" />}
+                  leftIcon={<Copiar />}
                   disabled={busy}
                   onClick={() => copiarExemplo(seed)}
                   aria-label={`${t('modelos.examples.copyEdit')}: ${seed.nome}`}

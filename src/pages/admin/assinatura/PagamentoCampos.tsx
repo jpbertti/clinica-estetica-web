@@ -1,5 +1,6 @@
 import toast from 'react-hot-toast';
-import { Copy, ExternalLink, Receipt } from 'lucide-react';
+import { ExternalLink, Receipt } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import type { AssinaturaFaturaModel } from '@/types/models';
 import { Input } from '@/components/ui/Input';
@@ -8,6 +9,8 @@ import { Modal } from '@/components/dialogs/Modal';
 import { moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { cpfCnpjMask, fmtData } from './assinaturaDados';
+
+const Copiar = iconeSistema('copiar');
 
 /**
  * CPF/CNPJ de quem paga. O cartão não é digitado no app (item 2.14): a
@@ -79,7 +82,7 @@ export function PagarFaturaModal({
             <>
               <p className="text-sm text-ink-muted">{t('assinar.pixHow')}</p>
               <p className="num w-full break-all rounded-xl bg-bg p-3 text-left text-xs text-ink">{fatura.pixPayload}</p>
-              <Button className="w-full" leftIcon={<Copy className="h-4 w-4" />} onClick={copiar}>
+              <Button className="w-full" leftIcon={<Copiar />} onClick={copiar}>
                 {t('checkout.copyPix')}
               </Button>
             </>
