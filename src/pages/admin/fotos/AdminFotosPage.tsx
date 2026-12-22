@@ -64,7 +64,7 @@ export default function AdminFotosPage() {
                       onClick={() => navigate(`/admin/clientes/${s.clienteId}/foto/${s.id}`, { state: { voltar: '/admin/fotos' } })}
                       className="flex w-full min-w-0 items-center gap-3 p-4 text-left"
                     >
-                      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-soft-green">
+                      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-soft-green">
                         {capa ? <img loading="lazy" decoding="async" src={capa} alt="" className="h-full w-full object-cover" /> : <Fotos />}
                       </span>
                       <span className="min-w-0">
