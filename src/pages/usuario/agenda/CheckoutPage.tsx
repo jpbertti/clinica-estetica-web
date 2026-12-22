@@ -386,7 +386,7 @@ export default function CheckoutPage() {
 
           {/* Cupom da clínica: não soma com a recompensa */}
           {aceitaCupom && appointmentId && !cobrancaGerada && !rewardId && (
-            <CampoCupom agendamentoId={appointmentId} onMudou={mudouCupom} />
+            <CampoCupom agendamentoId={appointmentId} onMudou={mudouCupom} soAplicado={!!stateData.cupomNaConfirmacao} />
           )}
 
           {/* Recompensa de fidelidade */}

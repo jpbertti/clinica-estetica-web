@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { Building2, CreditCard, SearchX, Sparkles, UserX } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -22,6 +23,9 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 import { humanizeError } from '@/lib/errors';
 import type { EstadoServico } from '@/types/navegacao';
+import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
+import { CupomNaConfirmacao } from '@/features/cuponsClinica/CupomNaConfirmacao';
+import { esquecerCupomDoLink, lerCupomDoLink, type ResultadoCupom } from '@/features/cuponsClinica/cupons';
 
 export default function PacoteConfirmacaoPage() {
   const navigate = useNavigate();
@@ -42,6 +46,9 @@ export default function PacoteConfirmacaoPage() {
   const [payCfg, setPayCfg] = useState<PagamentoConfigPublico | null>(null);
   const [escolha, setEscolha] = useState<'online' | 'clinica' | null>(null);
   const [showCpf, setShowCpf] = useState(false);
+  // Cupom da clínica conferido aqui (prévia); vai para o contrato ao confirmar.
+  const [cupom, setCupom] = useState<ResultadoCupom | null>(null);
+  const [codigoDoLink] = useState(() => lerCupomDoLink(slug));
 
   useEffect(() => {
     if (!clinicaId) return;
@@ -102,6 +109,20 @@ export default function PacoteConfirmacaoPage() {
         profissionalId: selectedProf.id,
         pagamentoEscolha: escolhaFinal,
       });
+      // O cupom entra no contrato novo (o valor do contrato cai). Se não entrar
+      // mais (ex.: esgotou agora), o pacote fica com o valor cheio e a cliente
+      // é avisada.
+      let total = valor;
+      if (cupom) {
+        try {
+          const r = await cuponsClinicaRepo.aplicarNoPacote(contrato.id, cupom.codigo);
+          total = r.total;
+          toast.success(t('cupomClinica.aplicado', { codigo: r.codigo }));
+        } catch (e) {
+          toast.error(humanizeError(e, t('cupomClinica.erroAplicar')));
+        }
+      }
+      esquecerCupomDoLink(slug);
       const sessoes = {
         pacote,
         profissional: selectedProf,
@@ -115,7 +136,7 @@ export default function PacoteConfirmacaoPage() {
         // O valor cobrado sai do contrato, no servidor; aqui é só o resumo.
         navigate(`${prefix}/checkout`, {
           state: {
-            bookingData: { serviceName: pacote.titulo, price: moeda(valor), priceValue: valor },
+            bookingData: { serviceName: pacote.titulo, price: moeda(total), priceValue: total },
             contratoId: contrato.id,
             clinicaId,
             payCfg,
@@ -177,10 +198,14 @@ export default function PacoteConfirmacaoPage() {
               <div className="flex items-center justify-between gap-3 border-t border-divider px-5 py-4">
                 <span className="eyebrow-sm">{t('agendamentoDetalhe.totalPackage')}</span>
                 <span className="flex items-baseline gap-2">
-                  {promo && (
-                    <span className="num text-sm text-ink-muted line-through">{moeda(pacote.valorTotal)}</span>
+                  {(promo || cupom) && (
+                    <span className="num text-sm text-ink-muted line-through">
+                      {moeda(promo ? pacote.valorTotal : (cupom?.valorOriginal ?? valor))}
+                    </span>
                   )}
-                  <span className="num text-xl font-bold text-primary">{moeda(valor)}</span>
+                  <span key={cupom?.total ?? 'cheio'} className="anim-swap num text-xl font-bold text-primary">
+                    {moeda(cupom ? cupom.total : valor)}
+                  </span>
                 </span>
               </div>
               {pagaOnline && escolha && (
@@ -279,6 +304,15 @@ export default function PacoteConfirmacaoPage() {
                 />
               </div>
             </section>
+          )}
+
+          {userId && clinicaId && (
+            <CupomNaConfirmacao
+              clinicaId={clinicaId}
+              alvo={{ pacoteId: pacote.id }}
+              codigoDoLink={codigoDoLink}
+              onMudou={setCupom}
+            />
           )}
 
           {error && <p className="text-sm font-semibold text-status-error">{error}</p>}

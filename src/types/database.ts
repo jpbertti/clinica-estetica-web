@@ -1625,9 +1625,12 @@ export type Database = {
           inicio: string
           max_por_cliente: number | null
           max_usos: number | null
+          pacotes_ids: string[] | null
           primeira_visita: boolean
           servicos_ids: string[] | null
           tipo: string
+          vale_avulso: boolean
+          vale_pacote: boolean
           valor: number
         }
         ComputedFields: never
@@ -1645,9 +1648,12 @@ export type Database = {
           inicio: string
           max_por_cliente?: number | null
           max_usos?: number | null
+          pacotes_ids?: string[] | null
           primeira_visita?: boolean
           servicos_ids?: string[] | null
           tipo: string
+          vale_avulso?: boolean
+          vale_pacote?: boolean
           valor: number
         }
         Update: {
@@ -1664,9 +1670,12 @@ export type Database = {
           inicio?: string
           max_por_cliente?: number | null
           max_usos?: number | null
+          pacotes_ids?: string[] | null
           primeira_visita?: boolean
           servicos_ids?: string[] | null
           tipo?: string
+          vale_avulso?: boolean
+          vale_pacote?: boolean
           valor?: number
         }
         Relationships: [
@@ -1695,7 +1704,7 @@ export type Database = {
       }
       cupons_clinica_usos: {
         Row: {
-          agendamento_id: string
+          agendamento_id: string | null
           aplicado_por: string | null
           cliente_id: string
           clinica_id: string
@@ -1706,11 +1715,12 @@ export type Database = {
           devolvido_em: string | null
           devolvido_motivo: string | null
           id: string
+          pacote_contratado_id: string | null
           valor_original: number
         }
         ComputedFields: never
         Insert: {
-          agendamento_id: string
+          agendamento_id: string | null
           aplicado_por?: string | null
           cliente_id: string
           clinica_id: string
@@ -1721,10 +1731,11 @@ export type Database = {
           devolvido_em?: string | null
           devolvido_motivo?: string | null
           id?: string
+          pacote_contratado_id?: string | null
           valor_original: number
         }
         Update: {
-          agendamento_id?: string
+          agendamento_id?: string | null
           aplicado_por?: string | null
           cliente_id?: string
           clinica_id?: string
@@ -1735,6 +1746,7 @@ export type Database = {
           devolvido_em?: string | null
           devolvido_motivo?: string | null
           id?: string
+          pacote_contratado_id?: string | null
           valor_original?: number
         }
         Relationships: [
@@ -1764,6 +1776,13 @@ export type Database = {
             columns: ["clinica_id"]
             isOneToOne: false
             referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cupons_clinica_usos_pacote_contratado_id_fkey"
+            columns: ["pacote_contratado_id"]
+            isOneToOne: false
+            referencedRelation: "pacotes_contratados"
             referencedColumns: ["id"]
           },
           {
@@ -5964,6 +5983,10 @@ export type Database = {
         Args: { p_agendamento: string; p_codigo: string }
         Returns: Json
       }
+      aplicar_cupom_pacote: {
+        Args: { p_codigo: string; p_contrato: string }
+        Returns: Json
+      }
       cupons_clinica_resumo: {
         Args: { p_clinica: string }
         Returns: {
@@ -5990,12 +6013,24 @@ export type Database = {
           p_inicio?: string
           p_max_por_cliente?: number
           p_max_usos?: number
+          p_pacotes?: string[]
           p_primeira_visita?: boolean
           p_servicos?: string[]
           p_tipo?: string
+          p_vale_avulso?: boolean
+          p_vale_pacote?: boolean
           p_valor?: number
         }
         Returns: string
+      }
+      previa_cupom_clinica: {
+        Args: {
+          p_clinica: string
+          p_codigo: string
+          p_pacote?: string
+          p_servico?: string
+        }
+        Returns: Json
       }
       validar_cupom_clinica: {
         Args: { p_agendamento: string; p_codigo: string }

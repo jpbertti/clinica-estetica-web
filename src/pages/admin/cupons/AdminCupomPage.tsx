@@ -10,6 +10,7 @@ import { Copy, Link2, Pencil, Power, TicketPercent, Trash2 } from 'lucide-react'
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { servicesRepo } from '@/repositories/services';
+import { packagesRepo } from '@/repositories/packages';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -57,6 +58,11 @@ export default function AdminCupomPage() {
     enabled: !!c?.servicosIds,
     queryFn: () => servicesRepo.listAll(c?.clinicaId as string),
   });
+  const { data: pacotes = [] } = useQuery({
+    queryKey: ['cuponsClinica', 'pacotes', c?.clinicaId],
+    enabled: !!c?.pacotesIds,
+    queryFn: () => packagesRepo.listTemplates(c?.clinicaId as string, false),
+  });
 
   if (isLoading) return <Loading variant="detalhe" linhas={4} />;
   if (!c) {
@@ -74,6 +80,9 @@ export default function AdminCupomPage() {
   const nomesServicos = c.servicosIds
     ? c.servicosIds.map((sid) => servicos.find((s) => s.id === sid)?.nome).filter(Boolean).join(', ')
     : t('cupomClinica.todosServicos');
+  const nomesPacotes = c.pacotesIds
+    ? c.pacotesIds.map((pid) => pacotes.find((p) => p.id === pid)?.titulo).filter(Boolean).join(', ')
+    : t('cupomClinica.todosPacotes');
 
   const recarregar = () => qc.invalidateQueries({ queryKey: ['cuponsClinica'] });
 
@@ -172,7 +181,10 @@ export default function AdminCupomPage() {
             </div>
             <div>
               <dt className="eyebrow-sm">{t('cupomClinica.onde')}</dt>
-              <dd className="text-ink">{nomesServicos}</dd>
+              <dd className="text-ink">
+                {c.valeAvulso && <span className="block">{nomesServicos}</span>}
+                {c.valePacote && <span className="block">{nomesPacotes}</span>}
+              </dd>
             </div>
             <div>
               <dt className="eyebrow-sm">{t('cupomClinica.quem')}</dt>
@@ -242,7 +254,7 @@ export default function AdminCupomPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-ink">{u.clienteNome}</p>
                       <p className="num truncate text-sm text-ink-muted">
-                        {u.servicoNome}
+                        {u.pacoteContratadoId ? t('cupomClinica.usoPacote', { nome: u.servicoNome }) : u.servicoNome}
                         {u.dataHora && ` · ${dataHoraBR(u.dataHora)}`}
                       </p>
                       {u.devolvidoMotivo && (
