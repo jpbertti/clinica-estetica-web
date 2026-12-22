@@ -1,29 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import {
-  BarChart3,
-  Building2,
-  Calendar,
-  Contact,
-  Wallet,
-  Cake,
-  CalendarDays,
-  CreditCard,
-  DollarSign,
-  Hourglass,
-  Link2,
-  TicketPercent,
-  LayoutDashboard,
-  Package,
-  Settings,
-  Sparkles,
-  UserCog,
-  Users,
-  Receipt,
-  ReceiptText,
-  RotateCcw,
-} from 'lucide-react';
-import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { Building2, Settings } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { ClinicSwitcher } from '@/components/common/ClinicSwitcher';
@@ -37,43 +15,67 @@ import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavEntrada, NavItem } from './nav/types';
 
-const PAINEL: NavItem = { to: '/admin', label: 'navegacao.painel', icon: LayoutDashboard, end: true };
-const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'navegacao.agenda', icon: CalendarDays };
-const CLIENTES: NavItem = { to: '/admin/clientes', label: 'navegacao.clientes', icon: Users };
-const RETORNOS: NavItem = { to: '/admin/retornos', label: 'navegacao.retornos', icon: RotateCcw };
-const ANIVERSARIOS: NavItem = { to: '/admin/aniversarios', label: 'navegacao.aniversarios', icon: Cake };
-const ORCAMENTOS: NavItem = { to: '/admin/orcamentos', label: 'navegacao.orcamentos', icon: ReceiptText };
-const LINKS: NavItem = { to: '/admin/links-pagamento', label: 'navegacao.linksPagamento', icon: Link2 };
-const CUPONS: NavItem = { to: '/admin/cupons', label: 'navegacao.cupons', icon: TicketPercent };
-const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: DollarSign };
-const FINANCEIRO: NavItem = { to: '/admin/financeiro', label: 'navegacao.financeiro', icon: Receipt };
-const LEMBRETES: NavItem = { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: WhatsAppIcon };
-const LISTA_ESPERA: NavItem = { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: Hourglass };
-const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'navegacao.configuracoes', icon: Settings };
+// Ícones ilustrados do menu lateral, do "Mais" e da barra de baixo (biblioteca do sistema).
+const IC = {
+  painel: iconeSistema('dashboard'),
+  agenda: iconeSistema('calendario'),
+  lembretes: iconeSistema('whatsapp'),
+  listaEspera: iconeSistema('vazio-lista-espera'),
+  servicos: iconeSistema('vazio-procedimentos'),
+  clientes: iconeSistema('clientes'),
+  retornos: iconeSistema('retorno-cliente'),
+  aniversarios: iconeSistema('aniversario'),
+  orcamentos: iconeSistema('orcamentos'),
+  profissionais: iconeSistema('vazio-profissionais'),
+  produtos: iconeSistema('produtos'),
+  caixa: iconeSistema('caixa-registradora'),
+  links: iconeSistema('link-pagamento'),
+  cupons: iconeSistema('cupom'),
+  financeiro: iconeSistema('financeiro'),
+  relatorios: iconeSistema('relatorios'),
+  plano: iconeSistema('planos-cobrancas'),
+  config: iconeSistema('configuracoes'),
+  mais: iconeSistema('mais'),
+  sair: iconeSistema('sair'),
+};
+
+const PAINEL: NavItem = { to: '/admin', label: 'navegacao.painel', icon: IC.painel, end: true };
+const AGENDA: NavItem = { to: '/admin/agendamentos', label: 'navegacao.agenda', icon: IC.agenda };
+const CLIENTES: NavItem = { to: '/admin/clientes', label: 'navegacao.clientes', icon: IC.clientes };
+const RETORNOS: NavItem = { to: '/admin/retornos', label: 'navegacao.retornos', icon: IC.retornos };
+const ANIVERSARIOS: NavItem = { to: '/admin/aniversarios', label: 'navegacao.aniversarios', icon: IC.aniversarios };
+const ORCAMENTOS: NavItem = { to: '/admin/orcamentos', label: 'navegacao.orcamentos', icon: IC.orcamentos };
+const LINKS: NavItem = { to: '/admin/links-pagamento', label: 'navegacao.linksPagamento', icon: IC.links };
+const CUPONS: NavItem = { to: '/admin/cupons', label: 'navegacao.cupons', icon: IC.cupons };
+const CAIXA: NavItem = { to: '/admin/caixa', label: 'navegacao.caixa', icon: IC.caixa };
+const FINANCEIRO: NavItem = { to: '/admin/financeiro', label: 'navegacao.financeiro', icon: IC.financeiro };
+const LEMBRETES: NavItem = { to: '/admin/lembretes', label: 'navegacao.lembretes', icon: IC.lembretes };
+const LISTA_ESPERA: NavItem = { to: '/admin/lista-espera', label: 'navegacao.lista_espera', icon: IC.listaEspera };
+const CONFIG: NavItem = { to: '/admin/configuracoes', label: 'navegacao.configuracoes', icon: IC.config };
 
 /** Menu lateral: links soltos e grupos que abrem as sub-abas (a primeira sub-aba é a tela da aba). */
 const MENU: NavEntrada[] = [
   PAINEL,
   {
     label: 'navegacao.agenda',
-    icon: CalendarDays,
-    filhos: [{ ...AGENDA, label: 'navegacao.calendario', icon: Calendar }, LEMBRETES, LISTA_ESPERA],
+    icon: IC.agenda,
+    filhos: [{ ...AGENDA, label: 'navegacao.calendario', icon: IC.agenda }, LEMBRETES, LISTA_ESPERA],
   },
-  { to: '/admin/servicos', label: 'navegacao.servicos', icon: Sparkles },
+  { to: '/admin/servicos', label: 'navegacao.servicos', icon: IC.servicos },
   {
     label: 'navegacao.clientes',
-    icon: Users,
-    filhos: [{ ...CLIENTES, label: 'navegacao.listaClientes', icon: Contact }, RETORNOS, ANIVERSARIOS, ORCAMENTOS],
+    icon: IC.clientes,
+    filhos: [{ ...CLIENTES, label: 'navegacao.listaClientes', icon: IC.clientes }, RETORNOS, ANIVERSARIOS, ORCAMENTOS],
   },
-  { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: UserCog },
-  { to: '/admin/produtos', label: 'navegacao.produtos', icon: Package },
+  { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: IC.profissionais },
+  { to: '/admin/produtos', label: 'navegacao.produtos', icon: IC.produtos },
   {
     label: 'navegacao.caixa',
-    icon: DollarSign,
-    filhos: [{ ...CAIXA, label: 'navegacao.controleCaixa', icon: Wallet }, LINKS, CUPONS, FINANCEIRO],
+    icon: IC.caixa,
+    filhos: [{ ...CAIXA, label: 'navegacao.controleCaixa', icon: IC.caixa }, LINKS, CUPONS, FINANCEIRO],
   },
-  { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: BarChart3 },
-  { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: CreditCard },
+  { to: '/admin/reports-admin', label: 'navegacao.relatorios', icon: IC.relatorios },
+  { to: '/admin/assinatura', label: 'navegacao.assinatura', icon: IC.plano },
   CONFIG,
 ];
 
@@ -110,6 +112,8 @@ export function AdminShell() {
       menu={MENU}
       abas={[PAINEL, AGENDA, CLIENTES, CAIXA]}
       mais={MAIS}
+      iconeMais={IC.mais}
+      iconeSair={IC.sair}
       marca={{
         logo: logoUrl ? (
           <img loading="eager" src={logoUrl} alt="" className="h-full w-full object-cover" />
@@ -126,7 +130,7 @@ export function AdminShell() {
           <ClinicSwitcher compact />
         </>
       }
-      conta={<AccountMenu items={[CONFIG]} onSair={sair} />}
+      conta={<AccountMenu items={[{ ...CONFIG, icon: Settings }]} onSair={sair} />}
       onSair={sair}
       // Na boas-vindas e na assinatura a faixa do teste não aparece: as próprias telas já falam do teste e da cobrança.
       faixa={clinicaAtivaId && !/^\/admin\/(boas-vindas|assinatura)/.test(pathname) ? <TrialBanner clinicaId={clinicaAtivaId} /> : undefined}
