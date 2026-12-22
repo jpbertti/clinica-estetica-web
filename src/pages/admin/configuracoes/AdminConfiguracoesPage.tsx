@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Tag } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
@@ -24,6 +23,7 @@ const DuasEtapas = iconeSistema('duas-etapas');
 const Senha = iconeSistema('trocar-senha');
 const Nfse = iconeSistema('nfe');
 const Fidelidade = iconeSistema('procedimentos-2');
+const Promocao = iconeSistema('promocao');
 
 /**
  * Configurações do admin: só atalhos, em grupos. O formulário de logo, endereço e
@@ -67,7 +67,7 @@ export default function AdminConfiguracoesPage() {
           </MenuList>
 
           <MenuList grupo={t('configuracoes.grpClients')}>
-            <MenuItem icone={<Tag />} titulo={t('promocoes.title')} descricao={t('configuracoes.scPromosSub')} onClick={() => navigate('/admin/promocoes')} />
+            <MenuItem icone={<Promocao />} titulo={t('promocoes.title')} descricao={t('configuracoes.scPromosSub')} onClick={() => navigate('/admin/promocoes')} />
             <MenuItem icone={<Fidelidade />} titulo={t('navegacao.fidelidade')} descricao={t('configuracoes.scFidelidadeSub')} onClick={() => navigate('/admin/fidelidade')} />
           </MenuList>
         </div>
