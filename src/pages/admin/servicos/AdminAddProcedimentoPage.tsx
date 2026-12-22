@@ -6,6 +6,7 @@ import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { useT } from '@/i18n';
 import {
   ProcedimentoForm,
@@ -101,17 +102,17 @@ export default function AdminAddProcedimentoPage() {
         clearError={(field) => setErrors((p) => ({ ...p, [field]: undefined }))}
       />
 
-      <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <StickyActionBar>
         <Button variant="cancel"
           onClick={() => navigate('/admin/servicos')}
           disabled={saving}
         >
           {t('comum.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
           {t('procedimentoForm.submit')}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

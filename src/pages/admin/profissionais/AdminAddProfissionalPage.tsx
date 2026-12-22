@@ -7,6 +7,7 @@ import { planErrorMessage } from '@/features/flags/planErrors';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { useT } from '@/i18n';
 import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from '@/components/admin/ProfissionalForm';
 import { humanizeError } from '@/lib/errors';
@@ -137,17 +138,17 @@ export default function AdminAddProfissionalPage() {
         errors={errors}
       />
 
-      <div className="mt-8 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <StickyActionBar>
         <Button variant="cancel"
           onClick={() => navigate('/admin/profissionais')}
           disabled={saving}
         >
           {t('comum.cancelar')}
         </Button>
-        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+        <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
           {t('profissionalForm.submit')}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

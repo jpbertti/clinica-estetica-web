@@ -18,6 +18,7 @@ import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Loading } from '@/components/common/Loading';
 import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { useT } from '@/i18n';
@@ -368,14 +369,14 @@ export default function AdminAddEditProdutoPage() {
           <ToggleTrack checked={ativo} />
         </button>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <StickyActionBar>
           <Button variant="cancel" onClick={() => navigate('/admin/produtos')} disabled={saving}>
             {t('comum.cancelar')}
           </Button>
-          <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+          <Button onClick={handleSave} loading={saving} leftIcon={<Save className="h-4 w-4" />}>
             {isEdit ? t('comum.saveChanges') : t('produtoForm.createBtn')}
           </Button>
-        </div>
+        </StickyActionBar>
       </div>
     </div>
   );

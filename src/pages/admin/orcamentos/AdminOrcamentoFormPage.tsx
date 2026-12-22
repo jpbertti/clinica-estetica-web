@@ -20,6 +20,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { LockedCard } from '@/features/flags/FeatureGate';
 import { useFeature } from '@/features/flags/useFeature';
 import { planErrorMessage } from '@/features/flags/planErrors';
@@ -498,14 +499,14 @@ export default function AdminOrcamentoFormPage() {
           <p className="mt-2 text-xs text-ink-muted">{t('orcamento.previaDica')}</p>
         </section>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <StickyActionBar>
           <Button variant="cancel" onClick={voltar} disabled={salvando}>
             {t('comum.cancelar')}
           </Button>
-          <Button onClick={salvar} loading={salvando} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+          <Button onClick={salvar} loading={salvando} leftIcon={<Save className="h-4 w-4" />}>
             {t('orcamento.salvarRascunho')}
           </Button>
-        </div>
+        </StickyActionBar>
       </div>
 
       <CatalogoModal

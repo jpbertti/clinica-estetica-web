@@ -21,6 +21,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Tabs } from '@/components/ui/Tabs';
 import { hojeLocal } from '@/features/financeiro/despesas';
 import { CatalogoModal, type ItemCatalogo } from '@/features/orcamentos/CatalogoModal';
@@ -458,14 +459,14 @@ export default function AdminLinkPagamentoFormPage() {
           <p className="mt-2 text-xs text-ink-muted">{t('link.previaDica')}</p>
         </section>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <StickyActionBar>
           <Button variant="cancel" onClick={voltar} disabled={salvando}>
             {t('comum.cancelar')}
           </Button>
-          <Button onClick={criar} loading={salvando} leftIcon={<Link2 className="h-4 w-4" />} className="w-full sm:w-auto">
+          <Button onClick={criar} loading={salvando} leftIcon={<Link2 className="h-4 w-4" />}>
             {t('link.criar')}
           </Button>
-        </div>
+        </StickyActionBar>
       </div>
 
       <Modal open={modal === 'agendamento'} onClose={() => setModal(null)} size="lg" title={t('link.addAgendamento')}>

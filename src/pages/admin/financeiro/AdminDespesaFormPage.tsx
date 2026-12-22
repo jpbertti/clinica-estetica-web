@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { ToggleTrack } from '@/components/ui/Toggle';
 import { Modal } from '@/components/dialogs/Modal';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
@@ -399,25 +400,26 @@ export default function AdminDespesaFormPage() {
           </div>
         </section>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+        <StickyActionBar>
           {editando && !paga && (
             <Button
               variant="text"
-              className="text-status-error sm:mr-auto"
+              className="mr-auto text-status-error"
               leftIcon={<Trash2 className="h-4 w-4" />}
               onClick={() => (inicial?.serieId ? setPergunta('excluir') : setConfirmarExcluir(true))}
               disabled={salvando}
+              aria-label={t('financeiro.excluir')}
             >
-              {t('financeiro.excluir')}
+              <span className="hidden sm:inline">{t('financeiro.excluir')}</span>
             </Button>
           )}
-          <Button variant="cancel" onClick={() => navigate(voltar)} disabled={salvando} className="sm:ml-auto">
+          <Button variant="cancel" onClick={() => navigate(voltar)} disabled={salvando}>
             {t('comum.cancelar')}
           </Button>
-          <Button onClick={pedirSalvar} loading={salvando} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
+          <Button onClick={pedirSalvar} loading={salvando} leftIcon={<Save className="h-4 w-4" />}>
             {editando ? t('comum.saveChanges') : t('financeiro.salvar')}
           </Button>
-        </div>
+        </StickyActionBar>
       </div>
 
       {/* Série: só esta ou esta e as próximas */}
