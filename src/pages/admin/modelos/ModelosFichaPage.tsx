@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, FileText, Plus } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -17,6 +18,8 @@ import { MODELOS_SEED, type ModeloSeed } from '@/features/anamnese/schema/seeds'
 import { ListaModelos } from '@/features/modelos/ListaModelosUI';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+
+const FichaAnamnese = iconeSistema('ficha-anamnese');
 
 const EMPTY_MODELOS: ModeloFichaModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -141,7 +144,7 @@ export default function ModelosFichaPage() {
             userId={userId}
             adminIds={adminIds}
             isAdmin={isAdmin}
-            icone={<FileText />}
+            icone={<FichaAnamnese />}
             busy={busy}
             onAbrir={(m) => navigate(`${base}/${m.id}`)}
             onCopiar={duplicar}

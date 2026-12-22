@@ -73,6 +73,8 @@ export const ICONES_SISTEMA_USADOS = [
   'vazio-fidelidade',
   'vazio-movimentos',
   'calendario-confirmado',
+  'termo-consentimento',
+  'equipe',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];

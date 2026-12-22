@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Eye, Pencil, Users } from 'lucide-react';
+import { Eye, Pencil } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { termosModeloRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -14,6 +15,8 @@ import { Tabs } from '@/components/ui/Tabs';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+
+const Equipe = iconeSistema('equipe');
 
 type Aba = 'editar' | 'previa';
 
@@ -121,7 +124,7 @@ export default function ModeloTermoEditorPage() {
               </div>
               <div className="border-t border-divider">
                 <LinhaInterruptor
-                  icone={<Users />}
+                  icone={<Equipe />}
                   titulo={t('modelos.share.title')}
                   descricao={compartilhado ? t('modelos.share.on') : t('modelos.share.off')}
                   ligado={compartilhado}

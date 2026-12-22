@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Pencil, Power, Trash2, Users } from 'lucide-react';
+import { Eye, Pencil, Power, Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { orientacoesRepo } from '@/repositories/orientacoes';
 import { servicesRepo } from '@/repositories/services';
@@ -33,6 +34,8 @@ import {
 } from '@/features/orientacoes/orientacoes';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+
+const Equipe = iconeSistema('equipe');
 
 type Aba = 'editar' | 'previa';
 
@@ -240,7 +243,7 @@ function Editor({
                   disabled={!editavel}
                 />
                 <LinhaInterruptor
-                  icone={<Users />}
+                  icone={<Equipe />}
                   titulo={t('modelos.share.title')}
                   descricao={r.compartilhado ? t('modelos.share.on') : t('orientacoes.privadoDesc')}
                   ligado={r.compartilhado}

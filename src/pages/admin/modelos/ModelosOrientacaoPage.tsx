@@ -4,6 +4,7 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { HeartPulse, Plus, Sparkles } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { orientacoesRepo } from '@/repositories/orientacoes';
 import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
@@ -14,6 +15,8 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { EXEMPLOS, type ModeloOrientacao } from '@/features/orientacoes/orientacoes';
 import { useT } from '@/i18n';
+
+const Orientacao = iconeSistema('orientacao-pos-atendimento');
 
 const VAZIO: ModeloOrientacao[] = [];
 
@@ -91,7 +94,7 @@ export default function ModelosOrientacaoPage() {
                 className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-fast hover:bg-bg focus-visible:bg-bg focus-visible:outline-none"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft-green text-primary [&>svg]:h-5 [&>svg]:w-5">
-                  <HeartPulse />
+                  <Orientacao />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-display text-lg font-bold text-primary">{m.titulo}</span>
