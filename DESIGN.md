@@ -422,6 +422,7 @@ A ação que conclui uma tela longa (Confirmar, Próximo, Salvar) fica numa `<St
 - `stack`: botões um embaixo do outro, largura total (telas do cliente). Sem `stack`: alinhados à direita (formulários do painel).
 - `mobileOnly`: some no desktop quando a tela já mostra o botão na coluna lateral. `bleed`: ocupa a largura toda quando a tela está dentro do recuo do shell.
 - Formulário de configuração curto mantém o "Salvar" nas ações do `PageHeader`. Modal usa o próprio rodapé (`footer`).
+- **Todo cadastro e edição** (rota que termina em `novo`, `nova` ou `editar`) leva o Cancelar e o Salvar na barra, no celular e no computador, para salvar sem rolar a tela inteira. Excluir, quando houver, fica à esquerda (`mr-auto`) e mostra só o ícone no celular. A guarda é `src/theme/barra-fixa-formularios.test.ts`.
 - O teste `src/theme/texto-e-campos.test.ts` cobra caixa alta, espaçamento de letras, fonte fora da escala, rolagem com barra e campo feito à mão.
 
 ## Modais

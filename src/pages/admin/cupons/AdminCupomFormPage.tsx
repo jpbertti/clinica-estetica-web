@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Button } from '@/components/ui/Button';
+import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Tabs } from '@/components/ui/Tabs';
 import { hojeLocal } from '@/features/financeiro/despesas';
 import { EscolherCliente, type ClienteEscolhida } from '@/features/orcamentos/EscolherCliente';
@@ -366,14 +367,14 @@ export default function AdminCupomFormPage() {
           </div>
         </section>
 
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+        <StickyActionBar>
           <Button variant="cancel" onClick={voltar} disabled={salvando}>
             {t('comum.cancelar')}
           </Button>
-          <Button onClick={salvar} loading={salvando} leftIcon={<TicketPercent className="h-4 w-4" />} className="w-full sm:w-auto">
+          <Button onClick={salvar} loading={salvando} leftIcon={<TicketPercent className="h-4 w-4" />}>
             {t(id ? 'comum.salvar' : 'cupomClinica.criar')}
           </Button>
-        </div>
+        </StickyActionBar>
       </div>
     </div>
   );
