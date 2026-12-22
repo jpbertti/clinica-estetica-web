@@ -17,7 +17,7 @@ export function EscolherFotoBiblioteca({ atual, onEscolher }: { atual: string | 
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="inline-flex min-h-10 items-center gap-2 text-base font-semibold text-primary underline-offset-4 hover:underline"
+        className="flex min-h-10 items-center gap-2 text-base font-semibold text-primary underline-offset-4 hover:underline"
       >
         <Images className="h-4 w-4" aria-hidden />
         {t('biblioteca.abrir')}

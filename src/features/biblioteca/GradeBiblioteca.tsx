@@ -37,9 +37,11 @@ export function GradeBiblioteca({
         placeholder={tipo === 'icone' ? t('biblioteca.buscarIcone') : t('biblioteca.buscar')}
         aria-label={tipo === 'icone' ? t('biblioteca.buscarIcone') : t('biblioteca.buscar')}
       />
+      {/* A rolagem fica numa caixa por fora: com a altura máxima na própria grade, as linhas encolhiam. */}
+      <div className="max-h-80 overflow-y-auto">
       <div
         className={cn(
-          'grid max-h-80 gap-2 overflow-y-auto p-1',
+          'grid gap-2 p-1',
           tipo === 'icone' ? 'grid-cols-5 sm:grid-cols-6' : 'grid-cols-2 sm:grid-cols-3',
         )}
       >
@@ -76,6 +78,7 @@ export function GradeBiblioteca({
             </button>
           );
         })}
+      </div>
       </div>
       {lista.length === 0 && <p className="text-sm text-ink-muted">{t('biblioteca.nada')}</p>}
     </div>
