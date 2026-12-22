@@ -119,3 +119,11 @@ describe('lista de cupons', () => {
     expect(await screen.findByText('Nenhum cupom com este código')).toBeInTheDocument();
   });
 });
+
+describe('cupons nas Configurações', () => {
+  it('no admin, o voltar leva para as Configurações (Cupons fica junto de Promoções e Fidelidade)', async () => {
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Voltar' }));
+    expect(t.onde()).toBe('/admin/configuracoes');
+  });
+});

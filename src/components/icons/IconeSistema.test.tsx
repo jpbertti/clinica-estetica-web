@@ -13,13 +13,13 @@ const RAIZ = path.resolve(__dirname, '../../..');
 const TELAS: Record<string, string[]> = {
   'src/components/layouts/AdminShell.tsx': [
     'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes', 'retorno-cliente',
-    'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento', 'cupom',
+    'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento',
     'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair',
   ],
   'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
     'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
     'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
-    'promocao',
+    'promocao', 'cupom',
   ],
   'src/pages/admin/assinatura/AdminAssinaturaPage.tsx': ['cartao'],
   'src/pages/admin/configuracoes/AdminDetalhesPage.tsx': [
@@ -133,7 +133,16 @@ describe('IconeSistema', () => {
     for (const nome of ICONES_SISTEMA_USADOS) expect(emAlgumaTela.has(nome), nome).toBe(true);
   });
 
-  it('Configurações do admin: os 15 atalhos ilustrados, nenhum de traço', () => {
+  it('Cupons sai das sub-abas do Caixa e vai para as Configurações, junto de Promoções e Fidelidade', () => {
+    const shell = readFileSync(path.join(RAIZ, 'src/components/layouts/AdminShell.tsx'), 'utf8');
+    expect(shell).not.toContain("'/admin/cupons'");
+    const config = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
+    const grupo = config.slice(config.indexOf("grupo={t('configuracoes.grpClients')}"));
+    const fimGrupo = grupo.slice(0, grupo.indexOf('</MenuList>'));
+    for (const rota of ['/admin/promocoes', '/admin/fidelidade', '/admin/cupons']) expect(fimGrupo, rota).toContain(`navigate('${rota}')`);
+  });
+
+  it('Configurações do admin: os 16 atalhos ilustrados, nenhum de traço', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx'), 'utf8');
     for (const tracoQueSai of ['Info', 'Clock', 'FileText', 'FileSignature', 'Images', 'HeartPulse', 'CreditCard', 'ShieldCheck', 'KeyRound', 'FileCheck2', 'Gift', 'Building2', 'DollarSign', 'Receipt', 'Tag']) {
       expect(fonte, tracoQueSai).not.toMatch(new RegExp(`<${tracoQueSai} />`));
