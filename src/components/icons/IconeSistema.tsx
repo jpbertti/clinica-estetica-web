@@ -48,6 +48,12 @@ export const ICONES_SISTEMA_USADOS = [
   'nfe',
   'procedimentos-2',
   'clinicas',
+  'cartao',
+  'relatorio-financeiro',
+  'comissao-atendimentos',
+  'comissao-produtos',
+  'venda-produtos',
+  'venda-servico',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
