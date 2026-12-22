@@ -5248,7 +5248,7 @@ const enUS: Dict = {
   'notificacoes.avaliacaoRecebida.msg': '{cliente} rated {servico} {nota} out of 5 stars.',
   'notificacoes.avaliacaoBaixa.title': 'Low rating: {nota} out of 5',
   'notificacoes.avaliacaoBaixa.msg': '{cliente} rated {servico} {nota} out of 5 stars. How about reaching out?',
-  'notificacoes.avaliacaoBaixa.msgComentario': '{cliente} rated {servico} {nota} out of 5 stars: "{comentario}". How about reaching out?',
+  'notificacoes.avaliacaoBaixa.msgComentario': '{cliente} rated {servico} {nota} out of 5 stars. How about reaching out? Comment: "{comentario}"',
   'notificacoesUsuario.cat.avaliar': 'Review request',
   'notificacoesUsuario.cat.avaliacaoBaixa': 'Low rating',
   'notificacoesUsuario.avaliarAtendimento': 'Rate appointment',

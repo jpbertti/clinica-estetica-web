@@ -722,12 +722,8 @@ const ADMIN = [
             RETURNING id`).split('\n').forEach((id) => notaBaixada.push(id));
       await page.reload();
       await page.waitForLoadState('networkidle').catch(() => {});
-      console.log(`avisos de nota baixa: ${sql(`SELECT count(*) || ' (' || string_agg(DISTINCT p.email, ', ') || ')'
-        FROM public.notificacoes n JOIN public.perfis p ON p.id = n.user_id WHERE n.tipo = 'avaliacao_baixa'`)}`);
       await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
-      const aviso = page.getByText(/Avaliação baixa/).first();
-      await aviso.waitFor({ timeout: 10_000 }).catch(() => console.log('aviso de nota baixa fora da lista'));
-      if (await aviso.isVisible()) await aviso.click();
+      await page.getByText(/Avaliação baixa/).first().click();
     },
     {
       depois: () => {

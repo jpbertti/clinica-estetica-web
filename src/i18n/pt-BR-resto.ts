@@ -4850,7 +4850,7 @@ const ptBRResto: Dict = {
   'notificacoes.avaliacaoRecebida.msg': '{cliente} avaliou {servico} com {nota} de 5 estrelas.',
   'notificacoes.avaliacaoBaixa.title': 'Avaliação baixa: {nota} de 5',
   'notificacoes.avaliacaoBaixa.msg': '{cliente} avaliou {servico} com {nota} de 5 estrelas. Que tal falar com ela?',
-  'notificacoes.avaliacaoBaixa.msgComentario': '{cliente} avaliou {servico} com {nota} de 5 estrelas: "{comentario}". Que tal falar com ela?',
+  'notificacoes.avaliacaoBaixa.msgComentario': '{cliente} avaliou {servico} com {nota} de 5 estrelas. Que tal falar com ela? Comentário: "{comentario}"',
   'notificacoesUsuario.cat.avaliar': 'Convite para avaliar',
   'notificacoesUsuario.cat.avaliacaoBaixa': 'Avaliação baixa',
   'notificacoesUsuario.avaliarAtendimento': 'Avaliar atendimento',
