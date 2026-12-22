@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { FieldEditor } from './FieldEditor';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 interface Props {
   section: SectionDef;
@@ -81,14 +82,14 @@ export function SectionEditor({ section, index, count, onChange, onRemove, onMov
           <Input label="Título da seção" value={section.title} onChange={(e) => onChange({ title: e.target.value })} />
           <div>
             <span className="label">Quem preenche</span>
-            <div className="flex flex-wrap gap-2">
+            <GrupoDeslizante valor={section.audience} className="flex flex-wrap gap-2">
               <AudienceBtn active={section.audience === 'cliente'} onClick={() => setAudience('cliente')} icon={<User className="h-4 w-4" />}>
                 Cliente
               </AudienceBtn>
               <AudienceBtn active={section.audience === 'profissional'} onClick={() => setAudience('profissional')} icon={<Stethoscope className="h-4 w-4" />}>
                 Profissional
               </AudienceBtn>
-            </div>
+            </GrupoDeslizante>
           </div>
 
           {n > 0 && (
@@ -129,8 +130,10 @@ function AudienceBtn({ active, onClick, icon, children }: { active: boolean; onC
         active ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40'
       )}
     >
-      {icon}
-      {children}
+      <span className="relative inline-flex items-center gap-2">
+        {icon}
+        {children}
+      </span>
     </button>
   );
 }

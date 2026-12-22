@@ -21,6 +21,7 @@ import { csvMoney, downloadCsv } from '@/utils/exportCsv';
 import { moeda, dataBR, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 type Filtro = 'todas' | 'pagas' | 'abertas' | 'vencidas' | 'sem';
 
@@ -133,7 +134,7 @@ export default function SuperMensalidadesPage() {
           />
 
           <Secao eyebrow={t('mensalidades.eyebrowMonth')} titulo={t('mensalidades.listTitle')}>
-            <div role="radiogroup" aria-label={t('mensalidades.filterLabel')} className="mb-4 flex flex-wrap gap-2">
+            <GrupoDeslizante valor={filtro} role="radiogroup" aria-label={t('mensalidades.filterLabel')} className="mb-4 flex flex-wrap gap-2">
               {(Object.keys(FILTRO_SITUACOES) as Filtro[]).map((f) => (
                 <button
                   key={f}
@@ -146,10 +147,10 @@ export default function SuperMensalidadesPage() {
                     filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
                   )}
                 >
-                  {t(`mensalidades.f.${f}`)} <span className="num">{contagem[f]}</span>
+                  <span className="relative">{t(`mensalidades.f.${f}`)} <span className="num">{contagem[f]}</span></span>
                 </button>
               ))}
-            </div>
+            </GrupoDeslizante>
             {visiveis.length === 0 ? (
               <EmptyState variant="compact" title={t('mensalidades.empty')} />
             ) : (

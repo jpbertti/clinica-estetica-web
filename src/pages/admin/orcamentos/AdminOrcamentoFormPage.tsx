@@ -45,6 +45,7 @@ import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
 import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 let seq = 0;
 const novaChave = () => `i${++seq}`;
@@ -351,7 +352,7 @@ export default function AdminOrcamentoFormPage() {
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">
             <div>
               <p className="label">{t('orcamento.desconto')}</p>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('orcamento.desconto')}>
+              <GrupoDeslizante valor={descontoTipo} className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('orcamento.desconto')}>
                 {tiposDesconto.map((d) => (
                   <button
                     key={d.id ?? 'nenhum'}
@@ -368,10 +369,10 @@ export default function AdminOrcamentoFormPage() {
                       descontoTipo === d.id ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink hover:border-primary/40',
                     )}
                   >
-                    {d.label}
+                    <span className="relative">{d.label}</span>
                   </button>
                 ))}
-              </div>
+              </GrupoDeslizante>
               {descontoTipo === 'valor' && (
                 <div className="mt-3">
                   <MoneyInput

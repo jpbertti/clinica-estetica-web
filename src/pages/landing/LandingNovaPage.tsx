@@ -13,6 +13,7 @@ import { EncaixeDemo } from '@/components/landing/nova/EncaixeDemo';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { ImagemDecorativa } from '@/components/ui/ImagemDecorativa';
 import './landingNova.css';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 const IMG = '/landing/v2';
 /** Mesmo número de contato da landing atual (ainda provisório lá também). */
@@ -701,7 +702,8 @@ function Planos() {
 
         {/* O link "Planos" do menu cai aqui: direto no seletor de ciclo e nos valores. */}
         <div id="planos" className="mt-12 scroll-mt-24 flex flex-col items-center">
-          <div
+          <GrupoDeslizante
+            valor={ciclo}
             role="radiogroup"
             aria-label={t('landingNova.planos.cycle')}
             className="grid w-full grid-cols-3 gap-1 rounded-full border border-divider bg-bg-card p-1 sm:inline-flex sm:w-auto"
@@ -718,13 +720,13 @@ function Planos() {
                   ciclo === c.key ? 'bg-primary text-white' : 'text-primary hover:bg-primary/5',
                 )}
               >
-                {c.label}
+                <span className="relative">{c.label}</span>
                 {c.badge && (
-                  <span className={cn('text-xs font-bold', ciclo === c.key ? 'text-accent-bright' : 'text-accent')}>{c.badge}</span>
+                  <span className={cn('relative text-xs font-bold', ciclo === c.key ? 'text-accent-bright' : 'text-accent')}>{c.badge}</span>
                 )}
               </button>
             ))}
-          </div>
+          </GrupoDeslizante>
         </div>
 
         {isPending ? (
@@ -846,7 +848,7 @@ function NoBolso() {
           </h2>
           <p className="mt-4 max-w-[46ch] text-lg text-ink/75">{t('landing.pwa.subtitle')}</p>
 
-          <div role="tablist" aria-label={t('landing.pwa.tag')} className="mt-8 inline-flex gap-1 rounded-full border border-divider bg-bg-card p-1">
+          <GrupoDeslizante valor={so} role="tablist" aria-label={t('landing.pwa.tag')} className="mt-8 inline-flex gap-1 rounded-full border border-divider bg-bg-card p-1">
             {sistemas.map((s) => (
               <button
                 key={s.key}
@@ -860,10 +862,10 @@ function NoBolso() {
                   so === s.key ? 'bg-primary text-white' : 'text-primary hover:bg-primary/5',
                 )}
               >
-                {s.label}
+                <span className="relative">{s.label}</span>
               </button>
             ))}
-          </div>
+          </GrupoDeslizante>
 
           <ol id="no-celular-passos" role="tabpanel" className="mt-8 grid max-w-[46ch] gap-5">
             {(['s1', 's2', 's3'] as const).map((k, i) => {

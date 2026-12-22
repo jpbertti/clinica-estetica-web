@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 import { capitalizar, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { useEvento } from '@/hooks/useEvento';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 interface Slot {
   start: string;
@@ -333,7 +334,7 @@ export function ReagendarModal({
               {grupos.map((g) => (
                 <div key={g.k}>
                   <p className="eyebrow-sm mb-2">{t(`reserva.${g.k}`)}</p>
-                  <div className="grid grid-cols-4 gap-2">
+                  <GrupoDeslizante valor={hora} className="grid grid-cols-4 gap-2">
                     {g.slots.map((s) => {
                       if (s.atual) {
                         return (
@@ -363,11 +364,11 @@ export function ReagendarModal({
                               : 'border-divider bg-bg-card text-primary hover:border-primary/40',
                           )}
                         >
-                          {s.start}
+                          <span className="relative">{s.start}</span>
                         </button>
                       );
                     })}
-                  </div>
+                  </GrupoDeslizante>
                 </div>
               ))}
             </div>

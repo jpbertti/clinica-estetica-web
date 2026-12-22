@@ -16,6 +16,7 @@ import { moeda, dataBR, mascaraTelefone, mascaraCpf } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 
@@ -68,7 +69,7 @@ export default function SuperClientesPage() {
               value={busca}
               onChange={setBusca}
             />
-            <div role="radiogroup" aria-label={t('superClientes.filterLabel')} className="flex flex-wrap gap-2">
+            <GrupoDeslizante valor={filtro} role="radiogroup" aria-label={t('superClientes.filterLabel')} className="flex flex-wrap gap-2">
               {(['todos', 'ativos', 'inativos'] as const).map((f) => (
                 <button
                   key={f}
@@ -81,10 +82,10 @@ export default function SuperClientesPage() {
                     filtro === f ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink-muted hover:text-primary',
                   )}
                 >
-                  {t(`superClientes.f.${f}`)} <span className="num">{contagem[f]}</span>
+                  <span className="relative">{t(`superClientes.f.${f}`)} <span className="num">{contagem[f]}</span></span>
                 </button>
               ))}
-            </div>
+            </GrupoDeslizante>
           </div>
 
           {visiveis.length === 0 ? (

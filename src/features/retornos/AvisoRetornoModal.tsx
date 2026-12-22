@@ -15,6 +15,7 @@ import {
   VARIAVEIS,
   type ConfigRetornos,
 } from './retornos';
+import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 
 export function AvisoRetornoModal({
   aberto,
@@ -109,7 +110,7 @@ export function AvisoRetornoModal({
             {linha(t('retornos.avisoLigar'), t('retornos.avisoLigarSub'), c.ativo, () => muda({ ativo: !c.ativo }))}
           </div>
           <p className="label mt-3">{t('retornos.antecedencia')}</p>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('retornos.antecedencia')}>
+          <GrupoDeslizante valor={c.antecedenciaDias} className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('retornos.antecedencia')}>
             {ANTECEDENCIAS.map((d) => (
               <button
                 key={d}
@@ -123,10 +124,10 @@ export function AvisoRetornoModal({
                   c.antecedenciaDias === d ? 'border-primary bg-primary text-white' : 'border-divider bg-bg-card text-ink',
                 )}
               >
-                {d === 0 ? t('retornos.noDia') : t('retornos.diasAntes', { dias: d })}
+                <span className="relative">{d === 0 ? t('retornos.noDia') : t('retornos.diasAntes', { dias: d })}</span>
               </button>
             ))}
-          </div>
+          </GrupoDeslizante>
           <p className="label mt-4">{t('retornos.canais')}</p>
           <div className="divide-y divide-divider">
             {linha(t('retornos.canalApp'), null, c.canalApp, () => muda({ canalApp: !c.canalApp }))}
