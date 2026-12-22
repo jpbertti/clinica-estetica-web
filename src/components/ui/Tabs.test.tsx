@@ -53,6 +53,27 @@ describe('Tabs', () => {
     expect(screen.getByText('3 de 3')).toBeInTheDocument();
   });
 
+  it('sem medida (antes de desenhar), a aba ativa leva a cor e não há pílula', () => {
+    larguras(300, 300);
+    render(<Tabs items={ITENS} value="a" onChange={() => {}} />);
+    expect(screen.getByRole('tab', { name: 'Primeira' })).toHaveClass('bg-primary');
+    expect(document.querySelector('[data-pilula]')).toBeNull();
+  });
+
+  it('a pílula desliza até a aba escolhida, em vez de a cor trocar de aba', () => {
+    larguras(300, 300);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.textContent === 'Terceira' ? 208 : this.textContent === 'Segunda' ? 104 : 0;
+    });
+    const { rerender } = render(<Tabs items={ITENS} value="a" onChange={() => {}} />);
+    const pilula = document.querySelector<HTMLElement>('[data-pilula]')!;
+    expect(screen.getByRole('tablist')).toHaveAttribute('data-deslizante');
+    expect(pilula.style.transform).toMatch(/^translate\(0px/);
+    rerender(<Tabs items={ITENS} value="c" onChange={() => {}} />);
+    expect(pilula.style.transform).toMatch(/^translate\(208px/);
+  });
+
   it('as abas dividem a largura por igual, qualquer que seja o texto', () => {
     larguras(300, 300);
     render(<Tabs items={ITENS} value="a" onChange={() => {}} />);
