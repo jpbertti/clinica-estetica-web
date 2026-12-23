@@ -8,6 +8,7 @@ import {
   CalendarPlus,
   ClipboardList,
   FileSignature,
+  FlaskConical,
   Hourglass,
   ShoppingBag,
   Users,
@@ -137,6 +138,7 @@ export default function ProfissionalHomePage() {
     { key: 'orcamentos', label: t('navegacao.orcamentos'), icon: ReceiptText, to: '/profissional/orcamentos', perm: null },
     { key: 'lista', label: t('profissional.card.lista.label'), icon: Hourglass, to: '/profissional/lista-espera', perm: 'lista_espera' },
     { key: 'produtos', label: t('profissional.card.produtos.label'), icon: ShoppingBag, to: '/profissional/produtos', perm: 'vender_produtos' },
+    { key: 'insumos', label: t('navegacao.insumos'), icon: FlaskConical, to: '/profissional/insumos', perm: 'estoque' },
     { key: 'fichas', label: t('profissional.card.fichas.label'), icon: ClipboardList, to: '/profissional/modelos-ficha', perm: null },
     { key: 'termos', label: t('profissional.card.termos.label'), icon: FileSignature, to: '/profissional/modelos-termo', perm: null },
   ].filter((c) => c.perm == null || hasPermissao(c.perm));

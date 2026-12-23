@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/Button';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
+import { ReceitaInsumos } from '@/features/insumos/ReceitaInsumos';
+import { useReceitaServico } from '@/features/insumos/useReceitaServico';
 import {
   ProcedimentoForm,
   buildProcedimentoInitial,
@@ -37,6 +39,7 @@ export default function AdminEditProcedimentoPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ProcedimentoErrors>({});
+  const receita = useReceitaServico(id || null);
 
   const carregar = useEvento(() => {
     (async () => {
@@ -87,6 +90,10 @@ export default function AdminEditProcedimentoPage() {
       toast.error(t('procedimentoForm.promoLessThanPrice'));
       return;
     }
+    if (receita.temErro) {
+      toast.error(t('insumos.receita.confira'));
+      return;
+    }
     setSaving(true);
     try {
       let imagemUrl: string | null | undefined = values.imagemUrl;
@@ -106,6 +113,7 @@ export default function AdminEditProcedimentoPage() {
         dataFimPromocao: values.dataFimPromocao,
         retornoDias: values.retornoDias,
       });
+      await receita.gravar(id, t);
       void atualizarTelas();
       toast.success(t('procedimentoForm.updated'));
       navigate('/admin/servicos');
@@ -129,6 +137,8 @@ export default function AdminEditProcedimentoPage() {
         errors={errors}
         clearError={(field) => setErrors((p) => ({ ...p, [field]: undefined }))}
       />
+
+      <ReceitaInsumos itens={receita.itens} onChange={receita.mudar} preco={values.precoPromocional ?? values.preco} />
 
       <StickyActionBar>
         <Button variant="cancel"

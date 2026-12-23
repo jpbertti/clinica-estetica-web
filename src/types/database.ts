@@ -1486,6 +1486,7 @@ export type Database = {
       }
       contas: {
         Row: {
+          insumo_lote_id: string | null
           caixa_id: string | null
           categoria: string | null
           cliente_id: string | null
@@ -1510,6 +1511,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          insumo_lote_id?: string | null
           caixa_id?: string | null
           categoria?: string | null
           cliente_id?: string | null
@@ -1533,6 +1535,7 @@ export type Database = {
           valor: number
         }
         Update: {
+          insumo_lote_id?: string | null
           caixa_id?: string | null
           categoria?: string | null
           cliente_id?: string | null
@@ -2025,6 +2028,8 @@ export type Database = {
       }
       evolucao_produtos: {
         Row: {
+          lote_id: string | null
+          insumo_id: string | null
           clinica_id: string
           evolucao_id: string
           id: string
@@ -2037,6 +2042,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          lote_id?: string | null
+          insumo_id?: string | null
           clinica_id: string
           evolucao_id: string
           id?: string
@@ -2048,6 +2055,8 @@ export type Database = {
           validade?: string | null
         }
         Update: {
+          lote_id?: string | null
+          insumo_id?: string | null
           clinica_id?: string
           evolucao_id?: string
           id?: string
@@ -5029,6 +5038,253 @@ export type Database = {
           },
         ]
       }
+      insumo_consumos: {
+        Row: {
+          agendamento_id: string
+          assinatura: Json
+          atualizado_em: string
+          clinica_id: string
+          custo: number
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id: string
+          assinatura?: Json
+          atualizado_em?: string
+          clinica_id: string
+          custo?: number
+        }
+        Update: {
+          agendamento_id?: string
+          assinatura?: Json
+          atualizado_em?: string
+          clinica_id?: string
+          custo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "insumo_consumos_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: false
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      insumo_lotes: {
+        Row: {
+          clinica_id: string
+          criado_em: string
+          criado_por: string | null
+          custo_unitario: number
+          fornecedor: string | null
+          id: string
+          insumo_id: string
+          lote: string | null
+          quantidade_inicial: number
+          saldo: number
+          sem_lote: boolean
+          validade: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clinica_id: string
+          criado_em?: string
+          criado_por?: string | null
+          custo_unitario?: number
+          fornecedor?: string | null
+          id?: string
+          insumo_id: string
+          lote?: string | null
+          quantidade_inicial?: number
+          saldo?: number
+          sem_lote?: boolean
+          validade?: string | null
+        }
+        Update: {
+          clinica_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          custo_unitario?: number
+          fornecedor?: string | null
+          id?: string
+          insumo_id?: string
+          lote?: string | null
+          quantidade_inicial?: number
+          saldo?: number
+          sem_lote?: boolean
+          validade?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "insumo_lotes_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "insumo_lotes_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      insumo_movimentos: {
+        Row: {
+          agendamento_id: string | null
+          clinica_id: string
+          criado_em: string
+          criado_por: string | null
+          custo_unitario: number
+          id: string
+          insumo_id: string
+          lote_id: string
+          motivo: string | null
+          observacao: string | null
+          quantidade: number
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id?: string | null
+          clinica_id: string
+          criado_em?: string
+          criado_por?: string | null
+          custo_unitario?: number
+          id?: string
+          insumo_id: string
+          lote_id: string
+          motivo?: string | null
+          observacao?: string | null
+          quantidade: number
+          tipo: string
+        }
+        Update: {
+          agendamento_id?: string | null
+          clinica_id?: string
+          criado_em?: string
+          criado_por?: string | null
+          custo_unitario?: number
+          id?: string
+          insumo_id?: string
+          lote_id?: string
+          motivo?: string | null
+          observacao?: string | null
+          quantidade?: number
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "insumo_movimentos_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: false
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "insumo_movimentos_criado_por_fkey"
+            columns: ["criado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "insumo_movimentos_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "insumo_movimentos_lote_id_fkey"
+            columns: ["lote_id"]
+            isOneToOne: false
+            referencedRelation: "insumo_lotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      insumos: {
+        Row: {
+          ativo: boolean
+          clinica_id: string
+          conteudo_embalagem: number
+          criado_em: string
+          custo_ultimo: number | null
+          embalagem: string | null
+          estoque_minimo: number
+          id: string
+          nome: string
+          unidade: string
+        }
+        ComputedFields: never
+        Insert: {
+          ativo?: boolean
+          clinica_id: string
+          conteudo_embalagem?: number
+          criado_em?: string
+          custo_ultimo?: number | null
+          embalagem?: string | null
+          estoque_minimo?: number
+          id?: string
+          nome: string
+          unidade: string
+        }
+        Update: {
+          ativo?: boolean
+          clinica_id?: string
+          conteudo_embalagem?: number
+          criado_em?: string
+          custo_ultimo?: number | null
+          embalagem?: string | null
+          estoque_minimo?: number
+          id?: string
+          nome?: string
+          unidade?: string
+        }
+        Relationships: [
+        ]
+      }
+      servico_insumos: {
+        Row: {
+          clinica_id: string
+          insumo_id: string
+          quantidade: number
+          servico_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          clinica_id: string
+          insumo_id: string
+          quantidade: number
+          servico_id: string
+        }
+        Update: {
+          clinica_id?: string
+          insumo_id?: string
+          quantidade?: number
+          servico_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "servico_insumos_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "servico_insumos_servico_id_fkey"
+            columns: ["servico_id"]
+            isOneToOne: false
+            referencedRelation: "servicos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       v_fidelidade_saldos: {
@@ -5057,6 +5313,68 @@ export type Database = {
       }
     }
     Functions: {
+      ajustar_estoque_insumo: {
+        Args: { p_lote: string; p_motivo: string; p_observacao?: string; p_quantidade: number }
+        Returns: undefined
+      }
+      excluir_entrada_insumo: { Args: { p_lote: string }; Returns: undefined }
+      excluir_insumo: { Args: { p_id: string }; Returns: undefined }
+      insumos_da_clinica: {
+        Args: { p_clinica: string }
+        Returns: {
+          ativo: boolean
+          baixo: boolean
+          conteudo_embalagem: number
+          custo_atual: number
+          embalagem: string | null
+          estoque_minimo: number
+          id: string
+          lotes_vencendo: number
+          lotes_vencidos: number
+          nome: string
+          proxima_validade: string | null
+          saldo: number
+          unidade: string
+        }[]
+      }
+      margem_procedimentos: {
+        Args: { p_ate: string; p_clinica: string; p_de: string }
+        Returns: {
+          atendimentos: number
+          comissao: number
+          custo_insumos: number
+          receita: number
+          servico_id: string
+          servico_nome: string
+        }[]
+      }
+      registrar_entrada_insumo: {
+        Args: {
+          p_embalagens: number
+          p_fornecedor?: string
+          p_insumo: string
+          p_lancar_financeiro?: boolean
+          p_lote?: string
+          p_validade?: string
+          p_valor_total: number
+          p_vencimento?: string
+        }
+        Returns: string
+      }
+      salvar_insumo: {
+        Args: {
+          p_ativo?: boolean
+          p_clinica: string
+          p_conteudo?: number
+          p_embalagem?: string
+          p_id: string | null
+          p_minimo?: number
+          p_nome: string
+          p_unidade: string
+        }
+        Returns: string
+      }
+      salvar_receita_servico: { Args: { p_itens: Json; p_servico: string }; Returns: undefined }
       aniversariantes: {
         Args: { p_ate: string; p_clinica: string; p_de: string }
         Returns: {

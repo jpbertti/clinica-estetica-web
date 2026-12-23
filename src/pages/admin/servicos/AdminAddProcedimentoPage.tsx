@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { useT } from '@/i18n';
+import { ReceitaInsumos } from '@/features/insumos/ReceitaInsumos';
+import { useReceitaServico } from '@/features/insumos/useReceitaServico';
 import {
   ProcedimentoForm,
   buildProcedimentoInitial,
@@ -27,6 +29,7 @@ export default function AdminAddProcedimentoPage() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ProcedimentoErrors>({});
+  const receita = useReceitaServico(null);
 
   const onImageFile = (file: File | null) => {
     // null: a foto veio da biblioteca (o caminho já está em values.imagemUrl).
@@ -55,6 +58,10 @@ export default function AdminAddProcedimentoPage() {
       toast.error(t('procedimentoForm.promoLessThanPrice'));
       return;
     }
+    if (receita.temErro) {
+      toast.error(t('insumos.receita.confira'));
+      return;
+    }
     setSaving(true);
     try {
       let imagemUrl: string | null = values.imagemUrl;
@@ -65,7 +72,7 @@ export default function AdminAddProcedimentoPage() {
         toast.error(t('procedimentoForm.selectClinic'));
         return;
       }
-      await servicesRepo.create(clinicaAtivaId, {
+      const novo = await servicesRepo.create(clinicaAtivaId, {
         nome: values.nome.trim(),
         descricao: values.descricao.trim() || null,
         preco: values.preco,
@@ -78,6 +85,7 @@ export default function AdminAddProcedimentoPage() {
         dataFimPromocao: values.dataFimPromocao,
         retornoDias: values.retornoDias,
       });
+      await receita.gravar(novo.id, t);
       void atualizarTelas();
       toast.success(t('procedimentoForm.registered'));
       navigate('/admin/servicos');
@@ -101,6 +109,8 @@ export default function AdminAddProcedimentoPage() {
         errors={errors}
         clearError={(field) => setErrors((p) => ({ ...p, [field]: undefined }))}
       />
+
+      <ReceitaInsumos itens={receita.itens} onChange={receita.mudar} preco={values.precoPromocional ?? values.preco} />
 
       <StickyActionBar>
         <Button variant="cancel"
