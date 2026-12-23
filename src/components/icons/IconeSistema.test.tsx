@@ -45,6 +45,8 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
+  'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
+  'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria'],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
@@ -283,6 +285,16 @@ describe('IconeSistema', () => {
       .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
       .filter((f) => /iconeSistema\(['"]clientes['"]\)/.test(readFileSync(f, 'utf8')));
     expect(usam).toEqual([]);
+  });
+
+  it('Lista de espera (Encaixar) e Aniversários (Agendar, Presente de aniversário) ilustrados', () => {
+    const lista = readFileSync(path.join(RAIZ, 'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx'), 'utf8');
+    expect(lista).toMatch(/leftIcon=\{<CalendarioAgendar \/>\}[^>]*onClick=\{\(\) => encaixar\(i\)\}/);
+    expect(lista).not.toMatch(/CalendarPlus/);
+    const aniv = readFileSync(path.join(RAIZ, 'src/features/aniversarios/AbaAniversariantes.tsx'), 'utf8');
+    expect(aniv).toMatch(/leftIcon=\{<CalendarioAgendar \/>\} onClick=\{\(\) => agendar\(a\)\}/);
+    expect(aniv).toMatch(/leftIcon=\{<Presente \/>\} onClick=\{\(\) => setPresenteAberto\(true\)\}/);
+    expect(aniv).not.toMatch(/CalendarPlus/);
   });
 
   it('Caixa: o ícone de traço da sangria (TrendingDown) saiu de vez', () => {
