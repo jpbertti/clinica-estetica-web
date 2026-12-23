@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { CalendarPlus, Clock, Plus, Trash2, UserRound } from 'lucide-react';
+import { Clock, Plus, Trash2, UserRound } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -26,6 +27,8 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+
+const CalendarioAgendar = iconeSistema('calendario-agendar');
 
 /** Dias da semana (0=Dom … 6=Sáb), na ordem natural da semana. */
 const DIAS = [0, 1, 2, 3, 4, 5, 6];
@@ -371,7 +374,7 @@ export default function AdminListaEsperaPage() {
                   rodape={
                     <>
                       <ItemDado rotulo={t('listaEspera.inQueueSince')} valor={dataBR(i.criadoEm)} />
-                      <Button size="sm" leftIcon={<CalendarPlus className="h-4 w-4" />} loading={busy} onClick={() => encaixar(i)}>
+                      <Button size="sm" leftIcon={<CalendarioAgendar />} loading={busy} onClick={() => encaixar(i)}>
                         {t('listaEspera.fit')}
                       </Button>
                     </>
