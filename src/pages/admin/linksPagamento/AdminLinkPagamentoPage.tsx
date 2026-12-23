@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Ban, ExternalLink, Link2, PackageCheck, UserRound } from 'lucide-react';
+import { Ban, ExternalLink, PackageCheck, UserRound } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { linksPagamentoRepo, type ItemLink } from '@/repositories/linksPagamento';
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { hojeLocal } from '@/features/financeiro/despesas';
 import { ItensLink } from '@/features/linksPagamento/ItensLink';
 import {
@@ -31,6 +32,8 @@ import { humanizeError } from '@/lib/errors';
 import { linkWhatsApp } from '@/utils/links';
 import { dataBR, dataHoraBR, mascaraTelefone, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+
+const CopiarLink = iconeSistema('copiar-link');
 
 export default function AdminLinkPagamentoPage() {
   const navigate = useNavigate();
@@ -244,7 +247,7 @@ export default function AdminLinkPagamentoPage() {
                 </Button>
               )}
               {acoes.enviar && (
-                <Button variant="outline" leftIcon={<Link2 className="h-4 w-4" />} loading={ocupado === 'copiar'} onClick={copiar}>
+                <Button variant="outline" leftIcon={<CopiarLink className="h-4 w-4" />} loading={ocupado === 'copiar'} onClick={copiar}>
                   {t('link.copiar')}
                 </Button>
               )}
