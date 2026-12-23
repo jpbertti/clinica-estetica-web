@@ -22,7 +22,6 @@ export const ICONES_SISTEMA_USADOS = [
   'whatsapp',
   'vazio-lista-espera',
   'vazio-procedimentos',
-  'clientes',
   'retorno-cliente',
   'aniversario',
   'orcamentos',

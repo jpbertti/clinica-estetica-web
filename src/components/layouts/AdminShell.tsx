@@ -22,7 +22,7 @@ const IC = {
   lembretes: iconeSistema('whatsapp'),
   listaEspera: iconeSistema('vazio-lista-espera'),
   servicos: iconeSistema('vazio-procedimentos'),
-  clientes: iconeSistema('clientes'),
+  clientes: iconeSistema('clientes2'),
   retornos: iconeSistema('retorno-cliente'),
   aniversarios: iconeSistema('aniversario'),
   orcamentos: iconeSistema('orcamentos'),
