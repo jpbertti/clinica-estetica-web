@@ -66,8 +66,9 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/modelos/ModelosFichaPage.tsx': ['ficha-anamnese', 'copiar'],
   'src/pages/admin/orcamentos/AdminOrcamentoPage.tsx': ['copiar'],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
-    'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
-    'venda-servico', 'orcamentos', 'desempenho-operacional',
+    'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'venda-produtos',
+    'venda-servico', 'orcamentos', 'desempenho-operacional', 'clientes2', 'faturamento', 'calendario', 'produtos',
+    'calendario-confirmado', 'ticket-medio',
   ],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
@@ -199,13 +200,28 @@ describe('IconeSistema', () => {
     expect(fonte).not.toMatch(/<CreditCard \/>/);
   });
 
-  it('Relatórios do admin: os 10 relatórios ilustrados; os cartões de resumo seguem de traço', () => {
+  it('Relatórios do admin: os 10 relatórios e os 6 cartões de resumo ilustrados', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/relatorios/AdminRelatoriosPage.tsx'), 'utf8');
     const lista = fonte.slice(fonte.indexOf('const REPORTS'), fonte.indexOf('];', fonte.indexOf('const REPORTS')));
     for (const tracoQueSai of ['Wallet', 'PiggyBank', 'ShoppingBag', 'Ticket', 'Clock', 'Users', 'BarChart3', 'FileText', 'Activity']) {
       expect(lista, tracoQueSai).not.toMatch(new RegExp(`icon: ${tracoQueSai} }`));
     }
     expect(lista).toMatch(/icon: Desempenho }/);
+    // O relatório de clientes usa o clientes2.
+    expect(lista).toMatch(/adminRelatorios\.cli\.title'.*icon: Clientes2 }/);
+    // Cartões de resumo: cada título com o seu ícone.
+    const resumo: [string, string][] = [
+      ["adminRelatorios.sum.totalRevenue", 'Faturamento'],
+      ["painel.revenueProc", 'Calendario'],
+      ["painel.revenueProd", 'Produtos'],
+      ["profissional.rel.appointments", 'CalendarioConfirmado'],
+      ["adminRelatorios.sum.avgTicket", 'TicketMedio'],
+      ["adminRelatorios.sum.newClients", 'Clientes2'],
+    ];
+    for (const [titulo, icone] of resumo) {
+      expect(fonte, titulo).toMatch(new RegExp(`title=\\{t\\('${titulo.replace(/\./g, '\\.')}'\\)\\}\\s*value=\\{[^}]*\\}\\s*icon=\\{<${icone} />\\}`));
+    }
+    expect(fonte).not.toMatch(/import \{[^}]*\b(DollarSign|CalendarDays|ShoppingBag|Wallet|Users)\b[^}]*\} from 'lucide-react'/);
   });
 
   it('Detalhes da clínica: comodidades, formas de pagamento, redes e atalhos ilustrados', () => {
