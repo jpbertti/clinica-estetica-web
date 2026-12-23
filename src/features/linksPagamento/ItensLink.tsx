@@ -1,13 +1,17 @@
 // Itens e total do link de pagamento, só leitura: na página do link (equipe)
 // e no link público. Cada item tem o ícone do tipo (agendamento, produto ou
 // item livre) e, na equipe, um extra embaixo (entregue, botão Entregar).
-import { CalendarCheck, ShoppingBag, Tag } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import type { TipoItemLink } from './linksPagamento';
 
+const Calendario = iconeSistema('calendario');
+const Produtos = iconeSistema('produtos');
+const ValorLivre = iconeSistema('valor-livre');
+
 export function IconeItemLink({ tipo }: { tipo: TipoItemLink }) {
-  const Icone = tipo === 'agendamento' ? CalendarCheck : tipo === 'produto' ? ShoppingBag : Tag;
+  const Icone = tipo === 'agendamento' ? Calendario : tipo === 'produto' ? Produtos : ValorLivre;
   return (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft-green text-primary" aria-hidden>
       <Icone className="h-4 w-4" />
