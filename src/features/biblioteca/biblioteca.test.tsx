@@ -24,11 +24,12 @@ describe('lista da biblioteca', () => {
     expect(IMAGENS_SERVICO.map((i) => i.arquivo).sort()).toEqual(arquivosDa('imagens-servicos'));
   });
 
-  it('só WebP, com nome que serve de endereço, e leves', () => {
+  it('WebP (os ícones do sistema em AVIF), com nome que serve de endereço, e leves', () => {
     for (const pasta of ['icones-categorias', 'icones-sistema', 'imagens-servicos']) {
       const dir = path.join(RAIZ, 'public/icons', pasta);
+      const formato = pasta === 'icones-sistema' ? /^[a-z0-9-]+\.avif$/ : /^[a-z0-9-]+\.webp$/;
       for (const nome of readdirSync(dir)) {
-        expect(nome, `${pasta}/${nome}`).toMatch(/^[a-z0-9-]+\.webp$/);
+        expect(nome, `${pasta}/${nome}`).toMatch(formato);
         const limite = pasta === 'imagens-servicos' ? 250_000 : 60_000;
         expect(statSync(path.join(dir, nome)).size, `${pasta}/${nome}`).toBeLessThan(limite);
       }

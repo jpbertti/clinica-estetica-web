@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Activity,
   CalendarDays,
   DollarSign,
   ShoppingBag,
@@ -37,6 +36,7 @@ const Clientes = iconeSistema('clientes');
 const VendaProdutos = iconeSistema('venda-produtos');
 const VendaServico = iconeSistema('venda-servico');
 const Orcamentos = iconeSistema('orcamentos');
+const Desempenho = iconeSistema('desempenho-operacional');
 
 /** Seções de relatório consideradas "avançadas" (gated por plano). */
 const ADVANCED_SECTIONS = new Set([
@@ -55,7 +55,7 @@ const REPORTS: {
   { id: 'comissoes', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.com.title', descKey: 'adminRelatorios.com.desc', icon: ComAtendimentos },
   { id: 'comissoes_produtos', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.comprod.title', descKey: 'adminRelatorios.comprod.desc', icon: ComProdutos },
   { id: 'cupons', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.cupons.title', descKey: 'adminRelatorios.cupons.desc', icon: Cupom },
-  { id: 'operacional', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.op.title', descKey: 'adminRelatorios.op.desc', icon: Activity },
+  { id: 'operacional', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.op.title', descKey: 'adminRelatorios.op.desc', icon: Desempenho },
   { id: 'pico', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.pico.title', descKey: 'adminRelatorios.pico.desc', icon: Relogio },
   { id: 'clientes', sectionKey: 'relatorios.section.clientes', titleKey: 'adminRelatorios.cli.title', descKey: 'adminRelatorios.cli.desc', icon: Clientes },
   { id: 'vendas_produtos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vprod.title', descKey: 'adminRelatorios.vprod.desc', icon: VendaProdutos },

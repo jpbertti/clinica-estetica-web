@@ -7,8 +7,8 @@ import { cn } from '@/lib/cn';
  * Regra de tamanho (DESIGN.md › Ícones ilustrados): todo ícone ilustrado tem
  * o MESMO tamanho, em qualquer lugar. Por isso:
  * - todo arquivo passa por `scripts/icones/padronizar-icone.sh` (borda vazia
- *   cortada, folga de 2% de cada lado, 256×256, WebP qualidade 80 com compressão
- *   máxima, o formato mais leve que guarda a transparência): o desenho ocupa o quadro igual;
+ *   cortada, folga de 2% de cada lado, 256×256, AVIF com a transparência num quadro
+ *   de alfa, o formato mais leve): o desenho ocupa o quadro igual;
  * - a peça trava o tamanho em 28px (`TAMANHO_ICONE_SISTEMA`) e ignora o tamanho
  *   que vier na classe; a margem negativa de cima e de baixo mantém a altura
  *   das linhas onde antes havia um ícone de 20px.
@@ -78,6 +78,10 @@ export const ICONES_SISTEMA_USADOS = [
   'copiar',
   'copiar-link',
   'lapis',
+  'desempenho-operacional',
+  'entrada',
+  'saida',
+  'sangria',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
@@ -91,7 +95,7 @@ export const TAMANHO_ICONE_SISTEMA = 'h-7 w-7 -my-1';
 export const TAMANHO_ICONE_MENOR = 'h-6 w-6 -my-0.5';
 const ICONES_MENORES: ReadonlySet<NomeIconeSistema> = new Set(['copiar']);
 
-export const caminhoIconeSistema = (nome: NomeIconeSistema) => `/icons/icones-sistema/${nome}.webp`;
+export const caminhoIconeSistema = (nome: NomeIconeSistema) => `/icons/icones-sistema/${nome}.avif`;
 
 /** Componente no mesmo formato dos ícones do lucide (`className` só), para os menus. */
 export function iconeSistema(nome: NomeIconeSistema): ComponentType<{ className?: string }> {

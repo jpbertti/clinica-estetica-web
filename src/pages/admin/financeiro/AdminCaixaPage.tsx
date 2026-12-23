@@ -3,8 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  ArrowDownCircle,
-  ArrowUpCircle,
   ChevronRight,
   Building,
   HandCoins,
@@ -38,6 +36,16 @@ import type { ContaCaixa } from '@/repositories/caixa';
 
 const Dinheiro = iconeSistema('dinheiro');
 const Cartao = iconeSistema('cartao');
+const Entrada = iconeSistema('entrada');
+const Saida = iconeSistema('saida');
+const Sangria = iconeSistema('sangria');
+
+/** Ícone do topo do modal de detalhe: entradas, saídas e sangrias têm o seu. */
+const ICONE_DETALHE: Partial<Record<DetailKind['kind'], React.ReactNode>> = {
+  entradas: <Entrada />,
+  saidas: <Saida />,
+  sangrias: <Sangria />,
+};
 
 const FORMA_KEY: Record<string, string> = {
   dinheiro: 'formaPagamento.dinheiro',
@@ -321,21 +329,21 @@ function OpenState({
           <FlowRow
             label={t('caixa.entradas')}
             value={moeda(stats?.totalEntradas ?? 0)}
-            icon={<ArrowDownCircle className="h-5 w-5" />}
+            icon={<Entrada />}
             tone="success"
             onClick={() => setDetail({ kind: 'entradas' })}
           />
           <FlowRow
             label={t('caixa.saidas')}
             value={`− ${moeda(stats?.totalApenasSaidas ?? 0)}`}
-            icon={<ArrowUpCircle className="h-5 w-5" />}
+            icon={<Saida />}
             tone="error"
             onClick={() => setDetail({ kind: 'saidas' })}
           />
           <FlowRow
             label={t('caixa.sangrias')}
             value={`− ${moeda(stats?.totalSangrias ?? 0)}`}
-            icon={<TrendingDown className="h-5 w-5" />}
+            icon={<Sangria />}
             tone="warning"
             onClick={() => setDetail({ kind: 'sangrias' })}
           />
@@ -383,6 +391,7 @@ function OpenState({
       <DetailModal
         open={!!detail}
         title={detailTitle}
+        icon={detail ? ICONE_DETALHE[detail.kind] : undefined}
         rows={detailRows}
         onClose={() => setDetail(null)}
       />
@@ -393,11 +402,14 @@ function OpenState({
 function DetailModal({
   open,
   title,
+  icon,
   rows,
   onClose,
 }: {
   open: boolean;
   title: string;
+  /** Sem ícone próprio (todas as movimentações, por forma), fica a carteira. */
+  icon?: React.ReactNode;
   rows: TxRow[];
   onClose: () => void;
 }) {
@@ -408,7 +420,7 @@ function DetailModal({
       open={open}
       onClose={onClose}
       title={title}
-      icon={<Wallet className="h-5 w-5" />}
+      icon={icon ?? <Wallet className="h-5 w-5" />}
       size="lg"
       disableBackdropClose
       footer={
@@ -435,7 +447,7 @@ function DetailModal({
                 <FormaIcon forma={r.meio ?? 'outro'} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-primary">{r.titulo}</p>
+                <p className="break-words text-base font-semibold text-primary">{r.titulo}</p>
                 {r.subtitulo && (
                   <p className="truncate text-sm text-ink-muted">{r.subtitulo}</p>
                 )}
@@ -486,7 +498,7 @@ function FlowRow({
         onClick={onClick}
         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
       >
-        <span className={cn('rounded-full p-2', TONE[tone])}>{icon}</span>
+        <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full', TONE[tone])}>{icon}</span>
         <p className="flex-1 text-base font-semibold text-primary">{label}</p>
         <p className="num text-base font-semibold text-ink">{value}</p>
         <ChevronRight className="h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
