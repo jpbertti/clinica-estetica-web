@@ -45,10 +45,14 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
+  'src/pages/admin/clientes/AdminDetalhesClientePage.tsx': [
+    'informacoes', 'calendario', 'produtos', 'vazio-pacotes', 'orcamentos', 'link-pagamento', 'vazio-avaliacoes', 'linha-tempo',
+    'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
+  ],
   'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
   'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
-  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria'],
+  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado'],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
   'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao', 'copiar'],
   'src/pages/publico/PagarLinkPage.tsx': ['cartao', 'copiar'],
@@ -295,6 +299,26 @@ describe('IconeSistema', () => {
     expect(aniv).toMatch(/leftIcon=\{<CalendarioAgendar \/>\} onClick=\{\(\) => agendar\(a\)\}/);
     expect(aniv).toMatch(/leftIcon=\{<Presente \/>\} onClick=\{\(\) => setPresenteAberto\(true\)\}/);
     expect(aniv).not.toMatch(/CalendarPlus/);
+  });
+
+  it('Ficha do cliente: cada aba com o seu ícone ilustrado, nenhum de traço', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/clientes/AdminDetalhesClientePage.tsx'), 'utf8');
+    const abas: [string, string][] = [
+      ['info', 'Informacoes'], ['agendamentos', 'Calendario'], ['produtos', 'Produtos'], ['pacotes', 'Pacotes'],
+      ['orcamentos', 'Orcamentos'], ['links', 'LinkPagamento'], ['avaliacoes', 'Avaliacoes'], ['linha', 'LinhaTempo'],
+      ['prontuario', 'Prontuario'], ['evolucoes', 'Evolucao'], ['orientacoes', 'Orientacoes'], ['termos', 'Termos'],
+      ['fotos', 'Fotos'], ['fidelidade', 'Fidelidade'], ['acessos', 'Acessos'],
+    ];
+    for (const [id, icone] of abas) {
+      expect(fonte, id).toMatch(new RegExp(`id: '${id}'( as const)?, label: [^,]+, icon: <${icone} /> }`));
+    }
+    expect(fonte).not.toMatch(/from 'lucide-react'/);
+  });
+
+  it('Caixa: Fechar caixa (botão e modal) com caixa-fechado', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
+    expect(fonte).toMatch(/variant="danger" leftIcon=\{<CaixaFechado \/>\} onClick=\{onClose\}/);
+    expect(fonte).toMatch(/title=\{t\('caixa\.closeTitle'\)\}\s*icon=\{<CaixaFechado \/>\}/);
   });
 
   it('Caixa: o ícone de traço da sangria (TrendingDown) saiu de vez', () => {
