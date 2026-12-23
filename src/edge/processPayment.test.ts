@@ -219,6 +219,22 @@ describe('process-payment: valor recalculado no servidor', () => {
     expect(asaas.createPayment.mock.calls[0][2].valor).toBe(200);
   });
 
+  it('política de faltas: com sinal exigido, cobra o % da clínica mesmo sem ela oferecer sinal', async () => {
+    await chamar(
+      { appointmentId: AG, metodo: 'pix', tipo: 'sinal' },
+      { config: { permite_sinal: false }, ag: { sinal_exigido_ate: '2026-12-03T12:30:00Z' } },
+    );
+    expect(asaas.createPayment.mock.calls[0][2].valor).toBe(60);
+  });
+
+  it('política de faltas: sinal exigido sem % gravado usa 50%', async () => {
+    await chamar(
+      { appointmentId: AG, metodo: 'pix', tipo: 'sinal' },
+      { config: { permite_sinal: false, percentual_sinal: null }, ag: { sinal_exigido_ate: '2026-12-03T12:30:00Z' } },
+    );
+    expect(asaas.createPayment.mock.calls[0][2].valor).toBe(100);
+  });
+
   it('valor zero não vira cobrança', async () => {
     const { corpo } = await chamar({ appointmentId: AG, metodo: 'pix' }, { ag: { valor_total: 0 } });
     expect(corpo.code).toBe('invalid_amount');
