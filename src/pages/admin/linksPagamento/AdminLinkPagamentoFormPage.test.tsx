@@ -82,6 +82,15 @@ describe('novo link de pagamento', () => {
     expect(t.estado()).toEqual({ novo: true });
   });
 
+  it('valor livre: o campo Valor ocupa a linha toda, sem vão vazio ao lado', async () => {
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Valor livre' }));
+    const valor = screen.getByLabelText('Valor de Valor livre');
+    const grade = valor.closest('.grid');
+    expect(grade?.className).toMatch(/\bgrid-cols-1\b/);
+    expect(grade?.children).toHaveLength(1);
+  });
+
   it('vindo da agenda: a cliente e o agendamento (o que falta pagar) já entram', async () => {
     const t = abrir('/admin/links-pagamento/novo?cliente=cli1&agendamento=ag1', { clienteNome: 'Ana Souza' });
     expect(await screen.findByText('Ana Souza')).toBeInTheDocument();
