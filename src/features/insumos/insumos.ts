@@ -147,6 +147,10 @@ export interface RascunhoEntrada {
   lote: string;
   validade: string;
   fornecedor: string;
+  /** Lançar a compra no financeiro como conta a pagar (pede a permissão Financeiro). */
+  lancar?: boolean;
+  /** Vencimento da conta (AAAA-MM-DD); vazio = hoje. */
+  vencimento?: string;
 }
 export type ErrosEntrada = Partial<Record<'embalagens' | 'valorTotal' | 'lote' | 'validade' | 'fornecedor', string>>;
 
@@ -154,7 +158,8 @@ export function validarEntrada(r: RascunhoEntrada, hoje: string): ErrosEntrada {
   const e: ErrosEntrada = {};
   const n = lerNumero(r.embalagens);
   if (n == null || n <= 0 || n > 100_000) e.embalagens = 'insumos.erro.embalagens';
-  if (r.valorTotal == null || r.valorTotal < 0) e.valorTotal = 'insumos.erro.valor';
+  if (r.lancar && !(r.valorTotal != null && r.valorTotal > 0)) e.valorTotal = 'insumos.erro.valorLancar';
+  else if (r.valorTotal == null || r.valorTotal < 0) e.valorTotal = 'insumos.erro.valor';
   if (r.lote.trim().length > LOTE_MAX) e.lote = 'insumos.erro.lote';
   if (r.fornecedor.trim().length > FORNECEDOR_MAX) e.fornecedor = 'insumos.erro.fornecedor';
   if (r.validade && r.validade < hoje) e.validade = 'insumos.erro.validade';

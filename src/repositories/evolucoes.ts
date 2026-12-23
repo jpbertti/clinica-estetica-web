@@ -45,12 +45,15 @@ const lerProduto = (p: {
   validade: string | null;
   quantidade: number | null;
   unidade: string | null;
+  insumo_id?: string | null;
+  lote_id?: string | null;
 }): ProdutoEvolucao => ({
   produto: p.produto,
   lote: p.lote ?? '',
   validade: p.validade ?? '',
   quantidade: quantidadeTexto(p.quantidade),
   unidade: unidade(p.unidade),
+  ...(p.insumo_id ? { insumoId: p.insumo_id, loteId: p.lote_id ?? '' } : {}),
 });
 
 const mapRow = (r: Linha): Evolucao => ({

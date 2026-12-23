@@ -33,6 +33,7 @@ const TicketMedio = iconeSistema('ticket-medio');
 const VendaProdutos = iconeSistema('venda-produtos');
 const VendaServico = iconeSistema('venda-servico');
 const Orcamentos = iconeSistema('orcamentos');
+const Insumos = iconeSistema('insumos');
 const Desempenho = iconeSistema('desempenho-operacional');
 
 /** Seções de relatório consideradas "avançadas" (gated por plano). */
@@ -58,6 +59,7 @@ const REPORTS: {
   { id: 'vendas_produtos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vprod.title', descKey: 'adminRelatorios.vprod.desc', icon: VendaProdutos },
   { id: 'vendas_servicos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vserv.title', descKey: 'adminRelatorios.vserv.desc', icon: VendaServico },
   { id: 'orcamentos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.orc.title', descKey: 'adminRelatorios.orc.desc', icon: Orcamentos },
+  { id: 'margem', sectionKey: 'relatorios.section.vendas', titleKey: 'insumos.margem.titulo', descKey: 'insumos.margem.desc', icon: Insumos },
 ];
 
 export default function AdminRelatoriosPage() {

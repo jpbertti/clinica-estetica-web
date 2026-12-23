@@ -2,7 +2,7 @@
 // 24 h e quem pode escrever ficam no banco (migration 20261229000000); aqui só
 // o que a tela precisa para avisar antes.
 
-export const UNIDADES = ['U', 'ml', 'mg', 'seringa', 'ampola', 'frasco', 'unidade'] as const;
+export const UNIDADES = ['U', 'ml', 'mg', 'g', 'seringa', 'ampola', 'frasco', 'unidade'] as const;
 export type Unidade = (typeof UNIDADES)[number];
 
 /** Áreas que aparecem como botões; a profissional também escreve outras. */
@@ -33,6 +33,10 @@ export interface ProdutoEvolucao {
   validade: string; // AAAA-MM-DD ou ''
   quantidade: string; // como digitado ('24', '1,5') ou ''
   unidade: Unidade | '';
+  /** Insumo do estoque (11.4): com ele o banco dá baixa; a unidade vem do insumo. */
+  insumoId?: string;
+  /** Lote escolhido do insumo; vazio = o que vence primeiro. */
+  loteId?: string;
 }
 
 export interface ParametroEvolucao {
@@ -192,6 +196,7 @@ export function paraSalvar(agendamentoId: string, f: {
       validade: p.validade || null,
       quantidade: lerQuantidade(p.quantidade),
       unidade: p.unidade || null,
+      ...(p.insumoId ? { insumo_id: p.insumoId, lote_id: p.loteId || null } : {}),
     })),
     p_mapa: (f.mapa ?? []).map((m) => ({
       vista: m.vista,

@@ -18,6 +18,7 @@ import {
   type TipoMovimento,
   type UnidadeInsumo,
 } from '@/features/insumos/insumos';
+import type { LinhaMargemBanco } from '@/features/insumos/margem';
 
 const LOTES = 'id, insumo_id, lote, validade, quantidade_inicial, saldo, custo_unitario, fornecedor, sem_lote, criado_em';
 const MOVIMENTOS = `
@@ -170,6 +171,12 @@ export const insumosRepo = {
     return ordenarLotes((rows ?? []).map(paraLote));
   },
 
+  /** Lotes de verdade (sem o "sem lote") de todos os insumos da clínica, para escolher na evolução. */
+  async lotesDaClinica(clinicaId: string): Promise<LoteInsumo[]> {
+    const rows = await unwrap(_lotes().eq('clinica_id', clinicaId).eq('sem_lote', false));
+    return ordenarLotes((rows ?? []).map(paraLote));
+  },
+
   /** Os últimos movimentos do insumo (pede a permissão Estoque; sem ela a RLS devolve vazio). */
   async movimentos(insumoId: string, limite = 100): Promise<MovimentoInsumo[]> {
     const rows = await unwrap(_movimentos().eq('insumo_id', insumoId).order('criado_em', { ascending: false }).limit(limite));
@@ -205,6 +212,7 @@ export const insumosRepo = {
         p_lote: r.lote.trim() || undefined,
         p_validade: r.validade || undefined,
         p_fornecedor: r.fornecedor.trim() || undefined,
+        ...(r.lancar ? { p_lancar_financeiro: true, p_vencimento: r.vencimento || undefined } : {}),
       }),
     );
   },
@@ -222,6 +230,19 @@ export const insumosRepo = {
         p_observacao: observacao.trim() || undefined,
       }),
     );
+  },
+
+  /** Margem por procedimento no período (AAAA-MM-DD, até 366 dias; pede a permissão Financeiro). */
+  async margem(clinicaId: string, de: string, ate: string): Promise<LinhaMargemBanco[]> {
+    const rows = await unwrap(supabase.rpc('margem_procedimentos', { p_clinica: clinicaId, p_de: de, p_ate: ate }));
+    return (rows ?? []).map((r) => ({
+      servicoId: r.servico_id,
+      servicoNome: r.servico_nome,
+      atendimentos: Number(r.atendimentos),
+      receita: Number(r.receita),
+      custoInsumos: Number(r.custo_insumos),
+      comissao: Number(r.comissao),
+    }));
   },
 
   async receita(servicoId: string): Promise<ItemReceitaSalvo[]> {

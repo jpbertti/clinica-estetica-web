@@ -47,6 +47,8 @@ export function ResultadoMes({ clinicaId }: { clinicaId: string }) {
     { rotulo: rotulo('estornos'), par: r.estornos, sinal: '-' as const },
     { rotulo: t('financeiro.resReceitaLiquida'), par: r.receitaLiquida, sinal: '=' as const },
     { rotulo: rotulo('custo_produtos'), par: r.custoProdutos, sinal: '-' as const },
+    { rotulo: rotulo('custo_insumos'), par: r.custoInsumos, sinal: '-' as const },
+    ...(r.perdasInsumos.mes || r.perdasInsumos.anterior ? [{ rotulo: rotulo('perdas_insumos'), par: r.perdasInsumos, sinal: '-' as const }] : []),
     { rotulo: rotulo('comissoes'), par: r.comissoes, sinal: '-' as const },
     ...r.despesasPorCategoria.map((d) => ({ rotulo: rotulo(d.chave), par: d, sinal: '-' as const })),
     { rotulo: t('financeiro.resResultado'), par: r.resultado, sinal: '=' as const, destaque: true },
@@ -138,6 +140,8 @@ export function ResultadoMes({ clinicaId }: { clinicaId: string }) {
               <Linha rotulo={rotulo('estornos')} par={r.estornos} />
               <Linha rotulo={t('financeiro.resReceitaLiquida')} par={r.receitaLiquida} forte />
               <Linha rotulo={rotulo('custo_produtos')} par={r.custoProdutos} />
+              <Linha rotulo={rotulo('custo_insumos')} par={r.custoInsumos} />
+              {(r.perdasInsumos.mes || r.perdasInsumos.anterior) !== 0 && <Linha rotulo={rotulo('perdas_insumos')} par={r.perdasInsumos} />}
               <Linha rotulo={rotulo('comissoes')} par={r.comissoes} />
             </ul>
           </section>

@@ -37,6 +37,9 @@ import {
 import { MapaAplicacao } from '@/features/evolucao/MapaAplicacao';
 import type { ProdutoRecente } from '@/repositories/evolucoes';
 import { LeituraEvolucao } from '@/features/evolucao/LeituraEvolucao';
+import { insumosRepo, type LoteInsumo } from '@/repositories/insumos';
+import { EstoqueDoProduto } from '@/features/insumos/EstoqueDoProduto';
+import type { InsumoResumo } from '@/features/insumos/insumos';
 
 interface Form {
   procedimento: string;
@@ -92,6 +95,17 @@ export default function EvolucaoPage() {
     queryKey: ['evolucao', 'produtosRecentes', clinicaId],
     enabled: !!clinicaId,
     queryFn: () => evolucoesRepo.produtosRecentes(clinicaId as string),
+  });
+  // Estoque de insumos (11.4): ligar o produto ao insumo e ao lote. Sem insumo, nada muda na tela.
+  const insumos = useQuery({
+    queryKey: ['insumos', 'lista', clinicaId],
+    enabled: !!clinicaId,
+    queryFn: () => insumosRepo.listar(clinicaId as string),
+  });
+  const lotes = useQuery({
+    queryKey: ['insumos', 'lotesClinica', clinicaId],
+    enabled: !!clinicaId && (insumos.data?.length ?? 0) > 0,
+    queryFn: () => insumosRepo.lotesDaClinica(clinicaId as string),
   });
 
   const appt = q.data?.appt ?? null;
@@ -161,6 +175,8 @@ export default function EvolucaoPage() {
           setForm={setForm}
           dataAtendimento={appt.dataHora}
           recentes={recentes.data ?? []}
+          insumos={insumos.data ?? []}
+          lotes={lotes.data ?? []}
           erroLinha={erroLinha}
         />
       ) : evolucao ? (
@@ -214,12 +230,16 @@ function FormularioEvolucao({
   setForm,
   dataAtendimento,
   recentes,
+  insumos,
+  lotes,
   erroLinha,
 }: {
   form: Form;
   setForm: (f: Form) => void;
   dataAtendimento: string;
   recentes: ProdutoRecente[];
+  insumos: InsumoResumo[];
+  lotes: LoteInsumo[];
   erroLinha: number | null;
 }) {
   const t = useT();
@@ -255,6 +275,9 @@ function FormularioEvolucao({
     }
     muda('produtos', lista);
   };
+  // Do estoque: o nome, a unidade e o lote vêm do insumo, sem puxar o último uso digitado.
+  const mudaEstoque = (i: number, p: Partial<ProdutoEvolucao>) =>
+    muda('produtos', form.produtos.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
   return (
     <div className="space-y-4">
@@ -347,11 +370,21 @@ function FormularioEvolucao({
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
+              {insumos.length > 0 && (
+                <EstoqueDoProduto indice={i} produto={p} insumos={insumos} lotes={lotes} onChange={(m) => mudaEstoque(i, m)} />
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
-                <Input label={t('evolucao.lote')} value={p.lote} maxLength={LIMITES.lote} onChange={(e) => mudaProduto(i, { lote: e.target.value })} />
+                <Input
+                  label={t('evolucao.lote')}
+                  value={p.lote}
+                  maxLength={LIMITES.lote}
+                  disabled={!!p.loteId}
+                  onChange={(e) => mudaProduto(i, { lote: e.target.value })}
+                />
                 <Input
                   label={t('evolucao.validade')}
                   type="date"
+                  disabled={!!p.loteId}
                   value={p.validade}
                   onChange={(e) => mudaProduto(i, { validade: e.target.value })}
                   error={vencido ? t('evolucao.vencido') : undefined}
@@ -368,6 +401,7 @@ function FormularioEvolucao({
                     id={`unidade-${i}`}
                     className="input-field"
                     value={p.unidade}
+                    disabled={!!p.insumoId}
                     onChange={(e) => mudaProduto(i, { unidade: e.target.value as ProdutoEvolucao['unidade'] })}
                   >
                     <option value="">{t('evolucao.semUnidade')}</option>
