@@ -27,6 +27,7 @@ export const ICONES_SISTEMA_USADOS = [
   'orcamentos',
   'vazio-profissionais',
   'produtos',
+  'insumos',
   'caixa-registradora',
   'link-pagamento',
   'cupom',

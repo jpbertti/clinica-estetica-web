@@ -24,6 +24,7 @@ import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsC
 import { ResumoRetornos } from '@/features/retornos/ResumoRetornos';
 import { ResumoAniversarios } from '@/features/aniversarios/ResumoAniversarios';
 import { ResumoOrcamentos } from '@/features/orcamentos/ResumoOrcamentos';
+import { ResumoInsumos } from '@/features/insumos/ResumoInsumos';
 import { moeda, dataBR, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
@@ -321,6 +322,12 @@ export default function AdminDashboardPage() {
             {clinicaAtivaId && (
               <div className="order-4 empty:hidden">
                 <ResumoOrcamentos clinicaId={clinicaAtivaId} />
+              </div>
+            )}
+
+            {clinicaAtivaId && (
+              <div className="order-4 empty:hidden">
+                <ResumoInsumos clinicaId={clinicaAtivaId} />
               </div>
             )}
 

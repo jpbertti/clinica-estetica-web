@@ -16,7 +16,7 @@ const TELAS: Record<string, string[]> = {
   'src/components/layouts/AdminShell.tsx': [
     'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes2', 'retorno-cliente',
     'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento',
-    'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair',
+    'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair', 'insumos',
   ],
   'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
     'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',

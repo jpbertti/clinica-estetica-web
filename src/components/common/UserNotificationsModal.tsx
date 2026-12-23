@@ -25,6 +25,7 @@ import {
   UserPlus,
   Wallet,
   X,
+  FlaskConical,
 } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
 import { configuracoesRepo } from '@/repositories/configuracoes';
@@ -71,6 +72,7 @@ function iconFor(tipo?: string | null, className = 'h-5 w-5') {
     case 'link_pagamento': return <Link2 className={className} />;
     case 'aniversario': return <Cake className={className} />;
     case 'orientacoes': return <HeartPulse className={className} />;
+    case 'insumos_alerta': return <FlaskConical className={className} />;
     default: return <Bell className={className} />;
   }
 }
@@ -100,6 +102,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'link_pagamento': return t('notificacoesUsuario.cat.linkPagamento');
     case 'aniversario': return t('notificacoesUsuario.cat.aniversario');
     case 'orientacoes': return t('notificacoesUsuario.cat.orientacoes');
+    case 'insumos_alerta': return t('notificacoesUsuario.cat.insumos');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -357,6 +360,14 @@ export function linkCobrancaDaNotificacao(n: NotificationModel, pathname: string
   return null;
 }
 
+/** Alerta do estoque de insumos (11.4): abre a lista de insumos na área de quem recebeu. */
+export function linkInsumosDaNotificacao(n: NotificationModel, pathname: string): string | null {
+  if (n.tipo !== 'insumos_alerta') return null;
+  if (pathname.startsWith('/admin')) return '/admin/insumos';
+  if (pathname.startsWith('/profissional')) return '/profissional/insumos';
+  return null;
+}
+
 function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onClose: () => void; onSair: () => void }) {
   const t = useT();
   const navigate = useNavigate();
@@ -368,6 +379,7 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
   const linkOrientacao = linkOrientacaoDaNotificacao(n);
   const linkAvaliar = linkAvaliarDaNotificacao(n);
   const linkAvaliacaoBaixa = linkAvaliacaoBaixaDaNotificacao(n, pathname);
+  const linkInsumos = linkInsumosDaNotificacao(n, pathname);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -503,6 +515,18 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
                 }}
               >
                 {t('notificacoesUsuario.verParaRetornar')}
+              </Button>
+            )}
+
+            {linkInsumos && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkInsumos);
+                }}
+              >
+                {t('notificacoesUsuario.verInsumos')}
               </Button>
             )}
 

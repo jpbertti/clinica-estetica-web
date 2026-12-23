@@ -28,6 +28,7 @@ const IC = {
   orcamentos: iconeSistema('orcamentos'),
   profissionais: iconeSistema('vazio-profissionais'),
   produtos: iconeSistema('produtos'),
+  insumos: iconeSistema('insumos'),
   caixa: iconeSistema('caixa-registradora'),
   links: iconeSistema('link-pagamento'),
   financeiro: iconeSistema('financeiro'),
@@ -66,7 +67,14 @@ const MENU: NavEntrada[] = [
     filhos: [{ ...CLIENTES, label: 'navegacao.listaClientes', icon: IC.clientes }, RETORNOS, ANIVERSARIOS, ORCAMENTOS],
   },
   { to: '/admin/profissionais', label: 'navegacao.profissionais', icon: IC.profissionais },
-  { to: '/admin/produtos', label: 'navegacao.produtos', icon: IC.produtos },
+  {
+    label: 'navegacao.produtos',
+    icon: IC.produtos,
+    filhos: [
+      { to: '/admin/produtos', label: 'navegacao.vendaProdutos', icon: IC.produtos },
+      { to: '/admin/insumos', label: 'navegacao.insumos', icon: IC.insumos },
+    ],
+  },
   {
     label: 'navegacao.caixa',
     icon: IC.caixa,
