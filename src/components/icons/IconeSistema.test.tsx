@@ -14,7 +14,7 @@ const RAIZ = path.resolve(__dirname, '../../..');
 /** Telas já trocadas e os ícones que o usuário escolheu para cada uma (DESIGN.md › Ícones ilustrados). */
 const TELAS: Record<string, string[]> = {
   'src/components/layouts/AdminShell.tsx': [
-    'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes', 'retorno-cliente',
+    'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes2', 'retorno-cliente',
     'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento',
     'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair',
   ],
@@ -105,7 +105,7 @@ describe('ícones ilustrados: mesmo tamanho', () => {
   });
 
   it('a peça trava um tamanho só, mesmo que a tela peça outro', () => {
-    const Icone = iconeSistema('clientes');
+    const Icone = iconeSistema('clientes2');
     for (const pedido of ['h-4 w-4', 'h-5 w-5', 'h-10 w-10', 'relative h-5 w-5 shrink-0']) {
       const { container, unmount } = render(<Icone className={pedido} />);
       const classes = container.querySelector('img')!.className.split(' ');
@@ -153,10 +153,10 @@ describe('IconeSistema', () => {
   });
 
   it('desenha a imagem sem texto para leitor de tela', () => {
-    const Icone = iconeSistema('clientes');
+    const Icone = iconeSistema('clientes2');
     const { container } = render(<Icone className="h-5 w-5" />);
     const img = container.querySelector('img');
-    expect(img?.getAttribute('src')).toBe('/icons/icones-sistema/clientes.avif');
+    expect(img?.getAttribute('src')).toBe('/icons/icones-sistema/clientes2.avif');
     expect(img?.getAttribute('alt')).toBe('');
     expect(img?.getAttribute('aria-hidden')).toBe('true');
   });
@@ -275,6 +275,14 @@ describe('IconeSistema', () => {
     expect(ler(`${C}AdminPagamentosPage.tsx`)).toMatch(/icone=\{<Cartao \/>\}\s*titulo=\{t\('gatewayPagamento.active'\)\}/);
     expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).toMatch(/icone=\{<Desconto \/>\}/);
     expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).not.toMatch(/BadgePercent/);
+  });
+
+  it('clientes2 em todo o sistema: o clientes antigo não é usado em nenhuma tela', () => {
+    expect(ICONES_SISTEMA_USADOS).not.toContain('clientes' as never);
+    const usam = arquivosDo(path.join(RAIZ, 'src'))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+      .filter((f) => /iconeSistema\(['"]clientes['"]\)/.test(readFileSync(f, 'utf8')));
+    expect(usam).toEqual([]);
   });
 
   it('Caixa: o ícone de traço da sangria (TrendingDown) saiu de vez', () => {
