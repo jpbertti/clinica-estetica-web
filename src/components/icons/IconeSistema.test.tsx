@@ -277,6 +277,11 @@ describe('IconeSistema', () => {
     expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).not.toMatch(/BadgePercent/);
   });
 
+  it('Caixa: o ícone de traço da sangria (TrendingDown) saiu de vez', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
+    expect(fonte).not.toMatch(/TrendingDown/);
+  });
+
   it('Link de pagamento: item de agendamento com calendario, produto com produtos e valor livre com valor-livre', () => {
     for (const [tipo, nome] of [['agendamento', 'calendario'], ['produto', 'produtos'], ['livre', 'valor-livre']] as const) {
       const { container, unmount } = render(<IconeItemLink tipo={tipo} />);
