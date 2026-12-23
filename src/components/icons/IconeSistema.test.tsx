@@ -45,7 +45,7 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
-  'src/pages/admin/clientes/AdminDetalhesClientePage.tsx': [
+  'src/features/clientes/iconesAbasFicha.tsx': [
     'informacoes', 'calendario', 'produtos', 'vazio-pacotes', 'orcamentos', 'link-pagamento', 'vazio-avaliacoes', 'linha-tempo',
     'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
   ],

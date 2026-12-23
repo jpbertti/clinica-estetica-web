@@ -1,7 +1,6 @@
 // Ficha da cliente (admin e profissional). Estado num reducer e carregamento em
 // useFichaCliente; abas, listas e diálogos em features/clientes. Aqui só a composição.
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { PaymentDialog } from '@/components/dialogs/PaymentDialog';
@@ -31,23 +30,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { dataBR, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
-
-// Ícones das abas (biblioteca do sistema, todos do mesmo tamanho).
-const Informacoes = iconeSistema('informacoes');
-const Calendario = iconeSistema('calendario');
-const Produtos = iconeSistema('produtos');
-const Pacotes = iconeSistema('vazio-pacotes');
-const Orcamentos = iconeSistema('orcamentos');
-const LinkPagamento = iconeSistema('link-pagamento');
-const Avaliacoes = iconeSistema('vazio-avaliacoes');
-const LinhaTempo = iconeSistema('linha-tempo');
-const Prontuario = iconeSistema('prontuario');
-const Evolucao = iconeSistema('minha-evolucao');
-const Orientacoes = iconeSistema('orientacao-pos-atendimento');
-const Termos = iconeSistema('termo-consentimento');
-const Fotos = iconeSistema('vazio-fotos');
-const Fidelidade = iconeSistema('vazio-fidelidade');
-const Acessos = iconeSistema('acessos');
+import { Informacoes, Calendario, Produtos, Pacotes, Orcamentos, LinkPagamento, Avaliacoes, LinhaTempo, Prontuario, Evolucao, Orientacoes, Termos, Fotos, Fidelidade, Acessos } from '@/features/clientes/iconesAbasFicha';
 
 export default function AdminDetalhesClientePage() {
   const navigate = useNavigate();
