@@ -250,8 +250,9 @@ UPDATE public.agendamentos SET sinal_exigido_ate = now() - interval '1 minute'
 UPDATE public.agendamentos SET valor_pago = 30, pagamento_tipo = 'sinal' WHERE id = pg_temp.id('r_paga');
 INSERT INTO public.pagamentos_transacoes (clinica_id, agendamento_id, gateway_payment_id, metodo, tipo, valor, status)
 VALUES (pg_temp.id('c1'), pg_temp.id('r_pix'), 'pay_faltas_pix', 'pix', 'sinal', 30, 'pendente');
+INSERT INTO _ret SELECT 'cron', to_jsonb(public.fn_cancelar_reservas_sem_sinal());
 SELECT pg_temp.ok('R8 o cron cancela só a reserva sem pagamento',
-    public.fn_cancelar_reservas_sem_sinal() = 1
+    pg_temp.ret('cron') = '1'::jsonb
     AND (pg_temp.ag(pg_temp.id('r1'))).status = 'cancelado'
     AND (pg_temp.ag(pg_temp.id('r_paga'))).status = 'pendente'
     AND (pg_temp.ag(pg_temp.id('r_pix'))).status = 'pendente');
@@ -305,11 +306,11 @@ SELECT pg_temp.ok('B10 liberada: não pede sinal',
 RESET ROLE;
 SELECT pg_temp.dono();
 SELECT pg_temp.como(pg_temp.id('cli'));
-SELECT pg_temp.ok('B11 liberada, reserva sem sinal', r IS NULL AND (SELECT sinal_exigido_ate IS NULL
-    FROM public.agendamentos WHERE id = pg_temp.id('b_lib')), r)
+SELECT pg_temp.ok('B11 liberada, reserva', r IS NULL, r)
   FROM (SELECT pg_temp.reservar('b_lib', 'cli', pg_temp.quando(66, 10)) AS r) x;
 RESET ROLE;
 SELECT pg_temp.dono();
+SELECT pg_temp.ok('B11b e a reserva não pede sinal', (pg_temp.ag(pg_temp.id('b_lib'))).sinal_exigido_ate IS NULL);
 SELECT pg_temp.falta('f4', 'cli', 5);
 SELECT pg_temp.como(pg_temp.id('a1'));
 INSERT INTO _ret SELECT 'sit_nova', public.faltas_da_cliente(pg_temp.id('c1'), pg_temp.id('cli'));
@@ -323,9 +324,10 @@ SELECT pg_temp.dono();
 -- C. Cancelar fora do prazo (prazo da clínica: 30 dias)
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.como(pg_temp.id('cli2'));
-SELECT pg_temp.ok('C1 a cliente sem faltas reserva daqui a 10 dias, sem sinal', r IS NULL
-    AND (SELECT sinal_exigido_ate IS NULL FROM public.agendamentos WHERE id = pg_temp.id('c_taxa')), r)
+SELECT pg_temp.ok('C1 a cliente sem faltas reserva daqui a 10 dias', r IS NULL, r)
   FROM (SELECT pg_temp.reservar('c_taxa', 'cli2', pg_temp.quando(10, 9)) AS r) x;
+SELECT pg_temp.ok('C1b sem faltas, a reserva não pede sinal',
+    (SELECT sinal_exigido_ate IS NULL FROM public.agendamentos WHERE id = pg_temp.id('c_taxa')));
 INSERT INTO _ret SELECT 'prev', public.previa_cancelamento(pg_temp.id('c_taxa'));
 SELECT pg_temp.ok('C2 a prévia mostra a taxa de 30 por cento',
     NOT (pg_temp.ret('prev') ->> 'dentro_prazo')::BOOLEAN
