@@ -82,6 +82,8 @@ export const ICONES_SISTEMA_USADOS = [
   'entrada',
   'saida',
   'sangria',
+  'desconto',
+  'valor-livre',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];

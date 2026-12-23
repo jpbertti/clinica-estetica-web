@@ -8,7 +8,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { CalendarDays, CalendarPlus, Link2, Minus, Plus, Tag, Trash2 } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Link2, Minus, Plus, Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { linksPagamentoRepo, type AgendamentoEmAberto } from '@/repositories/linksPagamento';
 import { pagamentosRepo } from '@/repositories/pagamentos';
@@ -44,6 +45,9 @@ import {
 import { humanizeError } from '@/lib/errors';
 import { dataHoraBR, mascaraTelefone, moeda } from '@/utils/format';
 import { useT } from '@/i18n';
+import { cn } from '@/lib/cn';
+
+const ValorLivre = iconeSistema('valor-livre');
 
 let seq = 0;
 const novaChave = () => `l${++seq}`;
@@ -295,7 +299,7 @@ export default function AdminLinkPagamentoFormPage() {
               </Button>
               <Button
                 variant="outline"
-                leftIcon={<Tag className="h-4 w-4" />}
+                leftIcon={<ValorLivre className="h-4 w-4" />}
                 onClick={() => adicionar({ tipo: 'livre', refId: null, nome: '', quantidade: 1, valorUnitario: 0 })}
               >
                 {t('link.addLivre')}
@@ -342,7 +346,7 @@ export default function AdminLinkPagamentoFormPage() {
                         <span className="font-semibold text-ink">{moeda(i.valorUnitario)}</span>
                       </p>
                     ) : (
-                      <div className="grid grid-cols-2 items-end gap-3">
+                      <div className={cn('grid items-end gap-3', i.tipo === 'produto' ? 'grid-cols-2' : 'grid-cols-1')}>
                         {i.tipo === 'produto' ? (
                           <div>
                             <p className="label">{t('link.quantidade')}</p>
@@ -368,9 +372,7 @@ export default function AdminLinkPagamentoFormPage() {
                               </button>
                             </div>
                           </div>
-                        ) : (
-                          <span />
-                        )}
+                        ) : null}
                         <MoneyInput
                           label={i.tipo === 'produto' ? t('link.valorUnidade') : t('link.valor')}
                           aria-label={t('link.valorDe', { nome: i.nome || t('link.tipo.livre') })}
