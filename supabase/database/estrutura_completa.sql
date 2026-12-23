@@ -25899,7 +25899,7 @@ DECLARE
     v_n INT := 0;
 BEGIN
     FOR r IN
-        SELECT a.id, a.clinica_id, a.cliente_id, a.data_hora, s.nome AS servico, c.slug, c.nome AS clinica
+        SELECT a.id, a.clinica_id, a.cliente_id, a.data_hora, s.nome AS servico, c.slug
           FROM public.agendamentos a
           JOIN public.servicos s ON s.id = a.servico_id
           JOIN public.clinicas c ON c.id = a.clinica_id
