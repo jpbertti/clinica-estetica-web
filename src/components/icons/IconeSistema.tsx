@@ -84,6 +84,13 @@ export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
 
 export const TAMANHO_ICONE_SISTEMA = 'h-7 w-7 -my-1';
 
+/**
+ * Única exceção ao tamanho único, a pedido do usuário: o desenho do `copiar`
+ * enche mais o quadro e parecia maior que os outros, então fica em 24px.
+ */
+export const TAMANHO_ICONE_MENOR = 'h-6 w-6 -my-0.5';
+const ICONES_MENORES: ReadonlySet<NomeIconeSistema> = new Set(['copiar']);
+
 export const caminhoIconeSistema = (nome: NomeIconeSistema) => `/icons/icones-sistema/${nome}.webp`;
 
 /** Componente no mesmo formato dos ícones do lucide (`className` só), para os menus. */
@@ -98,7 +105,7 @@ export function iconeSistema(nome: NomeIconeSistema): ComponentType<{ className?
         decoding="async"
         draggable={false}
         data-icone-sistema={nome}
-        className={cn('icone-sistema object-contain', className, TAMANHO_ICONE_SISTEMA)}
+        className={cn('icone-sistema object-contain', className, ICONES_MENORES.has(nome) ? TAMANHO_ICONE_MENOR : TAMANHO_ICONE_SISTEMA)}
       />
     );
   }
