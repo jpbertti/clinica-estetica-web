@@ -1,7 +1,8 @@
 -- ============================================================================
 -- Auditoria 12/12, V4: reserva em massa e lista de espera sem limite
 -- ----------------------------------------------------------------------------
--- Quando a própria cliente reserva: no máximo 3 pendentes futuros por clínica
+-- Quando a própria cliente reserva: no máximo 5 agendamentos em aberto
+-- (pendentes ou confirmados, futuros, fora sessão de pacote) por clínica (13.2)
 -- e 5 reservas criadas por hora. Lista de espera: uma entrada aberta por
 -- clínica. A equipe da clínica não tem limite.
 --
@@ -106,35 +107,55 @@ BEGIN
                             ('s1', s1), ('s2', s2), ('cli', cli), ('cli2', cli2);
 END $$;
 
--- ── Pendentes por clínica ──────────────────────────────────────────────────
+-- ── Em aberto por clínica ──────────────────────────────────────────────────
+-- As reservas saem da conta "por hora" para testar só o limite em aberto.
+CREATE FUNCTION pg_temp.envelhecer() RETURNS VOID LANGUAGE sql AS $$
+    UPDATE public.agendamentos SET criado_em = criado_em - interval '2 hours'
+     WHERE cliente_id = pg_temp.id('cli') AND criado_em > now() - interval '1 hour';
+$$;
 SELECT pg_temp.como(pg_temp.id('cli'));
-SELECT pg_temp.ok('R1 a cliente reserva 3 horários pendentes na Bella',
+SELECT pg_temp.ok('R1 a cliente reserva 5 horários na Bella',
     pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-03 09:00-03') IS NULL
     AND pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-04 09:00-03') IS NULL
-    AND pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-05 09:00-03') IS NULL);
-SELECT pg_temp.ok('R2 a 4ª pendente na mesma clínica é recusada com mensagem',
+    AND pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-05 09:00-03') IS NULL
+    AND pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-06 09:00-03') IS NULL
+    AND pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-07 09:00-03') IS NULL);
+SELECT pg_temp.ok('R2 a 6ª em aberto na mesma clínica é recusada com mensagem',
     r = public.msg('reserva.limite_pendentes'), r)
-  FROM (SELECT pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-06 09:00-03') AS r) x;
+  FROM (SELECT pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-08 09:00-03') AS r) x;
 SELECT pg_temp.ok('R3 a tela pergunta antes e recebe a mesma mensagem',
     public.limite_reserva_cliente(pg_temp.id('c1')) = public.msg('reserva.limite_pendentes'),
     public.limite_reserva_cliente(pg_temp.id('c1')));
-SELECT pg_temp.ok('R4 sem limite na outra clínica, a pergunta volta vazia',
+RESET ROLE;
+SELECT pg_temp.sem_jwt();
+SELECT pg_temp.envelhecer();
+-- A clínica confirma uma: confirmada continua em aberto.
+UPDATE public.agendamentos SET status = 'confirmado'
+ WHERE cliente_id = pg_temp.id('cli') AND data_hora = timestamptz '2033-01-04 09:00-03';
+SELECT pg_temp.como(pg_temp.id('cli'));
+SELECT pg_temp.ok('R4 confirmada também conta: segue no limite',
+    public.limite_reserva_cliente(pg_temp.id('c1')) = public.msg('reserva.limite_pendentes'),
+    public.limite_reserva_cliente(pg_temp.id('c1')));
+SELECT pg_temp.ok('R4b sem limite na outra clínica, a pergunta volta vazia',
     public.limite_reserva_cliente(pg_temp.id('c2')) IS NULL);
 RESET ROLE;
 SELECT pg_temp.sem_jwt();
 
--- A clínica cancela uma: abre vaga para outra pendente.
+-- A clínica cancela uma: abre vaga para outra.
 UPDATE public.agendamentos SET status = 'cancelado'
  WHERE cliente_id = pg_temp.id('cli') AND data_hora = timestamptz '2033-01-05 09:00-03';
 SELECT pg_temp.como(pg_temp.id('cli'));
 SELECT pg_temp.ok('R5 cancelada não conta: reserva de novo na Bella',
     r IS NULL, r)
-  FROM (SELECT pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-07 09:00-03') AS r) x;
+  FROM (SELECT pg_temp.reserva('c1', 'p1', 's1', timestamptz '2033-01-09 09:00-03') AS r) x;
 
 -- ── Criadas por hora (todas as clínicas) ───────────────────────────────────
--- Já criou 4 nesta hora. A 5ª (na Renova) passa; a 6ª não.
+-- Já criou 1 nesta hora; mais 3 na Renova somam 4. A 5ª passa; a 6ª não.
 SELECT pg_temp.ok('R6 a 5ª reserva da hora passa (outra clínica)',
-    r IS NULL, r)
+    pg_temp.reserva('c2', 'p2', 's2', timestamptz '2033-01-13 10:00-03') IS NULL
+    AND pg_temp.reserva('c2', 'p2', 's2', timestamptz '2033-01-14 10:00-03') IS NULL
+    AND pg_temp.reserva('c2', 'p2', 's2', timestamptz '2033-01-17 10:00-03') IS NULL
+    AND r IS NULL, r)
   FROM (SELECT pg_temp.reserva('c2', 'p2', 's2', timestamptz '2033-01-10 10:00-03') AS r) x;
 SELECT pg_temp.ok('R7 a 6ª reserva na mesma hora é recusada com mensagem',
     r = public.msg('reserva.limite_hora'), r)
@@ -145,8 +166,8 @@ SELECT pg_temp.ok('R8 mandar criado_em no passado não escapa do limite',
                                now() - interval '3 hours') AS r) x;
 RESET ROLE;
 SELECT pg_temp.sem_jwt();
-SELECT pg_temp.ok('R9 ficaram 5 reservas da cliente (as recusadas não entraram)',
-    count(*) = 5, count(*)::text)
+SELECT pg_temp.ok('R9 ficaram 10 reservas da cliente (as recusadas não entraram)',
+    count(*) = 10, count(*)::text)
   FROM public.agendamentos WHERE cliente_id = pg_temp.id('cli') AND data_hora >= '2033-01-01';
 
 -- ── A equipe não tem limite ────────────────────────────────────────────────
