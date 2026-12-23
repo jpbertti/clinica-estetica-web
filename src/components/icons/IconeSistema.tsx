@@ -82,6 +82,11 @@ export const ICONES_SISTEMA_USADOS = [
   'entrada',
   'saida',
   'sangria',
+  'desconto',
+  'valor-livre',
+  'clientes2',
+  'faturamento',
+  'ticket-medio',
   'insumos',
 ] as const;
 

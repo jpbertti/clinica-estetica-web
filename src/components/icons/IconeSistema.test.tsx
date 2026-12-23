@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { PixIcon } from './MarcaIcons';
 import { WhatsAppIcon } from './WhatsAppIcon';
 import { ICONES_SISTEMA_USADOS, TAMANHO_ICONE_SISTEMA, caminhoIconeSistema, iconeSistema } from './IconeSistema';
+import { IconeItemLink } from '@/features/linksPagamento/ItensLink';
+import { IconeItem } from '@/features/orcamentos/ItensOrcamento';
 
 const RAIZ = path.resolve(__dirname, '../../..');
 
@@ -40,7 +42,10 @@ const TELAS: Record<string, string[]> = {
     'vazio-fidelidade', 'vazio-movimentos', 'calendario-confirmado', 'produtos', 'vazio-pacotes',
   ],
   'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao'],
-  'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado'],
+  'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
+  'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
+  'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
+  'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria'],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
   'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao', 'copiar'],
@@ -61,8 +66,9 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/modelos/ModelosFichaPage.tsx': ['ficha-anamnese', 'copiar'],
   'src/pages/admin/orcamentos/AdminOrcamentoPage.tsx': ['copiar'],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
-    'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
-    'venda-servico', 'orcamentos', 'desempenho-operacional',
+    'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'venda-produtos',
+    'venda-servico', 'orcamentos', 'desempenho-operacional', 'clientes2', 'faturamento', 'calendario', 'produtos',
+    'calendario-confirmado', 'ticket-medio',
   ],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
@@ -194,13 +200,28 @@ describe('IconeSistema', () => {
     expect(fonte).not.toMatch(/<CreditCard \/>/);
   });
 
-  it('Relatórios do admin: os 10 relatórios ilustrados; os cartões de resumo seguem de traço', () => {
+  it('Relatórios do admin: os 10 relatórios e os 6 cartões de resumo ilustrados', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/relatorios/AdminRelatoriosPage.tsx'), 'utf8');
     const lista = fonte.slice(fonte.indexOf('const REPORTS'), fonte.indexOf('];', fonte.indexOf('const REPORTS')));
     for (const tracoQueSai of ['Wallet', 'PiggyBank', 'ShoppingBag', 'Ticket', 'Clock', 'Users', 'BarChart3', 'FileText', 'Activity']) {
       expect(lista, tracoQueSai).not.toMatch(new RegExp(`icon: ${tracoQueSai} }`));
     }
     expect(lista).toMatch(/icon: Desempenho }/);
+    // O relatório de clientes usa o clientes2.
+    expect(lista).toMatch(/adminRelatorios\.cli\.title'.*icon: Clientes2 }/);
+    // Cartões de resumo: cada título com o seu ícone.
+    const resumo: [string, string][] = [
+      ["adminRelatorios.sum.totalRevenue", 'Faturamento'],
+      ["painel.revenueProc", 'Calendario'],
+      ["painel.revenueProd", 'Produtos'],
+      ["profissional.rel.appointments", 'CalendarioConfirmado'],
+      ["adminRelatorios.sum.avgTicket", 'TicketMedio'],
+      ["adminRelatorios.sum.newClients", 'Clientes2'],
+    ];
+    for (const [titulo, icone] of resumo) {
+      expect(fonte, titulo).toMatch(new RegExp(`title=\\{t\\('${titulo.replace(/\./g, '\\.')}'\\)\\}\\s*value=\\{[^}]*\\}\\s*icon=\\{<${icone} />\\}`));
+    }
+    expect(fonte).not.toMatch(/import \{[^}]*\b(DollarSign|CalendarDays|ShoppingBag|Wallet|Users)\b[^}]*\} from 'lucide-react'/);
   });
 
   it('Detalhes da clínica: comodidades, formas de pagamento, redes e atalhos ilustrados', () => {
@@ -250,9 +271,23 @@ describe('IconeSistema', () => {
       const fonte = ler(arquivo);
       for (const r of trechos) expect(fonte, `${arquivo}: ${r}`).not.toMatch(r);
     }
-    // Pagamento online ativo usa o cartão; o desconto máximo segue de traço até o ícone "desconto" chegar.
+    // Pagamento online ativo usa o cartão; o desconto máximo usa o desconto.
     expect(ler(`${C}AdminPagamentosPage.tsx`)).toMatch(/icone=\{<Cartao \/>\}\s*titulo=\{t\('gatewayPagamento.active'\)\}/);
-    expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).toMatch(/icone=\{<BadgePercent \/>\}/);
+    expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).toMatch(/icone=\{<Desconto \/>\}/);
+    expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).not.toMatch(/BadgePercent/);
+  });
+
+  it('Link de pagamento: item de agendamento com calendario, produto com produtos e valor livre com valor-livre', () => {
+    for (const [tipo, nome] of [['agendamento', 'calendario'], ['produto', 'produtos'], ['livre', 'valor-livre']] as const) {
+      const { container, unmount } = render(<IconeItemLink tipo={tipo} />);
+      expect(container.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema'), tipo).toBe(nome);
+      unmount();
+    }
+    // No catálogo (modal "Adicionar produtos", do link e do orçamento) o produto também é o produtos.
+    const { container } = render(<IconeItem tipo="produto" />);
+    expect(container.querySelector('[data-icone-sistema="produtos"]')).not.toBeNull();
+    const form = readFileSync(path.join(RAIZ, 'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx'), 'utf8');
+    expect(form).not.toMatch(/import \{[^}]*\bTag\b[^}]*\} from 'lucide-react'/);
   });
 
   it('Modelos: cada modelo da lista com o ícone do tipo; "compartilhar com a equipe" com equipe', () => {

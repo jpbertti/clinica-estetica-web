@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { BadgePercent } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig } from '@/stores/appConfig';
@@ -20,6 +19,7 @@ import { useEvento } from '@/hooks/useEvento';
 const CalendarioCancelado = iconeSistema('calendario-cancelado');
 
 const Cartao = iconeSistema('cartao');
+const Desconto = iconeSistema('desconto');
 
 export default function AdminTaxasFinanceirasPage() {
   const navigate = useNavigate();
@@ -123,7 +123,7 @@ export default function AdminTaxasFinanceirasPage() {
         <SecaoForm eyebrow={t('taxa.eyebrowDiscount')} titulo={t('taxa.discountSection')}>
           <div className={lista}>
             <LinhaValor
-              icone={<BadgePercent />}
+              icone={<Desconto />}
               titulo={t('taxa.maxDiscount')}
               apoio={t('taxa.maxDiscountHint')}
               sufixo="%" max={100} step={0.01}
