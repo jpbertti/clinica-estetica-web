@@ -1,7 +1,7 @@
 // O insumo (11.4): lotes com validade e o "sem lote" em falta, entrada que
 // cobre a falta primeiro, ajuste que não passa do saldo do lote, excluir só a
 // entrada ainda não usada e o histórico dos movimentos.
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
@@ -144,6 +144,36 @@ describe('o insumo', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Entrada registrada'));
     const rpc = sb.de('rpc:registrar_entrada_insumo')[0];
     expect(chamou(rpc, 'rpc', { p_insumo: 'i1', p_embalagens: 2, p_valor_total: 2400, p_lote: 'EF789' })).toBe(true);
+  });
+
+  it('lançar no financeiro: pede valor maior que zero e manda o vencimento', async () => {
+    const t = abrir();
+    await screen.findByText('Lote CD456');
+    await t.user.click(screen.getByRole('button', { name: 'Registrar entrada' }));
+    const dialogo = await screen.findByRole('dialog');
+    await t.user.click(within(dialogo).getByRole('checkbox', { name: /Lançar no financeiro/ }));
+    await t.user.click(within(dialogo).getByRole('button', { name: 'Registrar' }));
+    expect(await within(dialogo).findByText(/o valor precisa ser maior que zero/)).toBeInTheDocument();
+    expect(sb.de('rpc:registrar_entrada_insumo')).toHaveLength(0);
+
+    await t.user.type(within(dialogo).getByLabelText('Valor total pago'), '120000');
+    fireEvent.change(within(dialogo).getByLabelText('Vencimento da conta'), { target: { value: somarDias(hoje, 15) } });
+    await t.user.click(within(dialogo).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Entrada registrada'));
+    expect(
+      chamou(sb.de('rpc:registrar_entrada_insumo')[0], 'rpc', {
+        p_insumo: 'i1', p_embalagens: 1, p_valor_total: 1200, p_lancar_financeiro: true, p_vencimento: somarDias(hoje, 15),
+      }),
+    ).toBe(true);
+  });
+
+  it('sem a permissão Financeiro, a entrada não oferece lançar', async () => {
+    useAuth.setState({ hasPermissao: (k: string) => k === 'estoque' } as never);
+    const t = abrir();
+    await screen.findByText('Lote CD456');
+    await t.user.click(screen.getByRole('button', { name: 'Registrar entrada' }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).queryByRole('checkbox', { name: /Lançar no financeiro/ })).toBeNull();
   });
 
   it('ajuste: saída acima do saldo do lote não vai; dentro do saldo vai negativa', async () => {

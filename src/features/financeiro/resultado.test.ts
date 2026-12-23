@@ -26,6 +26,13 @@ describe('resultado do mês', () => {
     expect(r.despesasPorCategoria.map((d) => d.chave)).toEqual(['despesa_aluguel', 'despesa_insumos', 'saidas_caixa']);
   });
 
+  it('insumos (11.4): o custo dos usados e as perdas saem do resultado', () => {
+    const r = montarResultado([...LINHAS, L('custo_insumos', 400, 100), L('perdas_insumos', 30)]);
+    expect(r.custoInsumos).toEqual({ mes: 400, anterior: 100 });
+    expect(r.perdasInsumos).toEqual({ mes: 30, anterior: 0 });
+    expect(r.resultado).toEqual({ mes: 1490 - 60 - 400 - 30 - 96 - 2840, anterior: 200 });
+  });
+
   it('linha que falta vale zero', () => {
     const r = montarResultado([L('receita_servicos', 100)]);
     expect(r.resultado).toEqual({ mes: 100, anterior: 0 });

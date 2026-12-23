@@ -48,6 +48,10 @@ import { ConversaoView } from '@/features/orcamentos/ConversaoView';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { relatorioCupons, type RelatorioCupons } from '@/features/cuponsClinica/relatorio';
 import { RelatorioCuponsView } from '@/features/cuponsClinica/RelatorioCuponsView';
+import { insumosRepo } from '@/repositories/insumos';
+import { periodoDaMargem, relatorioMargem, type RelatorioMargem } from '@/features/insumos/margem';
+import { RelatorioMargemView } from '@/features/insumos/RelatorioMargemView';
+import { FeatureGate } from '@/features/flags/FeatureGate';
 
 /** Título longo: vai no PDF. */
 /** Nome do serviço, ou "Pacote X" quando o cupom foi num pacote. */
@@ -65,6 +69,7 @@ const CATEGORY_TITLE_KEY: Record<string, string> = {
   vendas_servicos: 'adminRelatorios.vserv.title',
   orcamentos: 'adminRelatorios.orc.title',
   cupons: 'adminRelatorios.cupons.title',
+  margem: 'insumos.margem.titulo',
 };
 
 /** Título curto na tela: já se está dentro de Relatórios (mesmo molde da profissional). */
@@ -79,6 +84,7 @@ const CATEGORY_SHORT_KEY: Record<string, string> = {
   vendas_servicos: 'relatorioDetalhe.short.vendas_servicos',
   orcamentos: 'adminRelatorios.orc.title',
   cupons: 'adminRelatorios.cupons.title',
+  margem: 'insumos.margem.titulo',
 };
 
 export default function AdminDetalhesRelatorioPage() {
@@ -108,6 +114,7 @@ export default function AdminDetalhesRelatorioPage() {
   const [commissions, setCommissions] = useState<CommissionLineRow[]>([]);
   const [conversao, setConversao] = useState<ResumoConversao | null>(null);
   const [cupons, setCupons] = useState<RelatorioCupons | null>(null);
+  const [margem, setMargem] = useState<{ relatorio: RelatorioMargem; cortado: boolean } | null>(null);
   const [comissaoProf, setComissaoProf] = useState<string>('');
 
   const isComissao = category === 'comissoes' || category === 'comissoes_produtos';
@@ -293,8 +300,28 @@ export default function AdminDetalhesRelatorioPage() {
         ],
       };
     }
+    if (category === 'margem' && margem && margem.relatorio.atendimentos > 0) {
+      const m = margem.relatorio;
+      const pct = (p: number | null) => (p == null ? t('insumos.margem.semReceita') : `${p.toFixed(1)}%`);
+      return {
+        titulo,
+        stats: [
+          { label: t('insumos.margem.total'), value: `${moeda(m.margem)} (${pct(m.pct)})` },
+          { label: t('insumos.margem.receita'), value: moeda(m.receita) },
+          { label: t('insumos.margem.insumos'), value: moeda(m.custoInsumos) },
+          { label: t('insumos.margem.comissao'), value: moeda(m.comissao) },
+        ],
+        tables: [
+          {
+            title: t('insumos.margem.porServico'),
+            columns: [t('comum.servico'), t('relatorioDetalhe.appointments'), t('insumos.margem.receita'), t('insumos.margem.insumos'), t('insumos.margem.comissao'), t('insumos.margem.margem'), '%'],
+            rows: m.porServico.map((x) => [x.servicoNome ?? t('insumos.margem.semServico'), x.atendimentos, moeda(x.receita), moeda(x.custoInsumos), moeda(x.comissao), moeda(x.margem), pct(x.pct)]),
+          },
+        ],
+      };
+    }
     return null;
-  }, [category, financial, operational, peak, clients, serviceSales, productSales, conversao, cupons, t, lang, DIAS_SEMANA]);
+  }, [category, financial, operational, peak, clients, serviceSales, productSales, conversao, cupons, margem, t, lang, DIAS_SEMANA]);
 
   const handleExport = () => {
     try {
@@ -334,6 +361,10 @@ export default function AdminDetalhesRelatorioPage() {
             u.agendamentoId && u.dataHora ? dataHoraCurta(u.dataHora, lang) : '',
             csvMoney(u.desconto),
           ]));
+      } else if (category === 'margem' && margem && margem.relatorio.atendimentos > 0) {
+        downloadCsv(slug, [t('comum.servico'), t('relatorioDetalhe.appointments'), t('insumos.margem.receita'), t('insumos.margem.insumos'), t('insumos.margem.comissao'), t('insumos.margem.margem'), '%'],
+          margem.relatorio.porServico.map((s) => [s.servicoNome ?? t('insumos.margem.semServico'), s.atendimentos, csvMoney(s.receita), csvMoney(s.custoInsumos),
+            csvMoney(s.comissao), csvMoney(s.margem), s.pct == null ? '' : `${s.pct.toFixed(1)}%`]));
       } else if (category === 'pico' && peak) {
         downloadCsv(slug, [t('comum.hora'), t('relatorioDetalhe.appointments')],
           peak.dadosPorHora.map((h) => [`${String(h.hour).padStart(2, '0')}h`, h.count]));
@@ -375,6 +406,9 @@ export default function AdminDetalhesRelatorioPage() {
           setConversao(resumoConversao(await orcamentosRepo.enviadosNoPeriodo(clinicaAtivaId, range.start, range.end)));
         } else if (category === 'cupons') {
           setCupons(relatorioCupons(await cuponsClinicaRepo.usosNoPeriodo(clinicaAtivaId, range.start, range.end)));
+        } else if (category === 'margem') {
+          const p = periodoDaMargem(range.start, range.end);
+          setMargem({ relatorio: relatorioMargem(await insumosRepo.margem(clinicaAtivaId, p.de, p.ate)), cortado: p.cortado });
         }
       } catch (e) {
         setError(humanizeError(e, '__LOAD_ERR__'));
@@ -495,6 +529,10 @@ export default function AdminDetalhesRelatorioPage() {
         <ConversaoView resumo={conversao} />
       ) : category === 'cupons' ? (
         <RelatorioCuponsView relatorio={cupons} />
+      ) : category === 'margem' ? (
+        <FeatureGate feature="relatorios_avancados">
+          <RelatorioMargemView relatorio={margem?.relatorio ?? null} cortado={!!margem?.cortado} />
+        </FeatureGate>
       ) : (
         <EmptyState title={t('adminRelatorioDetalhe.categoryNotFound')} />
       )}

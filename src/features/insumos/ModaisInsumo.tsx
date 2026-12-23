@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
 import { Tabs } from '@/components/ui/Tabs';
+import { useAuth } from '@/stores/auth';
 import { insumosRepo, type Insumo, type LoteInsumo } from '@/repositories/insumos';
 import { hojeLocal } from '@/features/financeiro/despesas';
 import { humanizeError } from '@/lib/errors';
@@ -49,6 +50,7 @@ export function EntradaInsumoModal({
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const hoje = hojeLocal();
+  const podeLancar = useAuth((s) => s.hasPermissao('financeiro'));
   const [r, setR] = useState<RascunhoEntrada>(ENTRADA);
   const [erros, setErros] = useState<ErrosEntrada>({});
   const [salvando, setSalvando] = useState(false);
@@ -137,6 +139,30 @@ export function EntradaInsumoModal({
             onChange={(e) => mudar({ fornecedor: e.target.value })}
           />
         </div>
+        {podeLancar && (
+          <div className="flex flex-col gap-3 sm:col-span-2">
+            <label className="flex cursor-pointer items-start gap-2 text-base text-ink">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-primary"
+                checked={!!r.lancar}
+                onChange={(e) => mudar({ lancar: e.target.checked, vencimento: r.vencimento || hoje })}
+              />
+              <span>
+                {t('insumos.entrada.lancar')}
+                <span className="block text-sm text-ink-muted">{t('insumos.entrada.lancarDica')}</span>
+              </span>
+            </label>
+            {r.lancar && (
+              <Input
+                label={t('insumos.entrada.vencimento')}
+                type="date"
+                value={r.vencimento ?? hoje}
+                onChange={(e) => mudar({ vencimento: e.target.value || hoje })}
+              />
+            )}
+          </div>
+        )}
       </div>
       {previa && (
         <p className="num mt-4 rounded-xl bg-soft-green p-3 text-sm text-ink" role="status">

@@ -102,6 +102,10 @@ describe('formulários', () => {
     expect(validarEntrada({ ...e, embalagens: '0' }, '2026-12-23').embalagens).toBeDefined();
     expect(validarEntrada({ ...e, valorTotal: null }, '2026-12-23').valorTotal).toBeDefined();
     expect(validarEntrada({ ...e, validade: '2026-12-22' }, '2026-12-23').validade).toBe('insumos.erro.validade');
+    // Lançar no financeiro pede valor maior que zero (o campo vazio é null).
+    expect(validarEntrada({ ...e, lancar: true }, '2026-12-23')).toEqual({});
+    expect(validarEntrada({ ...e, lancar: true, valorTotal: null }, '2026-12-23').valorTotal).toBe('insumos.erro.valorLancar');
+    expect(validarEntrada({ ...e, lancar: true, valorTotal: 0 }, '2026-12-23').valorTotal).toBe('insumos.erro.valorLancar');
   });
   it('prévia da entrada: 2 frascos de 100 U por R$ 2.400 = 200 U a R$ 12', () => {
     expect(previaEntrada(2, 100, 2400)).toEqual({ quantidade: 200, custoUnitario: 12 });

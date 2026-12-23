@@ -25,6 +25,11 @@ export function montarResultado(linhas: LinhaResultado[]) {
   const receitaLiquida = menos(receitaBruta, estornos);
   const custoProdutos = de('custo_produtos');
   const comissoes = de('comissoes');
+  // Estoque de insumos (11.4): o que os atendimentos do mês gastaram (pela data
+  // do atendimento) e as perdas dos ajustes. A compra lançada pela entrada não
+  // entra nas despesas (o banco tira), para não contar duas vezes.
+  const custoInsumos = de('custo_insumos');
+  const perdasInsumos = de('perdas_insumos');
 
   // Despesas por categoria e as outras saídas do caixa: só o que teve valor
   // em algum dos dois meses, o maior do mês primeiro.
@@ -33,8 +38,11 @@ export function montarResultado(linhas: LinhaResultado[]) {
     .sort((a, b) => b.mes - a.mes || b.anterior - a.anterior);
   const despesas = despesasPorCategoria.reduce<Par>((s, d) => mais(s, d), ZERO);
 
-  const resultado = menos(menos(menos(receitaLiquida, custoProdutos), comissoes), despesas);
-  return { receitas, receitaBruta, estornos, receitaLiquida, custoProdutos, comissoes, despesasPorCategoria, despesas, resultado };
+  const resultado = [custoProdutos, custoInsumos, perdasInsumos, comissoes, despesas].reduce(menos, receitaLiquida);
+  return {
+    receitas, receitaBruta, estornos, receitaLiquida, custoProdutos, custoInsumos, perdasInsumos, comissoes,
+    despesasPorCategoria, despesas, resultado,
+  };
 }
 
 /** Variação em % sobre o mês anterior, arredondada; null quando o anterior é zero. */

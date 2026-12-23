@@ -115,6 +115,55 @@ describe('evolução nova', () => {
     expect(toast.success).toHaveBeenCalledWith('Evolução salva.');
   });
 
+  it('do estoque: o insumo traz nome e unidade; o lote traz número e validade; vai com insumo_id e lote_id', async () => {
+    const estoque = (c: Consulta) => {
+      if (c.alvo === 'rpc:insumos_da_clinica') {
+        return {
+          data: [{
+            id: 'tox', nome: 'Toxina 100U', unidade: 'U', embalagem: 'frasco', conteudo_embalagem: 100, estoque_minimo: 0, ativo: true,
+            saldo: 160, custo_atual: 12, proxima_validade: '2027-03-01', lotes_vencendo: 0, lotes_vencidos: 0, baixo: false,
+          }],
+        };
+      }
+      if (c.alvo === 'insumo_lotes') {
+        return {
+          data: [
+            { id: 'l1', insumo_id: 'tox', lote: 'AB123', validade: '2027-03-01', quantidade_inicial: 100, saldo: 60, custo_unitario: 12, fornecedor: null, sem_lote: false, criado_em: '2026-12-01T12:00:00Z' },
+            { id: 'l9', insumo_id: 'tox', lote: 'VAZIO', validade: '2027-01-01', quantidade_inicial: 100, saldo: 0, custo_unitario: 12, fornecedor: null, sem_lote: false, criado_em: '2026-11-01T12:00:00Z' },
+          ],
+        };
+      }
+      return undefined;
+    };
+    sb.responder((c) => {
+      const r = estoque(c);
+      if (r) return r;
+      if (c.alvo === 'evolucoes') return { data: ehDoAtendimento(c) ? null : [] };
+      if (c.alvo === 'rpc:salvar_evolucao') return { data: 'ev1' };
+      if (c.alvo.startsWith('rpc:')) return {};
+      return undefined;
+    });
+    const t = abrir();
+    await t.user.type(await screen.findByLabelText('O que foi feito'), 'Toxina.');
+    const produto = screen.getByRole('group', { name: 'Produto 1' });
+    await t.user.selectOptions(await within(produto).findByLabelText('Do estoque'), 'tox');
+    expect(within(produto).getByLabelText('Produto')).toHaveValue('Toxina 100U');
+    expect(within(produto).getByLabelText('Unidade')).toHaveValue('U');
+    expect(within(produto).getByLabelText('Unidade')).toBeDisabled();
+    const lote = within(produto).getByLabelText('Lote do estoque');
+    expect(within(lote).queryByText(/VAZIO/)).toBeNull();
+    await t.user.selectOptions(lote, 'l1');
+    expect(within(produto).getByLabelText('Lote')).toHaveValue('AB123');
+    expect(within(produto).getByLabelText('Validade')).toHaveValue('2027-03-01');
+    await t.user.type(within(produto).getByLabelText('Quantidade'), '20');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar evolução' }));
+
+    await waitFor(() => expect(sb.de('rpc:salvar_evolucao')).toHaveLength(1));
+    expect(arg(sb.de('rpc:salvar_evolucao')[0], 'rpc').p_produtos).toEqual([
+      { produto: 'Toxina 100U', lote: 'AB123', validade: '2027-03-01', quantidade: 20, unidade: 'U', insumo_id: 'tox', lote_id: 'l1' },
+    ]);
+  });
+
   it('avisa a validade vencida, mas deixa salvar', async () => {
     responder(null);
     const t = abrir();
