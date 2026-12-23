@@ -1,15 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  CalendarDays,
-  DollarSign,
-  ShoppingBag,
-  TrendingDown,
-  TrendingUp,
-  Users,
-  Wallet,
-} from 'lucide-react';
+import { TrendingDown, TrendingUp } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { reportsRepo } from '@/repositories/reports';
 import { useAuth } from '@/stores/auth';
@@ -32,7 +24,12 @@ const ComAtendimentos = iconeSistema('comissao-atendimentos');
 const ComProdutos = iconeSistema('comissao-produtos');
 const Cupom = iconeSistema('cupom');
 const Relogio = iconeSistema('relogio');
-const Clientes = iconeSistema('clientes');
+const Clientes2 = iconeSistema('clientes2');
+const Faturamento = iconeSistema('faturamento');
+const Calendario = iconeSistema('calendario');
+const Produtos = iconeSistema('produtos');
+const CalendarioConfirmado = iconeSistema('calendario-confirmado');
+const TicketMedio = iconeSistema('ticket-medio');
 const VendaProdutos = iconeSistema('venda-produtos');
 const VendaServico = iconeSistema('venda-servico');
 const Orcamentos = iconeSistema('orcamentos');
@@ -57,7 +54,7 @@ const REPORTS: {
   { id: 'cupons', sectionKey: 'relatorios.section.financeiro', titleKey: 'adminRelatorios.cupons.title', descKey: 'adminRelatorios.cupons.desc', icon: Cupom },
   { id: 'operacional', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.op.title', descKey: 'adminRelatorios.op.desc', icon: Desempenho },
   { id: 'pico', sectionKey: 'relatorios.section.operacional', titleKey: 'adminRelatorios.pico.title', descKey: 'adminRelatorios.pico.desc', icon: Relogio },
-  { id: 'clientes', sectionKey: 'relatorios.section.clientes', titleKey: 'adminRelatorios.cli.title', descKey: 'adminRelatorios.cli.desc', icon: Clientes },
+  { id: 'clientes', sectionKey: 'relatorios.section.clientes', titleKey: 'adminRelatorios.cli.title', descKey: 'adminRelatorios.cli.desc', icon: Clientes2 },
   { id: 'vendas_produtos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vprod.title', descKey: 'adminRelatorios.vprod.desc', icon: VendaProdutos },
   { id: 'vendas_servicos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.vserv.title', descKey: 'adminRelatorios.vserv.desc', icon: VendaServico },
   { id: 'orcamentos', sectionKey: 'relatorios.section.vendas', titleKey: 'adminRelatorios.orc.title', descKey: 'adminRelatorios.orc.desc', icon: Orcamentos },
@@ -138,20 +135,20 @@ export default function AdminRelatoriosPage() {
             <SummaryCard
               title={t('adminRelatorios.sum.totalRevenue')}
               value={moeda(revenue + revenueProdutos)}
-              icon={<DollarSign className="h-5 w-5" />}
+              icon={<Faturamento />}
               trendLabel={t('adminRelatorios.sum.procPlusProd')}
             />
             <SummaryCard
               title={t('painel.revenueProc')}
               value={moeda(revenue)}
-              icon={<CalendarDays className="h-5 w-5" />}
+              icon={<Calendario />}
               trendLabel={t('profissional.rel.inPeriod')}
               growth={growth}
             />
             <SummaryCard
               title={t('painel.revenueProd')}
               value={moeda(revenueProdutos)}
-              icon={<ShoppingBag className="h-5 w-5" />}
+              icon={<Produtos />}
               trendLabel={t('profissional.rel.inPeriod')}
             />
           </div>
@@ -159,19 +156,19 @@ export default function AdminRelatoriosPage() {
             <SummaryCard
               title={t('profissional.rel.appointments')}
               value={String(appointments)}
-              icon={<CalendarDays className="h-5 w-5" />}
+              icon={<CalendarioConfirmado />}
               trendLabel={t('profissional.rel.completed')}
             />
             <SummaryCard
               title={t('adminRelatorios.sum.avgTicket')}
               value={moeda(ticketMedio)}
-              icon={<Wallet className="h-5 w-5" />}
+              icon={<TicketMedio />}
               trendLabel={t('profissional.rel.perAppointment')}
             />
             <SummaryCard
               title={t('adminRelatorios.sum.newClients')}
               value={String(novos)}
-              icon={<Users className="h-5 w-5" />}
+              icon={<Clientes2 />}
               trendLabel={t('profissional.rel.inPeriod')}
             />
           </div>
