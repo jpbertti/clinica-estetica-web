@@ -14,7 +14,7 @@ const NAMESPACES = [
   'confirmarDigitando', 'cookies', 'cpf', 'cupomClinica', 'data', 'detalhesClinica', 'dia', 'erro',
   'erroAgendamento', 'escolherClinica', 'etapas', 'evolucao', 'expediente', 'fidelidade', 'financeiro',
   'formaPagamento', 'formulario', 'foto', 'gatewayPagamento', 'gerenciadorPacotes',
-  'guia', 'guiaCliente', 'horariosClinica', 'importarClientes', 'landing', 'legal',
+  'guia', 'guiaCliente', 'horariosClinica', 'importarClientes', 'insumos', 'landing', 'legal',
   'landingNova', 'lembreteAcao', 'lembretes', 'link', 'linhaTempo', 'listaClinicas', 'listaEspera', 'lote', 'mensalidades',
   'metadados', 'modelos', 'naoEncontrado', 'navegacao', 'nfse', 'notificacoes',
   'notificacoesUsuario', 'novoAgendamento', 'opcoesPagamento', 'orientacoes', 'pacoteForm', 'pagar', 'painel',

@@ -3,6 +3,8 @@
 // remover a foto) e de profissional (validação, envio, o limite do plano e
 // remover a foto).
 import { screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 import { arg, sb } from '@/test/supabaseMock';
@@ -17,6 +19,11 @@ import AdminAddProfissionalPage from './profissionais/AdminAddProfissionalPage';
 import AdminEditProcedimentoPage from './servicos/AdminEditProcedimentoPage';
 import AdminEditProfissionalPage from './profissionais/AdminEditProfissionalPage';
 
+// A tela do serviço carrega os insumos usados (11.4) pelo react-query.
+const comQuery = (el: ReactElement) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{el}</QueryClientProvider>
+);
+
 beforeEach(() => {
   vi.clearAllMocks();
   sb.limpar();
@@ -30,7 +37,7 @@ describe('novo serviço', () => {
       servicos: { data: { id: 's1', nome: 'Limpeza' } },
     });
   });
-  const abrir = () => abrirTela(<AdminAddProcedimentoPage />, { caminho: '/admin/servicos/novo' });
+  const abrir = () => abrirTela(comQuery(<AdminAddProcedimentoPage />), { caminho: '/admin/servicos/novo' });
   const salvar = (t: ReturnType<typeof abrir>) => t.user.click(screen.getByRole('button', { name: 'Cadastrar serviço' }));
 
   it('sem nome, categoria e preço: marca os três e não grava', async () => {
@@ -105,7 +112,7 @@ describe('categoria nova no cadastro do serviço', () => {
       },
       servicos: { data: { id: 's1' } },
     });
-    const t = abrirTela(<AdminAddProcedimentoPage />, { caminho: '/admin/servicos/novo' });
+    const t = abrirTela(comQuery(<AdminAddProcedimentoPage />), { caminho: '/admin/servicos/novo' });
     await t.user.click(await screen.findByRole('button', { name: 'Nova categoria' }));
     await t.user.type(await screen.findByLabelText('Nome da categoria'), 'Capilar');
     await t.user.click(screen.getByRole('button', { name: 'Salvar' }));
@@ -131,7 +138,7 @@ describe('remover a foto', () => {
       categoriaId: 'cat1', imagemUrl: 'https://exemplo.com/foto.webp', ativo: true,
       dataInicioPromocao: null, dataFimPromocao: null, retornoDias: null,
     };
-    const t = abrirTela(<AdminEditProcedimentoPage />, {
+    const t = abrirTela(comQuery(<AdminEditProcedimentoPage />), {
       caminho: '/admin/servicos/s1/editar', rota: '/admin/servicos/:id/editar', state: { procedure },
     });
     await t.user.click(await screen.findByRole('button', { name: 'Remover foto' }));
@@ -142,7 +149,7 @@ describe('remover a foto', () => {
   });
 
   it('serviço sem foto: não mostra o botão', async () => {
-    const t = abrirTela(<AdminAddProcedimentoPage />, { caminho: '/admin/servicos/novo' });
+    const t = abrirTela(comQuery(<AdminAddProcedimentoPage />), { caminho: '/admin/servicos/novo' });
     await screen.findByLabelText('Categoria');
     expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
     expect(t.onde()).toBeNull();
