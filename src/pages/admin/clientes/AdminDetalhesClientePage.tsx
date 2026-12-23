@@ -1,21 +1,6 @@
 // Ficha da cliente (admin e profissional). Estado num reducer e carregamento em
 // useFichaCliente; abas, listas e diálogos em features/clientes. Aqui só a composição.
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  CalendarDays,
-  Coins,
-  FileSignature,
-  FileText,
-  ReceiptText,
-  History,
-  Images,
-  ShieldCheck,
-  Layers,
-  NotebookPen,
-  ShoppingBag,
-  Star,
-  User as UserIcon,
-} from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { PaymentDialog } from '@/components/dialogs/PaymentDialog';
@@ -35,8 +20,8 @@ import { AppointmentsList, EvaluationsList, PackagesList, ProductsList } from '@
 import { EvaluationDetailModal, PackageDetailModal, ProductDetailModal } from '@/features/clientes/ModaisCliente';
 import { ClientLoyaltyTab } from '@/features/clientes/FidelidadeCliente';
 import { OrcamentosCliente } from '@/features/orcamentos/OrcamentosCliente';
-import { IconeLinks, LinksPagamentoCliente } from '@/features/linksPagamento/LinksPagamentoCliente';
-import { IconeOrientacoes, OrientacoesCliente } from '@/features/orientacoes/OrientacoesCliente';
+import { LinksPagamentoCliente } from '@/features/linksPagamento/LinksPagamentoCliente';
+import { OrientacoesCliente } from '@/features/orientacoes/OrientacoesCliente';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -45,6 +30,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { dataBR, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
+import { Informacoes, Calendario, Produtos, Pacotes, Orcamentos, LinkPagamento, Avaliacoes, LinhaTempo, Prontuario, Evolucao, Orientacoes, Termos, Fotos, Fidelidade, Acessos } from '@/features/clientes/iconesAbasFicha';
 
 export default function AdminDetalhesClientePage() {
   const navigate = useNavigate();
@@ -101,23 +87,23 @@ export default function AdminDetalhesClientePage() {
         value={tab}
         onChange={(aba) => dispatch({ type: 'aba', tab: aba })}
         items={[
-          { id: 'info', label: t('clienteDetalhe.tabInfo'), icon: <UserIcon className="h-4 w-4" /> },
-          { id: 'agendamentos', label: t('navegacao.agendamentos'), icon: <CalendarDays className="h-4 w-4" /> },
-          { id: 'produtos', label: t('navegacao.produtos'), icon: <ShoppingBag className="h-4 w-4" /> },
-          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="h-4 w-4" /> },
-          { id: 'orcamentos', label: t('orcamento.titulo'), icon: <ReceiptText className="h-4 w-4" /> },
-          ...(useAuth.getState().hasPermissao('financeiro') ? [{ id: 'links' as const, label: t('navegacao.linksPagamento'), icon: <IconeLinks className="h-4 w-4" /> }] : []),
-          { id: 'avaliacoes', label: t('painel.reviews'), icon: <Star className="h-4 w-4" /> },
-          { id: 'linha', label: t('clienteDetalhe.tabLinhaTempo'), icon: <History className="h-4 w-4" /> },
-          { id: 'prontuario', label: t('clienteDetalhe.tabProntuario'), icon: <FileText className="h-4 w-4" /> },
-          { id: 'evolucoes', label: t('clienteDetalhe.tabEvolucoes'), icon: <NotebookPen className="h-4 w-4" /> },
-          { id: 'orientacoes', label: t('orientacoes.aba'), icon: <IconeOrientacoes className="h-4 w-4" /> },
-          { id: 'termos', label: t('clienteDetalhe.tabTermos'), icon: <FileSignature className="h-4 w-4" /> },
-          { id: 'fotos', label: t('clienteDetalhe.tabFotos'), icon: <Images className="h-4 w-4" /> },
-          { id: 'fidelidade', label: t('navegacao.fidelidade'), icon: <Coins className="h-4 w-4" /> },
+          { id: 'info', label: t('clienteDetalhe.tabInfo'), icon: <Informacoes /> },
+          { id: 'agendamentos', label: t('navegacao.agendamentos'), icon: <Calendario /> },
+          { id: 'produtos', label: t('navegacao.produtos'), icon: <Produtos /> },
+          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Pacotes /> },
+          { id: 'orcamentos', label: t('orcamento.titulo'), icon: <Orcamentos /> },
+          ...(useAuth.getState().hasPermissao('financeiro') ? [{ id: 'links' as const, label: t('navegacao.linksPagamento'), icon: <LinkPagamento /> }] : []),
+          { id: 'avaliacoes', label: t('painel.reviews'), icon: <Avaliacoes /> },
+          { id: 'linha', label: t('clienteDetalhe.tabLinhaTempo'), icon: <LinhaTempo /> },
+          { id: 'prontuario', label: t('clienteDetalhe.tabProntuario'), icon: <Prontuario /> },
+          { id: 'evolucoes', label: t('clienteDetalhe.tabEvolucoes'), icon: <Evolucao /> },
+          { id: 'orientacoes', label: t('orientacoes.aba'), icon: <Orientacoes /> },
+          { id: 'termos', label: t('clienteDetalhe.tabTermos'), icon: <Termos /> },
+          { id: 'fotos', label: t('clienteDetalhe.tabFotos'), icon: <Fotos /> },
+          { id: 'fidelidade', label: t('navegacao.fidelidade'), icon: <Fidelidade /> },
           // Quem abriu o prontuário: só o admin vê (LGPD).
           ...(!isProf && isAdmin()
-            ? [{ id: 'acessos' as const, label: t('clienteDetalhe.tabAcessos'), icon: <ShieldCheck className="h-4 w-4" /> }]
+            ? [{ id: 'acessos' as const, label: t('clienteDetalhe.tabAcessos'), icon: <Acessos /> }]
             : []),
         ]}
       />
