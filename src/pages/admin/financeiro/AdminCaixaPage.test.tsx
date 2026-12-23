@@ -105,6 +105,27 @@ describe('caixa aberto', () => {
     expect(reais(rotulo.parentElement?.textContent)).toContain('R$ 120,00');
   });
 
+  it('entradas, saídas e sangrias: ícone ilustrado na linha e no topo do modal, e o título aparece inteiro', async () => {
+    contas[0] = { ...contas[0], titulo: 'Atendimento: Limpeza de pele profunda com extração', cliente: { nome_completo: 'Cliente Teste' } };
+    const { user } = abrir();
+    for (const [rotulo, icone] of [['Entradas', 'entrada'], ['Saídas', 'saida'], ['Sangrias', 'sangria']] as const) {
+      const linha = (await screen.findByText(rotulo)).closest('button')!;
+      expect(linha.querySelector(`[data-icone-sistema="${icone}"]`), rotulo).not.toBeNull();
+      await user.click(linha);
+      const modal = await screen.findByRole('dialog');
+      expect(modal.querySelector(`[data-icone-sistema="${icone}"]`), rotulo).not.toBeNull();
+      if (icone === 'entrada') {
+        const titulo = within(modal).getByText('Atendimento: Limpeza de pele profunda com extração');
+        expect(titulo.className).not.toMatch(/\btruncate\b/);
+        expect(titulo.className).toMatch(/\bbreak-words\b/);
+        // Cliente segue numa linha só.
+        expect(within(modal).getByText('Cliente Teste').className).toMatch(/\btruncate\b/);
+      }
+      await user.click(within(modal).getByRole('button', { name: /fechar/i }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    }
+  });
+
   it('sangria sem valor nem motivo: avisa e não grava', async () => {
     const t = abrir();
     await t.user.click(await screen.findByRole('button', { name: 'Sangria' }));

@@ -41,7 +41,7 @@ const TELAS: Record<string, string[]> = {
   ],
   'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao'],
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado'],
-  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao'],
+  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria'],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
   'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao', 'copiar'],
   'src/pages/publico/PagarLinkPage.tsx': ['cartao', 'copiar'],
@@ -62,23 +62,22 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/orcamentos/AdminOrcamentoPage.tsx': ['copiar'],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
     'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'clientes', 'venda-produtos',
-    'venda-servico', 'orcamentos',
+    'venda-servico', 'orcamentos', 'desempenho-operacional',
   ],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
 
-/** Largura e altura de um WebP (cabeçalhos VP8X, VP8L e VP8). */
-function tamanhoWebp(arquivo: string): { w: number; h: number } {
+/** Largura e altura de um AVIF (caixa `ispe` da imagem principal). */
+function tamanhoAvif(arquivo: string): { w: number; h: number } {
   const b = readFileSync(arquivo);
-  if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') throw new Error('não é WebP');
-  const tipo = b.toString('ascii', 12, 16);
-  if (tipo === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
-  if (tipo === 'VP8L') {
-    const v = b.readUInt32LE(21);
-    return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 };
-  }
-  return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+  if (b.toString('ascii', 4, 8) !== 'ftyp' || b.toString('ascii', 8, 12) !== 'avif') throw new Error('não é AVIF');
+  const i = b.indexOf('ispe');
+  if (i < 0) throw new Error('AVIF sem ispe');
+  return { w: b.readUInt32BE(i + 8), h: b.readUInt32BE(i + 12) };
 }
+
+/** O AVIF guarda a transparência num segundo quadro (alfa, `auxl`): sem ele o fundo sai preto. */
+const temAlfa = (arquivo: string) => readFileSync(arquivo).toString('latin1').includes('urn:mpeg:mpegB:cicp:systems:auxiliary:alpha');
 
 function arquivosDo(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -88,10 +87,13 @@ function arquivosDo(dir: string): string[] {
 }
 
 describe('ícones ilustrados: mesmo tamanho', () => {
-  it('todo arquivo da biblioteca do sistema é WebP de 256×256 (saiu do padronizar-icone.sh)', () => {
-    for (const nome of readdirSync(PASTA)) {
-      expect(tamanhoWebp(path.join(PASTA, nome)), nome).toEqual({ w: 256, h: 256 });
-      // Formato mais leve (qualidade 80, compressão máxima): nenhum passa de 30 KB.
+  it('todo arquivo da biblioteca do sistema é AVIF de 256×256 com transparência (saiu do padronizar-icone.sh)', () => {
+    const arquivos = readdirSync(PASTA);
+    expect(arquivos.filter((n) => !n.endsWith('.avif'))).toEqual([]);
+    for (const nome of arquivos) {
+      expect(tamanhoAvif(path.join(PASTA, nome)), nome).toEqual({ w: 256, h: 256 });
+      expect(temAlfa(path.join(PASTA, nome)), nome).toBe(true);
+      // Formato mais leve: nenhum passa de 30 KB.
       expect(statSync(path.join(PASTA, nome)).size, nome).toBeLessThan(30_000);
     }
   });
@@ -148,7 +150,7 @@ describe('IconeSistema', () => {
     const Icone = iconeSistema('clientes');
     const { container } = render(<Icone className="h-5 w-5" />);
     const img = container.querySelector('img');
-    expect(img?.getAttribute('src')).toBe('/icons/icones-sistema/clientes.webp');
+    expect(img?.getAttribute('src')).toBe('/icons/icones-sistema/clientes.avif');
     expect(img?.getAttribute('alt')).toBe('');
     expect(img?.getAttribute('aria-hidden')).toBe('true');
   });
@@ -192,13 +194,13 @@ describe('IconeSistema', () => {
     expect(fonte).not.toMatch(/<CreditCard \/>/);
   });
 
-  it('Relatórios do admin: 9 dos 10 relatórios ilustrados; Performance operacional e os cartões de resumo seguem de traço', () => {
+  it('Relatórios do admin: os 10 relatórios ilustrados; os cartões de resumo seguem de traço', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/relatorios/AdminRelatoriosPage.tsx'), 'utf8');
     const lista = fonte.slice(fonte.indexOf('const REPORTS'), fonte.indexOf('];', fonte.indexOf('const REPORTS')));
-    for (const tracoQueSai of ['Wallet', 'PiggyBank', 'ShoppingBag', 'Ticket', 'Clock', 'Users', 'BarChart3', 'FileText']) {
+    for (const tracoQueSai of ['Wallet', 'PiggyBank', 'ShoppingBag', 'Ticket', 'Clock', 'Users', 'BarChart3', 'FileText', 'Activity']) {
       expect(lista, tracoQueSai).not.toMatch(new RegExp(`icon: ${tracoQueSai} }`));
     }
-    expect(lista).toMatch(/icon: Activity }/);
+    expect(lista).toMatch(/icon: Desempenho }/);
   });
 
   it('Detalhes da clínica: comodidades, formas de pagamento, redes e atalhos ilustrados', () => {
