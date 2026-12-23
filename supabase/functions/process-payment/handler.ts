@@ -44,6 +44,8 @@ type Alvo = {
   descricao: string;
   /** Orçamento: o % do sinal é o do orçamento, não o da clínica. */
   pctSinal?: number | null;
+  /** Política de faltas: a reserva pede sinal mesmo sem a clínica oferecer. */
+  sinalExigido?: boolean;
 };
 
 /** Hoje em Brasília (a validade do orçamento é uma data local). */
@@ -144,7 +146,7 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     // Agendamento + autorização (o cliente só paga o próprio).
     const { data: ag, error: agErr } = await svc
       .from('agendamentos')
-      .select('id, clinica_id, cliente_id, valor_total, valor_original, pago, status, data_hora')
+      .select('id, clinica_id, cliente_id, valor_total, valor_original, pago, status, data_hora, sinal_exigido_ate')
       .eq('id', appointmentId)
       .maybeSingle();
     if (agErr || !ag) return fail('appointment_not_found');
@@ -163,6 +165,7 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
       clinicaId: ag.clinica_id,
       base: Number(ag.valor_total ?? 0),
       descricao: `Agendamento ${ag.id}`,
+      sinalExigido: ag.sinal_exigido_ate != null,
     };
   }
   const ehPacote = alvo.campo === 'pacote_contratado_id';
@@ -191,7 +194,7 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
   const base = alvo.base;
   const pct = ehOrcamento
     ? Math.min(Math.max(Number(alvo.pctSinal ?? 100), 1), 100)
-    : cfgRow.permite_sinal
+    : cfgRow.permite_sinal || alvo.sinalExigido
       ? Math.min(Math.max(Number(cfgRow.percentual_sinal ?? 50), 1), 100)
       : 100;
   const valor = tipo === 'sinal' ? Math.round(base * pct) / 100 : base;
