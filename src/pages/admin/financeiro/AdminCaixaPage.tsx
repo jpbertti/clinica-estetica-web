@@ -38,6 +38,7 @@ const Cartao = iconeSistema('cartao');
 const Entrada = iconeSistema('entrada');
 const Saida = iconeSistema('saida');
 const Sangria = iconeSistema('sangria');
+const CaixaFechado = iconeSistema('caixa-fechado');
 
 /** Ícone do topo do modal de detalhe: entradas, saídas e sangrias têm o seu. */
 const ICONE_DETALHE: Partial<Record<DetailKind['kind'], React.ReactNode>> = {
@@ -315,7 +316,7 @@ function OpenState({
           <Button variant="outline" leftIcon={<Sangria />} onClick={onSangria}>
             {t('caixa.sangriaShort')}
           </Button>
-          <Button variant="danger" leftIcon={<Lock className="h-4 w-4" />} onClick={onClose}>
+          <Button variant="danger" leftIcon={<CaixaFechado />} onClick={onClose}>
             {t('caixa.closeCash')}
           </Button>
         </div>
@@ -683,7 +684,7 @@ function CloseCaixaModal({
       open={open}
       onClose={onClose}
       title={t('caixa.closeTitle')}
-      icon={<Lock className="h-5 w-5" />}
+      icon={<CaixaFechado />}
       size="sm"
       disableBackdropClose
       footer={

@@ -89,6 +89,13 @@ export const ICONES_SISTEMA_USADOS = [
   'ticket-medio',
   'calendario-agendar',
   'presente',
+  'linha-tempo',
+  'minha-evolucao',
+  'prontuario',
+  'vazio-avaliacoes',
+  'vazio-fotos',
+  'acessos',
+  'caixa-fechado',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
