@@ -53,6 +53,7 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/modelos/ModeloOrientacaoEditorPage.tsx': ['equipe'],
   // Copiar: o mesmo ícone em todas as telas de todos os usuários.
   'src/pages/admin/cupons/AdminCupomPage.tsx': ['copiar', 'copiar-link', 'lapis'],
+  'src/pages/admin/linksPagamento/AdminLinkPagamentoPage.tsx': ['copiar-link'],
   'src/pages/admin/cupons/AdminCuponsPage.tsx': ['copiar'],
   'src/features/clientes/InfoCliente.tsx': ['copiar'],
   'src/features/modelos/ListaModelosUI.tsx': ['copiar'],
@@ -104,6 +105,27 @@ describe('ícones ilustrados: mesmo tamanho', () => {
       expect(classes.filter((c) => /^(h|w|size)-/.test(c)), pedido).toEqual(['h-7', 'w-7']);
       unmount();
     }
+  });
+
+  it('o copiar é o único um pouco menor (24px), a pedido, e também trava o tamanho', () => {
+    const Copiar = iconeSistema('copiar');
+    for (const pedido of ['h-4 w-4', 'h-10 w-10']) {
+      const { container, unmount } = render(<Copiar className={pedido} />);
+      const classes = container.querySelector('img')!.className.split(' ');
+      expect(classes.filter((c) => /^(h|w|size)-/.test(c)), pedido).toEqual(['h-6', 'w-6']);
+      unmount();
+    }
+    for (const nome of ICONES_SISTEMA_USADOS.filter((n) => n !== 'copiar')) {
+      const Icone = iconeSistema(nome);
+      const { container, unmount } = render(<Icone />);
+      expect(container.querySelector('img')!.className, nome).toContain('h-7 w-7');
+      unmount();
+    }
+  });
+
+  it('o link de pagamento copia o link com o copiar-link (não com o Link2)', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/linksPagamento/AdminLinkPagamentoPage.tsx'), 'utf8');
+    expect(fonte).not.toMatch(/import \{[^}]*\bLink2\b[^}]*\} from 'lucide-react'/);
   });
 
   it('ninguém usa a biblioteca do sistema sem a peça (nem <img> direto, nem tamanho próprio)', () => {
