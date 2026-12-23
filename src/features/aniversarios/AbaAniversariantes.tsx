@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { CalendarPlus, Cake, Gift, PartyPopper } from 'lucide-react';
+import { Cake, Gift, PartyPopper } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { Button } from '@/components/ui/Button';
@@ -29,6 +30,9 @@ import {
 } from './aniversarios';
 import { ParabensModal } from './ParabensModal';
 import { PresenteAniversarioModal } from './PresenteAniversarioModal';
+
+const CalendarioAgendar = iconeSistema('calendario-agendar');
+const Presente = iconeSistema('presente');
 
 export function AbaAniversariantes({
   clinicaId,
@@ -114,7 +118,7 @@ export function AbaAniversariantes({
               <Button size="sm" variant={enviado ? 'outline' : 'primary'} leftIcon={<PartyPopper className="h-4 w-4" />} onClick={() => setEscolhida(a)}>
                 {enviado ? t('aniversarios.verParabens') : t('aniversarios.mandar')}
               </Button>
-              <Button size="sm" variant="outline" leftIcon={<CalendarPlus className="h-4 w-4" />} onClick={() => agendar(a)}>
+              <Button size="sm" variant="outline" leftIcon={<CalendarioAgendar />} onClick={() => agendar(a)}>
                 {t('retornos.agendar')}
               </Button>
             </div>
@@ -151,7 +155,7 @@ export function AbaAniversariantes({
           <Gift className="h-4 w-4 shrink-0" aria-hidden />
           {resumoPresente}
         </p>
-        <Button size="sm" variant="outline" leftIcon={<Gift className="h-4 w-4" />} onClick={() => setPresenteAberto(true)}>
+        <Button size="sm" variant="outline" leftIcon={<Presente />} onClick={() => setPresenteAberto(true)}>
           {t('aniversarios.presenteBotao')}
         </Button>
       </div>

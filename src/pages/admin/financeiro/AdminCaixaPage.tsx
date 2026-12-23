@@ -10,7 +10,6 @@ import {
   Lock,
   LockOpen,
   Smartphone,
-  TrendingDown,
   Wallet,
 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
@@ -313,7 +312,7 @@ function OpenState({
           </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" leftIcon={<TrendingDown className="h-4 w-4" />} onClick={onSangria}>
+          <Button variant="outline" leftIcon={<Sangria />} onClick={onSangria}>
             {t('caixa.sangriaShort')}
           </Button>
           <Button variant="danger" leftIcon={<Lock className="h-4 w-4" />} onClick={onClose}>
@@ -594,7 +593,7 @@ function SangriaModal({
       open={open}
       onClose={onClose}
       title={t('caixa.sangriaTitle')}
-      icon={<TrendingDown className="h-5 w-5" />}
+      icon={<Sangria />}
       size="sm"
       disableBackdropClose
       footer={
