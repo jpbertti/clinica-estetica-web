@@ -14,7 +14,7 @@ const RAIZ = path.resolve(__dirname, '../../..');
 /** Telas já trocadas e os ícones que o usuário escolheu para cada uma (DESIGN.md › Ícones ilustrados). */
 const TELAS: Record<string, string[]> = {
   'src/components/layouts/AdminShell.tsx': [
-    'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes', 'retorno-cliente',
+    'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes2', 'retorno-cliente',
     'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento',
     'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair',
   ],
@@ -45,6 +45,8 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
+  'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
+  'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria'],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
@@ -105,7 +107,7 @@ describe('ícones ilustrados: mesmo tamanho', () => {
   });
 
   it('a peça trava um tamanho só, mesmo que a tela peça outro', () => {
-    const Icone = iconeSistema('clientes');
+    const Icone = iconeSistema('clientes2');
     for (const pedido of ['h-4 w-4', 'h-5 w-5', 'h-10 w-10', 'relative h-5 w-5 shrink-0']) {
       const { container, unmount } = render(<Icone className={pedido} />);
       const classes = container.querySelector('img')!.className.split(' ');
@@ -153,10 +155,10 @@ describe('IconeSistema', () => {
   });
 
   it('desenha a imagem sem texto para leitor de tela', () => {
-    const Icone = iconeSistema('clientes');
+    const Icone = iconeSistema('clientes2');
     const { container } = render(<Icone className="h-5 w-5" />);
     const img = container.querySelector('img');
-    expect(img?.getAttribute('src')).toBe('/icons/icones-sistema/clientes.avif');
+    expect(img?.getAttribute('src')).toBe('/icons/icones-sistema/clientes2.avif');
     expect(img?.getAttribute('alt')).toBe('');
     expect(img?.getAttribute('aria-hidden')).toBe('true');
   });
@@ -275,6 +277,29 @@ describe('IconeSistema', () => {
     expect(ler(`${C}AdminPagamentosPage.tsx`)).toMatch(/icone=\{<Cartao \/>\}\s*titulo=\{t\('gatewayPagamento.active'\)\}/);
     expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).toMatch(/icone=\{<Desconto \/>\}/);
     expect(ler(`${C}AdminTaxasFinanceirasPage.tsx`)).not.toMatch(/BadgePercent/);
+  });
+
+  it('clientes2 em todo o sistema: o clientes antigo não é usado em nenhuma tela', () => {
+    expect(ICONES_SISTEMA_USADOS).not.toContain('clientes' as never);
+    const usam = arquivosDo(path.join(RAIZ, 'src'))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))
+      .filter((f) => /iconeSistema\(['"]clientes['"]\)/.test(readFileSync(f, 'utf8')));
+    expect(usam).toEqual([]);
+  });
+
+  it('Lista de espera (Encaixar) e Aniversários (Agendar, Presente de aniversário) ilustrados', () => {
+    const lista = readFileSync(path.join(RAIZ, 'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx'), 'utf8');
+    expect(lista).toMatch(/leftIcon=\{<CalendarioAgendar \/>\}[^>]*onClick=\{\(\) => encaixar\(i\)\}/);
+    expect(lista).not.toMatch(/CalendarPlus/);
+    const aniv = readFileSync(path.join(RAIZ, 'src/features/aniversarios/AbaAniversariantes.tsx'), 'utf8');
+    expect(aniv).toMatch(/leftIcon=\{<CalendarioAgendar \/>\} onClick=\{\(\) => agendar\(a\)\}/);
+    expect(aniv).toMatch(/leftIcon=\{<Presente \/>\} onClick=\{\(\) => setPresenteAberto\(true\)\}/);
+    expect(aniv).not.toMatch(/CalendarPlus/);
+  });
+
+  it('Caixa: o ícone de traço da sangria (TrendingDown) saiu de vez', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
+    expect(fonte).not.toMatch(/TrendingDown/);
   });
 
   it('Link de pagamento: item de agendamento com calendario, produto com produtos e valor livre com valor-livre', () => {

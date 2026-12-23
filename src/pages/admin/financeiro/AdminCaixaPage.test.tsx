@@ -126,6 +126,15 @@ describe('caixa aberto', () => {
     }
   });
 
+  it('botão Sangria e o modal de registrar sangria usam o ícone sangria', async () => {
+    const t = abrir();
+    const botao = await screen.findByRole('button', { name: 'Sangria' });
+    expect(botao.querySelector('[data-icone-sistema="sangria"]')).not.toBeNull();
+    await t.user.click(botao);
+    const modal = await screen.findByRole('dialog');
+    expect(modal.querySelector('[data-icone-sistema="sangria"]')).not.toBeNull();
+  });
+
   it('sangria sem valor nem motivo: avisa e não grava', async () => {
     const t = abrir();
     await t.user.click(await screen.findByRole('button', { name: 'Sangria' }));
