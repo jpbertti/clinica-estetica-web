@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, Info, Trash2 } from 'lucide-react';
+import { Info, Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
@@ -22,6 +22,7 @@ import { dataHoraBR } from '@/utils/format';
 
 
 const Cartao = iconeSistema('cartao');
+const Correto = iconeSistema('correto');
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -211,7 +212,7 @@ export default function AdminPagamentosPage() {
               {/* Chave já guardada: só o final aparece */}
               {cfg.chaveApiFinal && (
                 <div className="flex items-center gap-3 rounded-xl border border-divider px-4 py-3">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-status-success" />
+                  <Correto />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-primary">
                       {t('gatewayPagamento.keySaved')} <span className="text-ink">•••• {cfg.chaveApiFinal}</span>
