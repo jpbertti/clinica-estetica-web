@@ -5,7 +5,9 @@ import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { PixIcon } from './MarcaIcons';
 import { WhatsAppIcon } from './WhatsAppIcon';
+import { createHash } from 'node:crypto';
 import { ICONES_SISTEMA_USADOS, TAMANHO_ICONE_SISTEMA, caminhoIconeSistema, iconeSistema } from './IconeSistema';
+import { VERSAO_ICONE_SISTEMA } from './versoesIconesSistema';
 import { IconeItemLink } from '@/features/linksPagamento/ItensLink';
 import { IconeItem } from '@/features/orcamentos/ItensOrcamento';
 
@@ -16,8 +18,10 @@ const TELAS: Record<string, string[]> = {
   'src/components/layouts/AdminShell.tsx': [
     'dashboard', 'calendario', 'whatsapp', 'vazio-lista-espera', 'vazio-procedimentos', 'clientes2', 'retorno-cliente',
     'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento',
-    'financeiro', 'relatorios', 'planos-cobrancas', 'configuracoes', 'mais', 'sair', 'insumos',
+    'financeiro', 'relatorios', 'planos-cobrancas', 'configuracao2', 'mais', 'sair', 'insumos',
   ],
+  'src/components/common/AtalhoMeuPlano.tsx': ['cartao'],
+  'src/components/layouts/ProfissionalShell.tsx': ['adicionar'],
   'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
     'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
     'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
@@ -52,7 +56,7 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
   'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
-  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado', 'caixa-aberto'],
+  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado', 'caixa-aberto', 'historico'],
   'src/components/common/ActivityTypeIcon.tsx': [
     'calendario', 'calendario-confirmado', 'calendario-cancelado', 'calendario-reagendamento', 'calendario-horario',
     'lapis', 'venda', 'configuracao2', 'brilho', 'caixa-registradora', 'vazio-profissionais', 'user',
@@ -168,7 +172,7 @@ describe('ícones ilustrados: mesmo tamanho', () => {
 describe('IconeSistema', () => {
   it('todo ícone usado existe em public/icons/icones-sistema', () => {
     for (const nome of ICONES_SISTEMA_USADOS) {
-      expect(existsSync(path.join(RAIZ, 'public', caminhoIconeSistema(nome))), nome).toBe(true);
+      expect(existsSync(path.join(RAIZ, 'public', caminhoIconeSistema(nome).split('?')[0])), nome).toBe(true);
     }
   });
 
@@ -176,7 +180,7 @@ describe('IconeSistema', () => {
     const Icone = iconeSistema('clientes2');
     const { container } = render(<Icone className="h-5 w-5" />);
     const img = container.querySelector('img');
-    expect(img?.getAttribute('src')).toBe('/icons/icones-sistema/clientes2.avif');
+    expect(img?.getAttribute('src')).toBe(`/icons/icones-sistema/clientes2.avif?v=${VERSAO_ICONE_SISTEMA['clientes2']}`);
     expect(img?.getAttribute('alt')).toBe('');
     expect(img?.getAttribute('aria-hidden')).toBe('true');
   });
@@ -356,6 +360,58 @@ describe('IconeSistema', () => {
     expect(fonte).toMatch(/<Sino \/>/);
     expect(fonte).toMatch(/\{total > 0 && \(/);
     expect(fonte).toMatch(/total > 99 \? '99\+' : total/);
+  });
+
+  it('o endereço de cada ícone leva a versão do arquivo: trocou o desenho, o navegador busca o novo na hora', () => {
+    const pasta = path.join(RAIZ, 'public/icons/icones-sistema');
+    for (const arquivo of readdirSync(pasta)) {
+      const nome = arquivo.replace(/\.avif$/, '');
+      const hash = createHash('md5').update(readFileSync(path.join(pasta, arquivo))).digest('hex').slice(0, 8);
+      expect(VERSAO_ICONE_SISTEMA[nome], `${nome}: rode node scripts/icones/versoes.mjs`).toBe(hash);
+    }
+    expect(Object.keys(VERSAO_ICONE_SISTEMA).length).toBe(readdirSync(pasta).length);
+    expect(caminhoIconeSistema('relatorios')).toBe(`/icons/icones-sistema/relatorios.avif?v=${VERSAO_ICONE_SISTEMA['relatorios']}`);
+    const script = readFileSync(path.join(RAIZ, 'scripts/icones/padronizar-icone.sh'), 'utf8');
+    expect(script).toMatch(/versoes\.mjs/);
+  });
+
+  it('Meu plano do Painel com o cartão; Configurações do menu lateral com configuracao2', () => {
+    const atalho = readFileSync(path.join(RAIZ, 'src/components/common/AtalhoMeuPlano.tsx'), 'utf8');
+    expect(atalho).toMatch(/icone=\{<Cartao \/>\}/);
+    expect(atalho).not.toMatch(/lucide-react/);
+    const shell = readFileSync(path.join(RAIZ, 'src/components/layouts/AdminShell.tsx'), 'utf8');
+    expect(shell).toMatch(/config: iconeSistema\('configuracao2'\)/);
+  });
+
+  it('Caixa: os botões do histórico usam historico', () => {
+    const caixa = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
+    expect(caixa).not.toMatch(/\bHistory\b/);
+    expect(caixa.match(/<Historico \/>/g)?.length).toBe(3);
+  });
+
+  it('todo botão de adicionar (+) usa o adicionar, em todos os perfis; só os controles de quantidade (– e +) seguem de traço', () => {
+    const QUANTIDADE = [
+      'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx',
+      'src/pages/admin/orcamentos/AdminOrcamentoFormPage.tsx',
+      'src/pages/admin/produtos/AdminProdutosPage.tsx',
+    ];
+    const arquivos = arquivosDo(path.join(RAIZ, 'src')).filter((f) => f.endsWith('.tsx') && !/\.test\./.test(f));
+    let comAdicionar = 0;
+    for (const f of arquivos) {
+      const rel = path.relative(RAIZ, f).split(path.sep).join('/');
+      const fonte = readFileSync(f, 'utf8');
+      const mais = fonte.match(/<Plus\b/g)?.length ?? 0;
+      if (QUANTIDADE.includes(rel)) {
+        expect(mais, rel).toBe(1);
+        expect(fonte, rel).toMatch(/<Minus\b/);
+      } else {
+        expect(mais, rel).toBe(0);
+      }
+      if (fonte.includes("iconeSistema('adicionar')")) comAdicionar += 1;
+    }
+    expect(comAdicionar).toBeGreaterThanOrEqual(30);
+    const fab = readFileSync(path.join(RAIZ, 'src/components/layouts/ProfissionalShell.tsx'), 'utf8');
+    expect(fab).toMatch(/<Adicionar \/>/);
   });
 
   it('Painel: ações rápidas ilustradas e, no celular, indicadores > ações rápidas > plano', () => {
