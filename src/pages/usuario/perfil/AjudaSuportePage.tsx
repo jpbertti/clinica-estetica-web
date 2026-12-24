@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, Compass, HelpCircle, Mail, Package, Wallet } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAppConfig } from '@/stores/appConfig';
 import { useT } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -15,12 +15,19 @@ interface FAQ {
   r: string;
 }
 
+const Bussola = iconeSistema('bussula');
+const Informacoes = iconeSistema('informacoes');
+const Calendario = iconeSistema('calendario');
+const PlanosCobrancas = iconeSistema('planos-cobrancas');
+const VendaServico = iconeSistema('venda-servico');
+const Email = iconeSistema('email');
+
 /** Assuntos e perguntas: valem para qualquer clínica (o que muda de uma para outra fica na página dela). */
 const ASSUNTOS: { id: string; icon: React.ReactNode; perguntas: string[] }[] = [
-  { id: 'app', icon: <HelpCircle />, perguntas: ['howApp', 'manyClinics', 'clinicInfo', 'myData'] },
-  { id: 'appointments', icon: <CalendarDays />, perguntas: ['book', 'cancel', 'reschedule', 'late'] },
-  { id: 'payments', icon: <Wallet />, perguntas: ['payMethods', 'safe', 'installments'] },
-  { id: 'packages', icon: <Package />, perguntas: ['howPackages', 'needAssessment', 'contraindications'] },
+  { id: 'app', icon: <Informacoes />, perguntas: ['howApp', 'manyClinics', 'clinicInfo', 'myData'] },
+  { id: 'appointments', icon: <Calendario />, perguntas: ['book', 'cancel', 'reschedule', 'late'] },
+  { id: 'payments', icon: <PlanosCobrancas />, perguntas: ['payMethods', 'safe', 'installments'] },
+  { id: 'packages', icon: <VendaServico />, perguntas: ['howPackages', 'needAssessment', 'contraindications'] },
 ];
 
 export default function AjudaSuportePage() {
@@ -61,7 +68,7 @@ export default function AjudaSuportePage() {
             <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.help.faqTitle')}</h2>
             <MenuList className="mt-4">
               <MenuItem
-                icone={<Compass />}
+                icone={<Bussola />}
                 titulo={t('appCliente.help.tourTitle')}
                 descricao={t('appCliente.help.tourSubtitle')}
                 onClick={() => navigate('/clinicas?guia=1')}
@@ -90,7 +97,7 @@ export default function AjudaSuportePage() {
                 onClick={abrirWhatsApp}
               />
               <MenuItem
-                icone={<Mail />}
+                icone={<Email />}
                 titulo={t('appCliente.help.emailTitle')}
                 descricao={
                   <>

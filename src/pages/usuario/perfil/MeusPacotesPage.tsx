@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, ChevronRight, CreditCard, Sparkles } from 'lucide-react';
+import { BadgeCheck, ChevronRight, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { packagesRepo } from '@/repositories/packages';
 import type { PacoteContratadoModel } from '@/types/models';
@@ -17,6 +17,8 @@ import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendime
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const VazioPacotes = iconeSistema('vazio-pacotes');
+const Cartao = iconeSistema('cartao');
+const Cancelar = iconeSistema('cancelar');
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -236,7 +238,7 @@ function PackageCard({
             onClick={onPay}
             className="inline-flex h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-primary transition-colors hover:bg-primary/5"
           >
-            <CreditCard className="h-4 w-4" aria-hidden />
+            <Cartao />
             {t('appCliente.pkg.payNow')}
           </button>
         </div>
@@ -247,8 +249,9 @@ function PackageCard({
           <button
             type="button"
             onClick={onCancel}
-            className="h-11 w-full text-sm font-semibold text-status-error transition-colors hover:bg-status-error-light"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-status-error transition-colors hover:bg-status-error-light"
           >
+            <Cancelar />
             {t('appCliente.pkg.cancelTitle')}
           </button>
         </div>

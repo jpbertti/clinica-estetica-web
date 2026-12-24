@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { clientsRepo } from '@/repositories/clients';
 import { perfilRepo } from '@/repositories/perfil';
 import { PEDIDOS_VINCULO_KEY } from '@/components/common/PedidosVinculoCard';
-import { Bell, BellOff, Camera, CalendarClock, CalendarDays, Download, Megaphone, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { Bell, BellOff, Camera, CalendarClock, CalendarDays, Download, Megaphone, ShieldCheck, Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
@@ -27,6 +27,7 @@ import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
 
+const Lapis = iconeSistema('lapis');
 const Sair = iconeSistema('sair');
 const Excluir = iconeSistema('excluir');
 const Baixar = iconeSistema('download');
@@ -138,7 +139,7 @@ export default function PerfilPage() {
   const showToast = (msg: string, ok = true) => (ok ? toast.success(msg) : toast.error(msg));
 
   const formatDate = (iso: string | null) => {
-    const fmt = (d: Date) => `${t('appCliente.perfil.clientSincePrefix')}${dataLonga(d, lang)}`;
+    const fmt = (d: Date) => dataLonga(d, lang);
     if (!iso) return fmt(new Date('2024-03-14T00:00:00'));
     try {
       return fmt(new Date(iso));
@@ -288,9 +289,13 @@ export default function PerfilPage() {
               <h2 className="break-words font-display text-2xl font-bold text-primary sm:text-3xl">
                 {userNome ?? t('appCliente.perfil.user')}
               </h2>
-              <p className="mt-2 flex items-center gap-2 text-sm text-ink-muted sm:text-base">
-                <CalendarDays className="h-4 w-4 shrink-0 text-accent" aria-hidden />
-                {formatDate(userCriadoEm)}
+              {/* "Cliente desde" em cima e a data embaixo, alinhados; a data não quebra. */}
+              <p className="mt-2 flex items-start gap-2 text-sm text-ink-muted sm:text-base">
+                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent sm:mt-1" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block">{t('appCliente.perfil.clientSincePrefix').trim()}</span>
+                  <span className="block whitespace-nowrap">{formatDate(userCriadoEm)}</span>
+                </span>
               </p>
               {userAvatarUrl && <RemoverFoto onClick={() => void tirarFoto()} disabled={updating} className="mt-1" />}
             </div>
@@ -307,7 +312,7 @@ export default function PerfilPage() {
                 <p className="eyebrow">{t('appCliente.perfil.eyebrowData')}</p>
                 <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('appCliente.perfil.personalInfo')}</h2>
               </div>
-              <Button variant="outline" size="sm" leftIcon={<Pencil className="h-4 w-4" />} onClick={abrirEdicao}>
+              <Button variant="outline" size="sm" leftIcon={<Lapis />} onClick={abrirEdicao}>
                 {t('appCliente.perfil.editData')}
               </Button>
             </div>
