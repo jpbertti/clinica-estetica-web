@@ -100,6 +100,20 @@ describe('meus agendamentos', () => {
     expect(within(item).queryByText('Bella · Carla')).toBeNull();
   });
 
+  it('card: horário no meio do lado esquerdo; clínica e profissional com os ícones ilustrados em 16px (24/12)', async () => {
+    abrir();
+    const item = (await screen.findByText('Drenagem · Sessão 3')).closest('li')!;
+    const botao = item.querySelector('button')!;
+    expect(botao).toHaveClass('items-stretch');
+    const hora = botao.firstElementChild as HTMLElement;
+    expect(hora).toHaveClass('justify-center');
+    expect(hora).not.toHaveClass('pt-0.5');
+    const icone = (texto: string) => within(item).getByText(texto).parentElement!.querySelector('[data-icone-sistema]')!;
+    expect(icone('Bella').getAttribute('data-icone-sistema')).toBe('clinicas');
+    expect(icone('Carla').getAttribute('data-icone-sistema')).toBe('profissional');
+    expect(icone('Bella')).toHaveClass('h-4', 'w-4');
+  });
+
   it('tocar na linha abre os detalhes com o agendamento', async () => {
     const t = abrir();
     await t.user.click(await screen.findByRole('button', { name: /Limpeza de pele/ }));

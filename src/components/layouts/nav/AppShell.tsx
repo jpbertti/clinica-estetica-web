@@ -9,12 +9,13 @@ import { SideNav } from './SideNav';
 import { TabBar } from './TabBar';
 import type { NavEntrada, NavItem } from './types';
 import { useArrastarEntreAbas } from './useArrastarEntreAbas';
+import { useTopoAoRolar } from './useTopoAoRolar';
 import { FAIXA_TOPO, VIDRO_CELULAR } from './vidro';
 
 /**
  * Moldura única das áreas logadas (DESIGN.md › Navegação), igual para cliente,
  * profissional, admin e super admin:
- *  - topo fixo: no celular sem barra, só três peças de vidro soltas (nome/logo, sino e
+ *  - topo fixo: no celular some ao deslizar para baixo e volta ao deslizar para cima; sem barra, só três peças de vidro soltas (nome/logo, sino e
  *    conta) sobre uma faixa desfocada; no computador a
  *    marca Lembrê. À direita, idioma (computador), sino, troca de clínica e a conta;
  *  - celular: barra de baixo (até 5 posições, com "Mais" quando sobra item); arrastar a
@@ -75,6 +76,7 @@ export function AppShell({
   const comBarra = !semBarraEm.some((re) => re.test(pathname));
   const arrastoRef = useArrastarEntreAbas(abas, comBarra && !conteudo);
   const rolou = useRolou();
+  const topoOculto = useTopoAoRolar();
 
   return (
     <div className="flex min-h-dvh bg-bg">
@@ -82,7 +84,14 @@ export function AppShell({
       <SideNav items={menu} marca={marca} onSair={onSair} iconeSair={iconeSair} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 md:border-b md:border-divider md:bg-bg-card">
+        <header
+          data-oculto={topoOculto || undefined}
+          className={cn(
+            'sticky top-0 z-20 transition-transform duration-base ease-out motion-reduce:transition-none md:border-b md:border-divider md:bg-bg-card',
+            // A faixa desfocada desce 1.5rem abaixo do topo: sobe tudo junto.
+            topoOculto && 'max-md:-translate-y-[calc(100%+1.5rem)]',
+          )}
+        >
           {/* Celular: faixa de vidro que borra o conteúdo rolando por baixo das peças. */}
           {/* Só aparece depois de rolar: parado, a arte do topo (folhas) fica limpa atrás das peças. */}
           <div aria-hidden className={cn('absolute inset-x-0 top-0 -bottom-6 bg-bg/40 backdrop-blur-md transition-opacity duration-base md:hidden', rolou ? 'opacity-100' : 'opacity-0')} style={{ WebkitMaskImage: FAIXA_TOPO, maskImage: FAIXA_TOPO }} />

@@ -591,8 +591,8 @@ export default function AgendamentoPage() {
   return (
     <div className="-mx-4 -mt-6 flex min-h-[calc(100dvh-5.5rem)] flex-col bg-bg md:-mx-6 lg:-mx-8">
       <div className="gutter mx-auto w-full max-w-6xl flex-1 pt-6">
-        {/* Fica presa no topo enquanto a página desce de uma parte para a outra. */}
-        <div className="gutter sticky top-16 z-10 -mx-4 bg-bg pb-1 pt-2 md:-mx-6 lg:-mx-8">
+        {/* Fica presa no topo enquanto a página desce de uma parte para a outra (sobe junto quando o topo do celular some). */}
+        <div className="gutter sticky top-[var(--topo-visivel,4rem)] z-10 -mx-4 transition-[top] duration-base motion-reduce:transition-none bg-bg pb-1 pt-2 md:-mx-6 lg:-mx-8">
           <FlowSteps passos={passos} atual="horario" progresso={progressoParte} legenda={legendaParte} className="mb-2" />
         </div>
         <PageHeader back fit title={servicoNome} subtitle={`${duracao} min · ${precoTexto}`} />

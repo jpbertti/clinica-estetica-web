@@ -12,7 +12,6 @@ import {
   ChevronRight,
   Package,
   Star,
-  UserRound,
 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -37,6 +36,8 @@ import { podeConfirmarPresenca } from '@/features/confirmacao/confirmacao';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
 const CalendarioConfirmado = iconeSistema('calendario-confirmado');
+const Clinica = iconeSistema('clinicas', { tamanho: 'linha' });
+const Profissional = iconeSistema('profissional', { tamanho: 'linha' });
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -339,15 +340,16 @@ function LinhaAgendamento({
 
   return (
     <li className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
-      <button type="button" onClick={onAbrir} className="flex w-full items-start gap-4 px-4 py-4 text-left transition-colors hover:bg-bg">
-        <span className="flex w-12 shrink-0 flex-col items-center pt-0.5">
+      <button type="button" onClick={onAbrir} className="flex w-full items-stretch gap-4 px-4 py-4 text-left transition-colors hover:bg-bg">
+        {/* Horário no meio da altura do cartão, do lado esquerdo (pedido do usuário, 24/12). */}
+        <span className="flex w-12 shrink-0 flex-col items-center justify-center">
           <span className="num text-base font-semibold text-ink">{horaMin(inicio)}</span>
           <span className="num text-xs text-ink-muted">{horaMin(fim)}</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-display text-lg font-bold leading-snug text-primary">{titulo}</span>
-          {a.clinicaNome && <LinhaInfo icone={<Building2 />} texto={a.clinicaNome} />}
-          {a.profissionalNome && <LinhaInfo icone={<UserRound />} texto={a.profissionalNome} />}
+          {a.clinicaNome && <LinhaInfo icone={<Clinica />} texto={a.clinicaNome} />}
+          {a.profissionalNome && <LinhaInfo icone={<Profissional />} texto={a.profissionalNome} />}
           {a.pacoteNome && <LinhaInfo icone={<Package />} texto={a.pacoteNome} />}
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Selo className={CLASSES_TOM[tomStatusAgendamento(status)]}>{rotuloStatus(status, t)}</Selo>
@@ -366,7 +368,7 @@ function LinhaAgendamento({
             )}
           </span>
         </span>
-        <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-ink-muted" aria-hidden />
+        <ChevronRight className="mt-1 h-5 w-5 shrink-0 self-start text-ink-muted" aria-hidden />
       </button>
       {acao && <div className="-mt-2 pb-3 pl-20 pr-4">{acao}</div>}
     </li>

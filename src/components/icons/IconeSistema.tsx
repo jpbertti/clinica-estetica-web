@@ -150,14 +150,27 @@ const ICONES_MENORES: ReadonlySet<NomeIconeSistema> = new Set(['copiar']);
  */
 export const TAMANHO_ICONE_MENU = 'h-5 w-5 -my-0.5';
 
+/**
+ * Terceira exceção, a pedido do usuário (24/12): na linha de informação do
+ * cartão de agendamento do cliente (clínica e profissional) o ícone fica do
+ * tamanho do de traço que estava lá, 16px.
+ */
+export const TAMANHO_ICONE_LINHA = 'h-4 w-4';
+
 /** O `?v=` muda quando o arquivo muda: o navegador não fica com o desenho antigo guardado. */
 export const caminhoIconeSistema = (nome: NomeIconeSistema) =>
   `/icons/icones-sistema/${nome}.avif?v=${VERSAO_ICONE_SISTEMA[nome] ?? ''}`;
 
 /** Componente no mesmo formato dos ícones do lucide (`className` só), para os menus. */
-export function iconeSistema(nome: NomeIconeSistema, opcoes?: { tamanho?: 'menu' }): ComponentType<{ className?: string }> {
+export function iconeSistema(nome: NomeIconeSistema, opcoes?: { tamanho?: 'menu' | 'linha' }): ComponentType<{ className?: string }> {
   const tamanho =
-    opcoes?.tamanho === 'menu' ? TAMANHO_ICONE_MENU : ICONES_MENORES.has(nome) ? TAMANHO_ICONE_MENOR : TAMANHO_ICONE_SISTEMA;
+    opcoes?.tamanho === 'menu'
+      ? TAMANHO_ICONE_MENU
+      : opcoes?.tamanho === 'linha'
+        ? TAMANHO_ICONE_LINHA
+        : ICONES_MENORES.has(nome)
+          ? TAMANHO_ICONE_MENOR
+          : TAMANHO_ICONE_SISTEMA;
   function IconeSistema({ className }: { className?: string }) {
     return (
       <img
