@@ -61,9 +61,10 @@ const TELAS: Record<string, string[]> = {
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
   'src/features/clientes/iconesAbasFicha.tsx': [
-    'informacoes', 'calendario', 'produtos', 'vazio-pacotes', 'orcamentos', 'link-pagamento', 'vazio-avaliacoes', 'linha-tempo',
+    'informacoes', 'calendario', 'produtos', 'vazio-pacotes', 'orcamentos', 'link-pagamento', 'vazio-avaliacoes', 'historico',
     'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
   ],
+  'src/features/clientes/ObservacoesCliente.tsx': ['lapis'],
   'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
   'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
@@ -345,6 +346,14 @@ describe('IconeSistema', () => {
       expect(fonte, id).toMatch(new RegExp(`id: '${id}'( as const)?, label: [^,]+, icon: <${icone} /> }`));
     }
     expect(fonte).not.toMatch(/from 'lucide-react'/);
+  });
+
+  it('Ficha › Informações: editar as observações da clínica com o lapis; aba Linha do tempo com historico', () => {
+    const obs = readFileSync(path.join(RAIZ, 'src/features/clientes/ObservacoesCliente.tsx'), 'utf8');
+    expect(obs).toMatch(/leftIcon=\{<Lapis \/>\} onClick=\{abrir\}/);
+    expect(obs).not.toMatch(/Pencil/);
+    const abas = readFileSync(path.join(RAIZ, 'src/features/clientes/iconesAbasFicha.tsx'), 'utf8');
+    expect(abas).toContain("export const LinhaTempo = iconeSistema('historico');");
   });
 
   it('Caixa fechado (tela e histórico) com caixa-fechado', () => {
