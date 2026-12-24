@@ -20,6 +20,7 @@ import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const Clinicas = iconeSistema('clinicas');
 
 type Filtro = 'todas' | 'ativas' | 'inativas';
 type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -103,7 +104,7 @@ export default function SuperClinicasPage() {
         />
       ) : list.length === 0 ? (
         <EmptyState
-          icon={<Building2 className="h-10 w-10" />}
+          icon={<Clinicas />}
           title={t('superClinicas.empty')}
           action={<Button onClick={novaClinica}>{t('superClinicas.registerFirst')}</Button>}
         />
@@ -136,7 +137,7 @@ export default function SuperClinicasPage() {
           </div>
 
           {visiveis.length === 0 ? (
-            <EmptyState variant="compact" title={t('superClinicas.noResults')} />
+            <EmptyState icon={<Clinicas />} variant="compact" title={t('superClinicas.noResults')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {visiveis.map((c) => {

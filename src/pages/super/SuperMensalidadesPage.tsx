@@ -22,6 +22,9 @@ import { moeda, dataBR, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioRelatorio = iconeSistema('vazio-relatorio');
 
 type Filtro = 'todas' | 'pagas' | 'abertas' | 'vencidas' | 'sem';
 
@@ -152,7 +155,7 @@ export default function SuperMensalidadesPage() {
               ))}
             </GrupoDeslizante>
             {visiveis.length === 0 ? (
-              <EmptyState variant="compact" title={t('mensalidades.empty')} />
+              <EmptyState icon={<VazioRelatorio />} variant="compact" title={t('mensalidades.empty')} />
             ) : (
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {visiveis.map((l) => (

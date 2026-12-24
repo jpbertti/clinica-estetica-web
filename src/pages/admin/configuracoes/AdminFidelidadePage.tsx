@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Gift, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
@@ -247,7 +247,7 @@ export default function AdminFidelidadePage() {
           }
         >
           {rewards.length === 0 ? (
-            <EmptyState icon={<Gift />} title={t('fidelidade.noRewards')} />
+            <EmptyState icon={<Fidelidade />} title={t('fidelidade.noRewards')} />
           ) : (
             <div className="flex flex-col gap-4">
               {rewards.map((r, i) => (

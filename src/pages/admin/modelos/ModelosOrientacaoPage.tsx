@@ -3,7 +3,7 @@
 // Admin e profissional criam; muda o admin ou quem criou.
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { HeartPulse, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { orientacoesRepo } from '@/repositories/orientacoes';
 import { servicesRepo } from '@/repositories/services';
@@ -67,7 +67,7 @@ export default function ModelosOrientacaoPage() {
 
       {modelos.length === 0 ? (
         <EmptyState
-          icon={<HeartPulse />}
+          icon={<Orientacao />}
           title={t('orientacoes.vazioTitulo')}
           description={t('orientacoes.vazioDesc')}
           action={

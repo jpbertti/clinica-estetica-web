@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import { CoracaoLiquido } from '@/components/common/CoracaoLiquido';
-import { Building2, ChevronRight, Heart, Loader2, MapPin, Search, Star } from 'lucide-react';
+import { ChevronRight, Heart, Loader2, MapPin, Search, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { clinicasRepo } from '@/repositories/clinicas';
 import { useAuth } from '@/stores/auth';
@@ -28,6 +28,10 @@ import {
 import { enderecoEmLinhas } from '@/utils/enderecoClinica';
 import { useI18n, useT } from '@/i18n';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Clinicas = iconeSistema('clinicas');
+const Favorito = iconeSistema('favorito');
 
 const EMPTY_CLINICAS: ClinicaModel[] = [];
 
@@ -366,13 +370,13 @@ export default function ClinicasListPage() {
         ) : displayed.length === 0 ? (
           filtro === 'favoritas' && !termo ? (
             <EmptyState
-              icon={<Heart />}
+              icon={<Favorito />}
               title={t('listaClinicas.semFavoritas')}
               description={t('listaClinicas.semFavoritasDesc')}
             />
           ) : (
             <EmptyState
-              icon={<Building2 />}
+              icon={<Clinicas />}
               title={termo ? t('listaClinicas.noneFound') : t('listaClinicas.noneAvailable')}
             />
           )

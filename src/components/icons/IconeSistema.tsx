@@ -21,6 +21,7 @@ export const ICONES_SISTEMA_USADOS = [
   'dashboard',
   'calendario',
   'whatsapp',
+  'email',
   'vazio-lista-espera',
   'vazio-procedimentos',
   'retorno-cliente',
@@ -107,6 +108,19 @@ export const ICONES_SISTEMA_USADOS = [
   'vazio-notificacoes',
   'historico',
   'adicionar',
+  'vazio-agenda',
+  'vazio-clientes',
+  'vazio-sacola',
+  'vazio-relatorio',
+  'vazio-termos',
+  'vazio-produtos',
+  'vazio-categorias',
+  'favorito',
+  'sem-profissional',
+  'profissional',
+  'vazio-fichas-cliente',
+  'horario-trabalho',
+  'horario-almoco',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
@@ -120,12 +134,20 @@ export const TAMANHO_ICONE_SISTEMA = 'h-7 w-7 -my-1';
 export const TAMANHO_ICONE_MENOR = 'h-6 w-6 -my-0.5';
 const ICONES_MENORES: ReadonlySet<NomeIconeSistema> = new Set(['copiar']);
 
+/**
+ * Segunda exceção, a pedido do usuário: nos menus suspensos (os "3 pontos") o
+ * ícone fica em 20px, mais perto do tamanho do texto da linha.
+ */
+export const TAMANHO_ICONE_MENU = 'h-5 w-5 -my-0.5';
+
 /** O `?v=` muda quando o arquivo muda: o navegador não fica com o desenho antigo guardado. */
 export const caminhoIconeSistema = (nome: NomeIconeSistema) =>
   `/icons/icones-sistema/${nome}.avif?v=${VERSAO_ICONE_SISTEMA[nome] ?? ''}`;
 
 /** Componente no mesmo formato dos ícones do lucide (`className` só), para os menus. */
-export function iconeSistema(nome: NomeIconeSistema): ComponentType<{ className?: string }> {
+export function iconeSistema(nome: NomeIconeSistema, opcoes?: { tamanho?: 'menu' }): ComponentType<{ className?: string }> {
+  const tamanho =
+    opcoes?.tamanho === 'menu' ? TAMANHO_ICONE_MENU : ICONES_MENORES.has(nome) ? TAMANHO_ICONE_MENOR : TAMANHO_ICONE_SISTEMA;
   function IconeSistema({ className }: { className?: string }) {
     return (
       <img
@@ -136,7 +158,7 @@ export function iconeSistema(nome: NomeIconeSistema): ComponentType<{ className?
         decoding="async"
         draggable={false}
         data-icone-sistema={nome}
-        className={cn('icone-sistema object-contain', className, ICONES_MENORES.has(nome) ? TAMANHO_ICONE_MENOR : TAMANHO_ICONE_SISTEMA)}
+        className={cn('icone-sistema object-contain', className, tamanho)}
       />
     );
   }

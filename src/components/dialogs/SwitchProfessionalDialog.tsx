@@ -11,6 +11,9 @@ import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioProfissionais = iconeSistema('vazio-profissionais');
 
 interface Props {
   open: boolean;
@@ -122,7 +125,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       {loading ? (
         <p className="text-sm text-ink-muted">{t('trocarProfissional.loading')}</p>
       ) : profs.length === 0 ? (
-        <EmptyState variant="compact" icon={<Users />} title={t('trocarProfissional.empty')} />
+        <EmptyState variant="compact" icon={<VazioProfissionais />} title={t('trocarProfissional.empty')} />
       ) : (
         <ul className="-mx-2 divide-y divide-divider">
           {profs.map((p) => (

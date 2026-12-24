@@ -52,6 +52,10 @@ import { insumosRepo } from '@/repositories/insumos';
 import { periodoDaMargem, relatorioMargem, type RelatorioMargem } from '@/features/insumos/margem';
 import { RelatorioMargemView } from '@/features/insumos/RelatorioMargemView';
 import { FeatureGate } from '@/features/flags/FeatureGate';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioRelatorio = iconeSistema('vazio-relatorio');
+const ComissaoAtendimentos = iconeSistema('comissao-atendimentos');
 
 /** Título longo: vai no PDF. */
 /** Nome do serviço, ou "Pacote X" quando o cupom foi num pacote. */
@@ -559,7 +563,7 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
 
       <Secao eyebrow={t('relatorioDetalhe.inPeriod')} titulo={t('relatorioDetalhe.fin.evolution')}>
         {report.receitaPorDia.length === 0 ? (
-          <EmptyState variant="compact" title={t('relatorioDetalhe.noDataPeriod')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={t('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -611,7 +615,7 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
 
       <Secao eyebrow={t('adminRelatorioDetalhe.payoutEyebrow')} titulo={t('adminRelatorioDetalhe.commission')}>
         {Object.keys(report.comissaoPorProfissional).length === 0 ? (
-          <EmptyState variant="compact" title={t('adminRelatorioDetalhe.noCommissions')} />
+          <EmptyState icon={<ComissaoAtendimentos />} variant="compact" title={t('adminRelatorioDetalhe.noCommissions')} />
         ) : (
           <div className="space-y-3">
             <div className="rounded-2xl bg-bg-card px-4 py-3 shadow-card">
@@ -637,7 +641,7 @@ function CommissionsView({
   quantidadeLabel: string;
 }) {
   const t = useT();
-  if (rows.length === 0) return <EmptyState title={t('adminRelatorioDetalhe.noCommissionsReg')} />;
+  if (rows.length === 0) return <EmptyState icon={<ComissaoAtendimentos />} title={t('adminRelatorioDetalhe.noCommissionsReg')} />;
   const totalFat = rows.reduce((acc, r) => acc + r.faturamento, 0);
   const totalCom = rows.reduce((acc, r) => acc + r.comissao, 0);
   const totalQtd = rows.reduce((acc, r) => acc + r.quantidade, 0);
@@ -701,7 +705,7 @@ function ClientsView({ report }: { report: AdminClientReport | null }) {
       />
       <Secao eyebrow={t('relatorioDetalhe.inPeriod')} titulo={t('adminRelatorioDetalhe.newClientsByDay')}>
         {report.novosPacientesPorDia.length === 0 ? (
-          <EmptyState variant="compact" title={t('adminRelatorioDetalhe.noNewClients')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={t('adminRelatorioDetalhe.noNewClients')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -721,7 +725,7 @@ function ClientsView({ report }: { report: AdminClientReport | null }) {
 // ====== Vendas de serviços =======================================
 function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
   const t = useT();
-  if (rows.length === 0) return <EmptyState title={t('relatorioDetalhe.svc.empty')} />;
+  if (rows.length === 0) return <EmptyState icon={<VazioRelatorio />} title={t('relatorioDetalhe.svc.empty')} />;
   const receitaTotal = rows.reduce((acc, r) => acc + r.receitaTotal, 0);
   const comissaoTotal = rows.reduce((acc, r) => acc + r.comissaoTotal, 0);
   const totalCount = rows.reduce((acc, r) => acc + r.count, 0);
@@ -754,7 +758,7 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
 // ====== Vendas de produtos =======================================
 function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
   const t = useT();
-  if (rows.length === 0) return <EmptyState title={t('relatorioDetalhe.prod.empty')} />;
+  if (rows.length === 0) return <EmptyState icon={<VazioRelatorio />} title={t('relatorioDetalhe.prod.empty')} />;
   const receitaTotal = rows.reduce((acc, r) => acc + r.receitaTotal, 0);
   const comissaoTotal = rows.reduce((acc, r) => acc + r.comissaoTotal, 0);
   const totalQty = rows.reduce((acc, r) => acc + r.quantidade, 0);

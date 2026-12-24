@@ -2,7 +2,6 @@
 // "Faz aniversário hoje" e, quando está vazia, deixa a equipe preencher. O banco
 // só aceita preencher uma data vazia (preencher_nascimento_cliente).
 import { useState } from 'react';
-import { Cake } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { aniversariosRepo } from '@/repositories/aniversarios';
 import { Modal } from '@/components/dialogs/Modal';
@@ -13,7 +12,10 @@ import { hojeLocal } from '@/features/aniversarios/nascimento';
 import { dataBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { fazAniversarioHoje, idadeEm, nascimentoValido, NASCIMENTO_MIN } from './aniversarios';
+
+const Aniversario = iconeSistema('aniversario');
 
 export function NascimentoCliente({
   clinicaId,
@@ -50,7 +52,7 @@ export function NascimentoCliente({
   return (
     <div className="flex items-center gap-3 py-3">
       <span className="rounded-full bg-bg p-2 text-primary">
-        <Cake className="h-4 w-4" />
+        <Aniversario />
       </span>
       <div className="min-w-0 flex-1">
         <p className="meta-label">{t('aniversarios.nascimento')}</p>

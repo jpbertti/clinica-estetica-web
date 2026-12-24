@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { CheckCircle2, FileText, HandCoins, Undo2 } from 'lucide-react';
+import { CheckCircle2, FileText, Undo2 } from 'lucide-react';
 import { comissoesRepo, type FechamentoComissao, type ItemComissao } from '@/repositories/comissoes';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAppConfig } from '@/stores/appConfig';
@@ -20,6 +20,9 @@ import { useI18n, useT } from '@/i18n';
 import { FORMAS_DESPESA, hojeLocal, limitesDoMes } from './despesas';
 import { ReciboComissaoPrint } from './ReciboComissaoPrint';
 import { useRecibo } from './useRecibo';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const ComissaoAtendimentos = iconeSistema('comissao-atendimentos');
 
 export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
   const t = useT();
@@ -126,7 +129,7 @@ export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
         ) : itens.length === 0 ? (
           <EmptyState
             variant="compact"
-            icon={<HandCoins className="h-6 w-6" />}
+            icon={<ComissaoAtendimentos />}
             title={t('financeiro.comNada')}
             description={t('financeiro.comNadaTexto')}
           />

@@ -9,6 +9,9 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioFichasCliente = iconeSistema('vazio-fichas-cliente');
 
 const EMPTY: FichaAnamneseModel[] = [];
 
@@ -48,7 +51,7 @@ export default function MinhasFichasPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<ClipboardList />} title={t('appCliente.fichas.emptyTitle')} description={t('appCliente.fichas.emptyDesc')} />
+            <EmptyState icon={<VazioFichasCliente />} title={t('appCliente.fichas.emptyTitle')} description={t('appCliente.fichas.emptyDesc')} />
           ) : (
             <MenuList>
               {items.map((f) => (

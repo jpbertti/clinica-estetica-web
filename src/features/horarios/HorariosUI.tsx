@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
-import { CalendarOff, Lock, Trash2 } from 'lucide-react';
+import { Lock, Trash2 } from 'lucide-react';
 import { Toggle } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,7 @@ import { dataBR } from '@/utils/format';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 /**
  * Peças comuns das telas de horário (clínica, expediente, almoço e a agenda do profissional):
@@ -132,7 +133,7 @@ export function ListaBloqueios({
 }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  if (bloqueios.length === 0) return <EmptyState icon={<CalendarOff />} title={vazio} description={vazioDesc} />;
+  if (bloqueios.length === 0) return <EmptyState icon={<VazioAgenda />} title={vazio} description={vazioDesc} />;
   return (
     <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
       {bloqueios.map((b) => {

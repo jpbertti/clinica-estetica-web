@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileSignature, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { professionalsRepo, termosModeloRepo } from '@/repositories';
@@ -19,6 +19,7 @@ import { humanizeError } from '@/lib/errors';
 
 const TermoConsentimento = iconeSistema('termo-consentimento');
 const Adicionar = iconeSistema('adicionar');
+const VazioTermos = iconeSistema('vazio-termos');
 
 const EMPTY_MODELOS: TermoModeloModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -129,7 +130,7 @@ export default function ModelosTermoPage() {
         <EmptyState
           title={t('modelos.termo.empty.title')}
           description={t('modelos.termo.empty.desc')}
-          icon={<FileSignature />}
+          icon={<VazioTermos />}
           action={
             <Button variant="outline" leftIcon={<Sparkles className="h-4 w-4" />} loading={busy} onClick={seed}>
               {t('modelos.termo.createDefault')}

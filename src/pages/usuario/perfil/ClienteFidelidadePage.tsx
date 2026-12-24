@@ -10,6 +10,9 @@ import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioFidelidade = iconeSistema('vazio-fidelidade');
 
 
 export default function ClienteFidelidadePage() {
@@ -56,7 +59,7 @@ export default function ClienteFidelidadePage() {
           {isLoading ? (
             <Loading />
           ) : !data || (data.saldos.length === 0 && data.trans.length === 0) ? (
-            <EmptyState icon={<Coins className="h-10 w-10" />} title={t('appCliente.fid.empty')} description={t('appCliente.fid.emptyHint')} />
+            <EmptyState icon={<VazioFidelidade />} title={t('appCliente.fid.empty')} description={t('appCliente.fid.emptyHint')} />
           ) : (
             <div className="space-y-6">
               {/* Saldo por clínica + catálogo */}

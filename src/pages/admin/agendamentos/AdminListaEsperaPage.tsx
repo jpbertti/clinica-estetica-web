@@ -30,6 +30,7 @@ import { CampoBusca } from '@/components/ui/CampoBusca';
 
 const CalendarioAgendar = iconeSistema('calendario-agendar');
 const Adicionar = iconeSistema('adicionar');
+const VazioListaEspera = iconeSistema('vazio-lista-espera');
 
 /** Dias da semana (0=Dom … 6=Sáb), na ordem natural da semana. */
 const DIAS = [0, 1, 2, 3, 4, 5, 6];
@@ -336,7 +337,7 @@ export default function AdminListaEsperaPage() {
 
       {visiveis.length === 0 ? (
         <EmptyState
-          icon={<Clock className="h-10 w-10" />}
+          icon={<VazioListaEspera />}
           title={itens.length === 0 ? t('listaEspera.empty') : t('listaEspera.noResults')}
           description={itens.length === 0 ? t('listaEspera.emptyDesc') : t('listaEspera.noResultsDesc')}
           action={

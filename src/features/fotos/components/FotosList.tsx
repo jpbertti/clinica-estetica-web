@@ -15,6 +15,7 @@ import { CompararFotos } from './CompararFotos';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioFotos = iconeSistema('vazio-fotos');
 
 interface Props {
   fotos: FotoSessaoModel[];
@@ -78,7 +79,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
         <EmptyState
           title="Nenhuma foto registrada."
           description="Registre fotos antes/depois para acompanhar a evolução do cliente."
-          icon={<Images className="h-10 w-10" />}
+          icon={<VazioFotos />}
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

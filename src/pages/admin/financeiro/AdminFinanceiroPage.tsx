@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ChevronLeft, ChevronRight, Paperclip, Repeat, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Paperclip, Repeat } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { caixaRepo } from '@/repositories/caixa';
 import { despesasRepo } from '@/repositories/despesas';
@@ -35,6 +35,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioMovimentos = iconeSistema('vazio-movimentos');
 
 const COR_SITUACAO: Record<SituacaoDespesa, string> = {
   paga: 'bg-status-success-light text-status-success',
@@ -208,7 +209,7 @@ export default function AdminFinanceiroPage() {
         </div>
       ) : atrasadas.length === 0 && doMes.length === 0 ? (
         <EmptyState
-          icon={<Wallet className="h-6 w-6" />}
+          icon={<VazioMovimentos />}
           title={t('financeiro.vazioTitulo')}
           description={t('financeiro.vazioTexto')}
           action={<Button leftIcon={<Adicionar />} onClick={nova}>{t('financeiro.nova')}</Button>}

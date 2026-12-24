@@ -8,6 +8,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Skeleton } from '@/components/ui/Spinner';
 import { useT, useI18n } from '@/i18n';
 import type { OrientacaoEnviada } from './orientacoes';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const OrientacaoPosAtendimento = iconeSistema('orientacao-pos-atendimento');
 
 const VAZIO: OrientacaoEnviada[] = [];
 
@@ -26,7 +29,7 @@ export function OrientacoesCliente({ clinicaId, clienteId, base }: { clinicaId: 
 
   if (isLoading) return <Skeleton className="h-24 w-full rounded-2xl" />;
   if (itens.length === 0) {
-    return <EmptyState icon={<HeartPulse />} title={t('orientacoes.fichaVazioTitulo')} description={t('orientacoes.fichaVazioDesc')} />;
+    return <EmptyState icon={<OrientacaoPosAtendimento />} title={t('orientacoes.fichaVazioTitulo')} description={t('orientacoes.fichaVazioDesc')} />;
   }
 
   return (

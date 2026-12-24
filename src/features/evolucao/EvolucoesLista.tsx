@@ -14,6 +14,9 @@ import { dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { editavel, type Evolucao } from './evolucao';
 import { LeituraEvolucao } from './LeituraEvolucao';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const MinhaEvolucao = iconeSistema('minha-evolucao');
 
 export function EvolucoesLista({ clinicaId, clienteId, basePath }: { clinicaId: string; clienteId: string; basePath: string }) {
   const t = useT();
@@ -28,7 +31,7 @@ export function EvolucoesLista({ clinicaId, clienteId, basePath }: { clinicaId: 
   if (q.isError) return <EmptyState title={humanizeError(q.error, t('evolucao.loadError'))} />;
   const lista = q.data ?? [];
   if (!lista.length) {
-    return <EmptyState icon={<NotebookPen />} title={t('evolucao.listaVazia')} description={t('evolucao.listaVaziaDesc')} />;
+    return <EmptyState icon={<MinhaEvolucao />} title={t('evolucao.listaVazia')} description={t('evolucao.listaVaziaDesc')} />;
   }
 
   return (

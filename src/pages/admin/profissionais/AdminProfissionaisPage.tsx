@@ -3,12 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import {
-  CalendarClock,
   Check,
   ChevronRight,
   MoreVertical,
-  UserCog,
-  Utensils,
   X,
 } from 'lucide-react';
 import { professionalsRepo } from '@/repositories/professionals';
@@ -28,9 +25,13 @@ import { MenuSuspenso } from '@/components/ui/MenuSuspenso';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
-const Lapis = iconeSistema('lapis');
-const Brilho = iconeSistema('brilho');
-const Pacotes = iconeSistema('vazio-pacotes');
+// No menu dos 3 pontos os ícones ficam no tamanho de menu (20px), perto do texto.
+const Lapis = iconeSistema('lapis', { tamanho: 'menu' });
+const Brilho = iconeSistema('brilho', { tamanho: 'menu' });
+const Pacotes = iconeSistema('vazio-pacotes', { tamanho: 'menu' });
+const HorarioTrabalho = iconeSistema('horario-trabalho', { tamanho: 'menu' });
+const HorarioAlmoco = iconeSistema('horario-almoco', { tamanho: 'menu' });
+const VazioProfissionais = iconeSistema('vazio-profissionais');
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
 
@@ -103,7 +104,7 @@ export default function AdminProfissionaisPage() {
         <Loading />
       ) : filtered.length === 0 ? (
         <EmptyState
-          icon={<UserCog className="h-10 w-10" />}
+          icon={<VazioProfissionais />}
           title={t('profissionaisAdmin.none')}
           action={
             <Button leftIcon={<Adicionar />} onClick={novo}>
@@ -203,13 +204,13 @@ function ProfessionalCard({
                   {t('profissionaisAdmin.linkPackages')}
                 </MenuItem>
                 <MenuItem
-                  icon={<CalendarClock className="h-4 w-4" />}
+                  icon={<HorarioTrabalho />}
                   onClick={() => { setMenuOpen(false); navigate(`/admin/profissionais/horarios-trabalho/${prof.id}`); }}
                 >
                   {t('profissionaisAdmin.workingHours')}
                 </MenuItem>
                 <MenuItem
-                  icon={<Utensils className="h-4 w-4" />}
+                  icon={<HorarioAlmoco />}
                   onClick={() => { setMenuOpen(false); navigate(`/admin/profissionais/almoco/${prof.id}`); }}
                 >
                   {t('profissionaisAdmin.lunchTime')}

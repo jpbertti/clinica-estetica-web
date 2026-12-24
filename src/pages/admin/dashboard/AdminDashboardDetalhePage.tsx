@@ -14,6 +14,9 @@ import { useT, useI18n } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { SatisfacaoDetalhe } from '@/features/satisfacao/SatisfacaoDetalhe';
 import { resumoDasNotas, textoIndice, textoMedia } from '@/features/satisfacao/satisfacao';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioRelatorio = iconeSistema('vazio-relatorio');
 
 const TITLE_KEY: Record<string, string> = {
   atendimentos: 'painel.apptsInPeriod',
@@ -101,7 +104,7 @@ export default function AdminDashboardDetalhePage() {
         // Satisfação: "Para retornar" aparece mesmo sem avaliação no período.
         <div className="flex flex-col gap-8">
           {items.length === 0 ? (
-            <EmptyState title={t('admin.detalhe.noRecords')} description={t('admin.detalhe.noData')} />
+            <EmptyState icon={<VazioRelatorio />} title={t('admin.detalhe.noRecords')} description={t('admin.detalhe.noData')} />
           ) : (
             <Resumo metric={metric} items={items} periodo={periodo} />
           )}
@@ -109,7 +112,7 @@ export default function AdminDashboardDetalhePage() {
           <Lista eyebrow={t('admin.detalhe.eyebrowList')} titulo={t(listTitleKey(metric))} items={items} />
         </div>
       ) : items.length === 0 ? (
-        <EmptyState title={t('admin.detalhe.noRecords')} description={t('admin.detalhe.noData')} />
+        <EmptyState icon={<VazioRelatorio />} title={t('admin.detalhe.noRecords')} description={t('admin.detalhe.noData')} />
       ) : (
         <div className="flex flex-col gap-8">
           <Resumo metric={metric} items={items} periodo={periodo} />

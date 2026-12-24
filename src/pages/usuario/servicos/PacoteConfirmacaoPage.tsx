@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Building2, CreditCard, SearchX, Sparkles, UserX } from 'lucide-react';
+import { Building2, CreditCard, SearchX, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { packagesRepo } from '@/repositories/packages';
@@ -26,6 +26,9 @@ import type { EstadoServico } from '@/types/navegacao';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { CupomNaConfirmacao } from '@/features/cuponsClinica/CupomNaConfirmacao';
 import { esquecerCupomDoLink, lerCupomDoLink, type ResultadoCupom } from '@/features/cuponsClinica/cupons';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const SemProfissional = iconeSistema('sem-profissional');
 
 export default function PacoteConfirmacaoPage() {
   const navigate = useNavigate();
@@ -238,7 +241,7 @@ export default function PacoteConfirmacaoPage() {
               </div>
             ) : professionals.length === 0 ? (
               <div className="mt-4 rounded-2xl bg-bg-card shadow-card">
-                <EmptyState variant="compact" icon={<UserX />} title={t('appCliente.pkgc.noProfs')} />
+                <EmptyState variant="compact" icon={<SemProfissional />} title={t('appCliente.pkgc.noProfs')} />
               </div>
             ) : (
               <div

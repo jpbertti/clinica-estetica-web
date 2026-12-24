@@ -17,6 +17,7 @@ import { TOM_STATUS_LINK, statusEfetivo } from './linksPagamento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const LinkPagamento = iconeSistema('link-pagamento');
 
 export { Link2 as IconeLinks };
 
@@ -55,7 +56,7 @@ export function LinksPagamentoCliente({
       {isLoading ? (
         <Loading variant="lista" />
       ) : lista.length === 0 ? (
-        <EmptyState icon={<Link2 className="h-6 w-6" />} title={t('link.fichaVazio')} />
+        <EmptyState icon={<LinkPagamento />} title={t('link.fichaVazio')} />
       ) : (
         <ItemGrid>
           {lista.map((l) => {

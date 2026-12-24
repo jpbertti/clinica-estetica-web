@@ -38,6 +38,7 @@ const Sangria = iconeSistema('sangria');
 const CaixaFechado = iconeSistema('caixa-fechado');
 const CaixaAberto = iconeSistema('caixa-aberto');
 const Historico = iconeSistema('historico');
+const VazioMovimentos = iconeSistema('vazio-movimentos');
 
 /** Ícone do topo do modal de detalhe: entradas, saídas e sangrias têm o seu. */
 const ICONE_DETALHE: Partial<Record<DetailKind['kind'], React.ReactNode>> = {
@@ -383,7 +384,7 @@ function OpenState({
             ))}
           </ul>
         ) : (
-          <EmptyState variant="compact" icon={<Wallet className="h-6 w-6" />} title={t('caixa.noTransactions')} />
+          <EmptyState variant="compact" icon={<VazioMovimentos />} title={t('caixa.noTransactions')} />
         )}
       </section>
 
@@ -432,7 +433,7 @@ function DetailModal({
       }
     >
       {rows.length === 0 ? (
-        <EmptyState icon={<Wallet className="h-10 w-10" />} title={t('caixa.noMovements')} />
+        <EmptyState icon={<VazioMovimentos />} title={t('caixa.noMovements')} />
       ) : (
         <ul className="divide-y divide-divider">
           {rows.map((r) => (

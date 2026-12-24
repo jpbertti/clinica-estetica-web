@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Building2, ChevronRight, CreditCard, CalendarX } from 'lucide-react';
+import { Building2, ChevronRight, CreditCard } from 'lucide-react';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
@@ -14,6 +14,9 @@ import { usePassosReserva } from '@/hooks/usePassosReserva';
 import type { DadosAgendamento, FormaPagamentoReserva } from '@/types/navegacao';
 import { useFaltasNaReserva } from '@/features/faltas/useFaltasNaReserva';
 import { AvisoSinalExigido } from '@/features/faltas/AvisosReserva';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 /**
  * Passo 2 da reserva (quando a clínica cobra online): a cliente escolhe entre
@@ -64,7 +67,7 @@ export default function OpcoesPagamentoPage() {
     return (
       <EmptyState
         className="min-h-[60dvh]"
-        icon={<CalendarX />}
+        icon={<VazioAgenda />}
         title={t('naoEncontrado.noBooking')}
         description={t('naoEncontrado.noBookingDesc')}
         action={<Button onClick={() => navigate(`${prefix}/servicos`)}>{t('naoEncontrado.toServices')}</Button>}

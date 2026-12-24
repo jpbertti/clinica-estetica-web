@@ -14,6 +14,7 @@ import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioTermos = iconeSistema('vazio-termos');
 
 interface Props {
   termos: TermoAssinadoModel[];
@@ -79,7 +80,7 @@ export function TermosList({ termos, canInvalidate, autoNew, onOpen, onNew, onCh
         <EmptyState
           title="Nenhum termo assinado."
           description="Colete a assinatura de um termo de consentimento deste cliente."
-          icon={<FileSignature className="h-10 w-10" />}
+          icon={<VazioTermos />}
         />
       ) : (
         <div className="space-y-3">

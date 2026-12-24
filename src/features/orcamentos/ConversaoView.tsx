@@ -6,13 +6,16 @@ import { Destaque, Secao, Taxa } from '@/features/relatorios/RelatorioUI';
 import { moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import type { ResumoConversao } from './conversao';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Orcamentos = iconeSistema('orcamentos');
 
 const pct = (n: number, total: number) => (total > 0 ? (n / total) * 100 : 0);
 
 export function ConversaoView({ resumo }: { resumo: ResumoConversao | null }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  if (!resumo || resumo.enviados === 0) return <EmptyState title={t('orcamento.conv.vazio')} />;
+  if (!resumo || resumo.enviados === 0) return <EmptyState icon={<Orcamentos />} title={t('orcamento.conv.vazio')} />;
   const total = resumo.enviados;
   const de = (n: number) => t('orcamento.conv.deTotal', { n, total });
 

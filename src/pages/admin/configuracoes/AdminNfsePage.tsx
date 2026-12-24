@@ -236,7 +236,7 @@ export default function AdminNfsePage() {
 
         <SecaoForm eyebrow={t('nfse.eyebrowHistory')} titulo={t('nfse.issued')}>
           {notas.length === 0 ? (
-            <EmptyState icon={<FileCheck2 />} title={t('nfse.noneIssued')} />
+            <EmptyState icon={<Nfe />} title={t('nfse.noneIssued')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {notas.map((n) => {

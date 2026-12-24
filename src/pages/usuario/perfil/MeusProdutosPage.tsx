@@ -11,6 +11,9 @@ import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioProdutos = iconeSistema('vazio-produtos');
 
 interface Purchase {
   id: string;
@@ -59,7 +62,7 @@ export default function MeusProdutosPage() {
               ))}
             </div>
           ) : purchases.length === 0 ? (
-            <EmptyState icon={<ShoppingBag />} title={t('appCliente.prod.emptyTitle')} description={t('appCliente.prod.emptyDesc')} />
+            <EmptyState icon={<VazioProdutos />} title={t('appCliente.prod.emptyTitle')} description={t('appCliente.prod.emptyDesc')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {purchases.map((p) => (

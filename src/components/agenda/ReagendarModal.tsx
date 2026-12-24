@@ -13,6 +13,9 @@ import { capitalizar, horaMin } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { useEvento } from '@/hooks/useEvento';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 interface Slot {
   start: string;
@@ -328,7 +331,7 @@ export function ReagendarModal({
               ))}
             </div>
           ) : grupos.length === 0 ? (
-            <EmptyState variant="compact" icon={<Clock />} title={t('reserva.noTimes')} description={t('reagendar.noTimesHint')} />
+            <EmptyState variant="compact" icon={<VazioAgenda />} title={t('reserva.noTimes')} description={t('reagendar.noTimesHint')} />
           ) : (
             <div className="flex flex-col gap-6">
               {grupos.map((g) => (

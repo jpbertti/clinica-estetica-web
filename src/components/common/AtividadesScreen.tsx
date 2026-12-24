@@ -5,7 +5,6 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
-  History,
   X,
 } from 'lucide-react';
 import {
@@ -22,6 +21,9 @@ import { cn } from '@/lib/cn';
 import { dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Historico = iconeSistema('historico');
 
 type TFunc = (key: string) => string;
 
@@ -337,7 +339,7 @@ export function AtividadesScreen({
               <Spinner size="md" />
             </div>
           ) : activities.length === 0 ? (
-            <EmptyState className="pt-16" icon={<History />} title={t('centralAtividades.noActivities')} />
+            <EmptyState className="pt-16" icon={<Historico />} title={t('centralAtividades.noActivities')} />
           ) : (
             <div className="flex flex-col gap-6">
               {novas.length > 0 && (

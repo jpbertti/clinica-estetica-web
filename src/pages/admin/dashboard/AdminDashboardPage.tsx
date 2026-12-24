@@ -100,6 +100,7 @@ const AdicionarProfissional = iconeSistema('adicionar-profissional');
 const CaixaRegistradora = iconeSistema('caixa-registradora');
 const Relatorios = iconeSistema('relatorios');
 const Configuracoes = iconeSistema('configuracoes');
+const VazioRelatorio = iconeSistema('vazio-relatorio');
 
 export default function AdminDashboardPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
@@ -290,7 +291,7 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
               {activities.length === 0 ? (
-                <EmptyState variant="compact" title={t('painel.noActivity')} />
+                <EmptyState icon={<VazioRelatorio />} variant="compact" title={t('painel.noActivity')} />
               ) : (
                 <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
                   {activities.slice(0, 3).map((a) => (

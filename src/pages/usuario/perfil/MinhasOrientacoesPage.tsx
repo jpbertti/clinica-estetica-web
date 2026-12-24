@@ -11,6 +11,9 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const OrientacaoPosAtendimento = iconeSistema('orientacao-pos-atendimento');
 
 const VAZIO: OrientacaoEnviada[] = [];
 
@@ -40,7 +43,7 @@ export default function MinhasOrientacoesPage() {
                 ))}
               </div>
             ) : itens.length === 0 ? (
-              <EmptyState icon={<HeartPulse />} title={t('orientacoes.minhasVazioTitulo')} description={t('orientacoes.minhasVazioDesc')} />
+              <EmptyState icon={<OrientacaoPosAtendimento />} title={t('orientacoes.minhasVazioTitulo')} description={t('orientacoes.minhasVazioDesc')} />
             ) : (
               <MenuList>
                 {itens.map((o) => (

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Coins } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
 import { Card } from '@/components/ui/Card';
@@ -11,6 +10,9 @@ import { dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioFidelidade = iconeSistema('vazio-fidelidade');
 
 /** Aba de Fidelidade: saldo, extrato e ajuste manual de pontos. */
 export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; clienteId: string }) {
@@ -96,7 +98,7 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
       <Card className="!p-0">
         <p className="px-4 pt-4 text-sm font-bold text-primary">{t('fidelidade.history')}</p>
         {trans.length === 0 ? (
-          <EmptyState variant="compact" icon={<Coins />} title={t('appCliente.fid.empty')} />
+          <EmptyState variant="compact" icon={<VazioFidelidade />} title={t('appCliente.fid.empty')} />
         ) : (
           <ul className="mt-2 divide-y divide-divider">
             {trans.map((tr) => (

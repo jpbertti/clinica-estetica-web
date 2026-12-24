@@ -2,7 +2,7 @@
 // num lugar fixo do menu (além do aviso e do cartão da tela inicial).
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { clientsRepo } from '@/repositories/clients';
 import { PEDIDOS_VINCULO_KEY, PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
@@ -10,6 +10,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Loading } from '@/components/common/Loading';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Clinicas = iconeSistema('clinicas');
 
 export default function PedidosClinicasPage() {
   const t = useT();
@@ -34,7 +37,7 @@ export default function PedidosClinicasPage() {
       ) : error ? (
         <p className="text-sm text-status-error">{humanizeError(error, t('pedidosVinculo.loadError'))}</p>
       ) : !data?.length ? (
-        <EmptyState icon={<Building2 className="h-10 w-10" />} title={t('pedidosVinculo.empty')} description={t('pedidosVinculo.emptyHint')} />
+        <EmptyState icon={<Clinicas />} title={t('pedidosVinculo.empty')} description={t('pedidosVinculo.emptyHint')} />
       ) : (
         <PedidosVinculoCard semTitulo />
       )}

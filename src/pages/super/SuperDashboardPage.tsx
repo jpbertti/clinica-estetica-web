@@ -24,6 +24,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { COLOR_ACCENT } from '@/theme/tokens';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioRelatorio = iconeSistema('vazio-relatorio');
 
 type Period = '30' | '90' | '365' | 'all';
 type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -157,7 +160,7 @@ export default function SuperDashboardPage() {
 
           <Secao eyebrow={t('superPainel.eyebrowClinics')} titulo={t('superPainel.clinicsTitle')}>
             {data.clinicas.length === 0 ? (
-              <EmptyState variant="compact" title={t('superPainel.empty')} />
+              <EmptyState icon={<VazioRelatorio />} variant="compact" title={t('superPainel.empty')} />
             ) : (
               <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {data.clinicas.map((c) => (

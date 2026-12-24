@@ -6,6 +6,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Clinicas = iconeSistema('clinicas');
 
 /**
  * Mostrada quando o profissional/admin tem mais de 1 clínica vinculada e
@@ -58,7 +61,7 @@ export default function EscolherClinicaPage() {
 
         {clinicasAcessiveis.length === 0 && (
           <EmptyState
-            icon={<Building2 />}
+            icon={<Clinicas />}
             title={t('escolherClinica.emptyTitle')}
             description={t('escolherClinica.emptyDesc')}
             action={

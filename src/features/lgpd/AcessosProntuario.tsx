@@ -8,6 +8,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { dataHoraBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioFichasAdmin = iconeSistema('vazio-fichas-admin');
 
 export function AcessosProntuario({ clinicaId, clienteId }: { clinicaId: string; clienteId: string }) {
   const t = useT();
@@ -37,7 +40,7 @@ export function AcessosProntuario({ clinicaId, clienteId }: { clinicaId: string;
         {t('acessos.aviso')}
       </p>
       {lista.length === 0 ? (
-        <EmptyState title={t('acessos.vazio')} />
+        <EmptyState icon={<VazioFichasAdmin />} title={t('acessos.vazio')} />
       ) : (
         <ul className="divide-y divide-divider rounded-2xl bg-bg-card px-4 shadow-card">
           {lista.map((a, i) => (

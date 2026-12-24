@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import {
   ArrowLeft,
-  Bell,
   Building2,
   ChevronRight,
   MapPin,
@@ -24,6 +23,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { useEvento } from '@/hooks/useEvento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioNotificacoes = iconeSistema('vazio-notificacoes');
 
 type TFunc = (key: string, params?: TParams) => string;
 
@@ -187,7 +189,7 @@ export function UserNotificationsModal({
               <Spinner size="md" />
             </div>
           ) : items.length === 0 ? (
-            <EmptyState className="pt-16" icon={<Bell />} title={t('notificacoesUsuario.empty')} />
+            <EmptyState className="pt-16" icon={<VazioNotificacoes />} title={t('notificacoesUsuario.empty')} />
           ) : (
             <div className="flex flex-col gap-6">
               {novas.length > 0 && (

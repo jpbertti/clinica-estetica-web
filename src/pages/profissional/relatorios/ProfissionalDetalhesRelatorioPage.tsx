@@ -36,6 +36,10 @@ import {
 } from '@/features/relatorios/RelatorioUI';
 import { shortDate, weekdayShortLabels } from '@/features/relatorios/relatorioUtils';
 import { humanizeError } from '@/lib/errors';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioRelatorio = iconeSistema('vazio-relatorio');
+const Dinheiro = iconeSistema('dinheiro');
 
 const CATEGORY_TITLE_KEYS: Record<string, string> = {
   financeiro: 'relatorios.financeiro.title',
@@ -338,7 +342,7 @@ function FinancialView({ report }: { report: ProfessionalFinancialReport | null 
 
       <Secao eyebrow={tr('relatorioDetalhe.inPeriod')} titulo={tr('relatorioDetalhe.fin.evolution')}>
         {report.brutoPorDia.length === 0 ? (
-          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -415,7 +419,7 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
 
       <Secao eyebrow={tr('relatorioDetalhe.inPeriod')} titulo={tr('relatorioDetalhe.com.byDayTitle')}>
         {report.porDia.length === 0 ? (
-          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -439,7 +443,7 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
 
       <Secao eyebrow={tr('relatorioDetalhe.com.toReceiveEyebrow')} titulo={tr('relatorioDetalhe.com.toReceiveTitle')}>
         {report.aReceberQtd === 0 ? (
-          <EmptyState variant="compact" title={tr('relatorioDetalhe.com.nothingToReceive')} />
+          <EmptyState icon={<Dinheiro />} variant="compact" title={tr('relatorioDetalhe.com.nothingToReceive')} />
         ) : (
           <div className="rounded-2xl bg-bg-card px-4 py-3 shadow-card">
             <span className="num block text-2xl font-bold text-ink">{moeda(report.aReceber)}</span>
@@ -457,7 +461,7 @@ function CommissionView({ report }: { report: ProfessionalCommissionReport | nul
 // ====== Vendas de Serviços =======================================
 function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
   const tr = useT();
-  if (rows.length === 0) return <EmptyState title={tr('relatorioDetalhe.svc.empty')} />;
+  if (rows.length === 0) return <EmptyState icon={<VazioRelatorio />} title={tr('relatorioDetalhe.svc.empty')} />;
   const receitaTotal = rows.reduce((acc, r) => acc + r.receitaTotal, 0);
   const comissaoTotal = rows.reduce((acc, r) => acc + r.comissaoTotal, 0);
   const totalCount = rows.reduce((acc, r) => acc + r.count, 0);
@@ -490,7 +494,7 @@ function ServiceSalesView({ rows }: { rows: ServiceSaleRow[] }) {
 // ====== Vendas de Produtos =======================================
 function ProductSalesView({ rows }: { rows: ProductSaleRow[] }) {
   const tr = useT();
-  if (rows.length === 0) return <EmptyState title={tr('relatorioDetalhe.prod.empty')} />;
+  if (rows.length === 0) return <EmptyState icon={<VazioRelatorio />} title={tr('relatorioDetalhe.prod.empty')} />;
   const receitaTotal = rows.reduce((acc, r) => acc + r.receitaTotal, 0);
   const comissaoTotal = rows.reduce((acc, r) => acc + r.comissaoTotal, 0);
   const totalQty = rows.reduce((acc, r) => acc + r.quantidade, 0);

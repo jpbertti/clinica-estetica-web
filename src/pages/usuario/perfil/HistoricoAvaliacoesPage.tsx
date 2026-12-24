@@ -10,6 +10,9 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dataCurta } from '@/utils/format';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAvaliacoes = iconeSistema('vazio-avaliacoes');
 
 const EMPTY: EvaluationModel[] = [];
 
@@ -72,7 +75,7 @@ export default function HistoricoAvaliacoesPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<Star />} title={t('appCliente.aval.empty')} />
+            <EmptyState icon={<VazioAvaliacoes />} title={t('appCliente.aval.empty')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {items.map((av) => (

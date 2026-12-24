@@ -2,7 +2,6 @@
 // produto e o lote. Só leitura, sem os parâmetros do aparelho (o banco nem
 // manda). Útil se a cliente tiver uma reação e precisar do lote.
 import { useQuery } from '@tanstack/react-query';
-import { NotebookPen } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { evolucoesRepo } from '@/repositories';
 import type { EvolucaoDaCliente } from '@/repositories/evolucoes';
@@ -11,6 +10,9 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dose } from '@/features/evolucao/evolucao';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const MinhaEvolucao = iconeSistema('minha-evolucao');
 
 const VAZIO: EvolucaoDaCliente[] = [];
 
@@ -41,7 +43,7 @@ export default function MinhasEvolucoesPage() {
               </div>
             ) : itens.length === 0 ? (
               <EmptyState
-                icon={<NotebookPen />}
+                icon={<MinhaEvolucao />}
                 title={t('appCliente.evolucoes.emptyTitle')}
                 description={t('appCliente.evolucoes.emptyDesc')}
               />

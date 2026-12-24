@@ -7,11 +7,14 @@ import { cn } from '@/lib/cn';
 import { moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import type { RelatorioMargem } from './margem';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioRelatorio = iconeSistema('vazio-relatorio');
 
 export function RelatorioMargemView({ relatorio, cortado }: { relatorio: RelatorioMargem | null; cortado: boolean }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  if (!relatorio || relatorio.atendimentos === 0) return <EmptyState title={t('insumos.margem.vazio')} />;
+  if (!relatorio || relatorio.atendimentos === 0) return <EmptyState icon={<VazioRelatorio />} title={t('insumos.margem.vazio')} />;
   const r = relatorio;
   const pct = (p: number | null) => (p == null ? t('insumos.margem.semReceita') : `${p.toLocaleString(lang, { maximumFractionDigits: 1 })}%`);
 
