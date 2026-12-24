@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { AlertTriangle, Ban, Clock, FileText, Lock, Sparkles } from 'lucide-react';
-import { PixIcon } from '@/components/icons/MarcaIcons';
+import { AlertTriangle, Ban, Clock, Lock, Sparkles } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { useAuth } from '@/stores/auth';
@@ -19,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { PagarFaturaModal } from './PagamentoCampos';
+import { IconeFormaPagamento } from './IconeFormaPagamento';
 import {
   bandeira,
   diasAte,
@@ -267,7 +267,7 @@ export default function AdminAssinaturaPage() {
             <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('assinar.payMethod')}</h2>
             <div className="flex items-center gap-3 rounded-2xl bg-bg-card px-4 py-3 shadow-card">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
-                {assinatura?.formaPagamento === 'pix' ? <PixIcon /> : assinatura?.formaPagamento === 'boleto' ? <FileText /> : <Cartao />}
+                <IconeFormaPagamento forma={assinatura?.formaPagamento} />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="num truncate font-semibold text-primary">{formaTexto}</p>
@@ -313,6 +313,11 @@ export default function AdminAssinaturaPage() {
                   const podePagar = (f.status === 'pendente' || f.status === 'vencido') && !!(f.pixPayload || f.urlFatura);
                   return (
                     <li key={f.id} className="flex items-center gap-3 px-4 py-3">
+                      {f.formaPagamento && (
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+                          <IconeFormaPagamento forma={f.formaPagamento} />
+                        </span>
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold text-primary">{f.descricao ?? t('assinar.invoice')}</p>
                         <p className="truncate text-sm text-ink-muted">

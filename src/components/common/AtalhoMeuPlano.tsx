@@ -1,12 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { iconeSistema } from '@/components/icons/IconeSistema';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { fmtData } from '@/pages/admin/assinatura/assinaturaDados';
+import { IconeFormaPagamento } from '@/pages/admin/assinatura/IconeFormaPagamento';
 import { MenuItem, MenuList } from '@/components/ui/MenuList';
 import { useI18n, useT } from '@/i18n';
-
-const Cartao = iconeSistema('cartao');
 
 /** Atalho para Meu plano no Painel, no lugar dos primeiros passos depois de fechados. */
 export function AtalhoMeuPlano({ clinicaId }: { clinicaId: string }) {
@@ -34,7 +32,7 @@ export function AtalhoMeuPlano({ clinicaId }: { clinicaId: string }) {
       <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('primeirosPassos.planoTitle')}</h2>
       <MenuList>
         <MenuItem
-          icone={<Cartao />}
+          icone={<IconeFormaPagamento forma={assinatura?.formaPagamento} />}
           titulo={titulo}
           descricao={descricao}
           onClick={() => navigate('/admin/assinatura')}
