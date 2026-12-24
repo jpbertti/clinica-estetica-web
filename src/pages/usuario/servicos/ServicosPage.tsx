@@ -133,10 +133,10 @@ export default function ServicosPage() {
           <NotaClinica resumo={resumo} onAbrir={abrirAvaliacoes} />
         </div>
 
-        {/* Abas grudadas logo abaixo do topo do app (h-16) — trocam o conteúdo exibido abaixo */}
+        {/* Abas grudadas logo abaixo do topo do app (h-16; sobem junto quando o topo do celular some) — trocam o conteúdo exibido abaixo */}
         <div
           ref={abasRef}
-          className="sticky top-16 z-10 scroll-mt-16 border-b bg-bg border-accent/10"
+          className="sticky top-[var(--topo-visivel,4rem)] z-10 scroll-mt-16 border-b transition-[top] duration-base motion-reduce:transition-none bg-bg border-accent/10"
         >
           <AbasServicos ativa={activeTab} onTrocar={setActiveTab} />
         </div>

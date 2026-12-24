@@ -1,6 +1,6 @@
 // Aba "Detalhes" da tela de serviços: sobre, comodidades, horários, endereço,
 // pagamento, redes e contato da clínica.
-import type { ComponentType } from 'react';
+import type { ComponentType, CSSProperties } from 'react';
 import {
   Banknote,
   MapPin,
@@ -39,6 +39,19 @@ const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ 
   acessibilidade: { labelKey: 'detalhesClinica.accessibility', icon: Acessibilidade },
   atendimento_crianca: { labelKey: 'detalhesClinica.childCare', icon: Crianca },
 };
+
+/**
+ * Pontos de quebra (hífen invisível) das palavras longas das comodidades: numa
+ * coluna estreita a palavra quebra com hífen ("Estacio-namento") em vez de
+ * cortar em qualquer letra. O navegador não hifeniza português sozinho.
+ */
+const HIFENS: Record<string, string> = {
+  Estacionamento: 'Estacio\u00ADnamento',
+  Acessibilidade: 'Acessi\u00ADbilidade',
+  Atendimento: 'Atendi\u00ADmento',
+  Accessibility: 'Accessi\u00ADbility',
+};
+const comHifen = (texto: string) => texto.replace(/\p{L}+/gu, (p) => HIFENS[p] ?? p);
 
 const PAGAMENTO_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
   pix: { labelKey: 'appCliente.help.payPix', icon: PixIcon },
@@ -130,8 +143,13 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
       {comodidadesAtivas.length > 0 && (
         <section>
           <DetalhesSectionTitle>{t('detalhesClinica.amenities')}</DetalhesSectionTitle>
-          {/* Sempre numa linha só: cada coluna tem a largura da palavra mais longa e só encolhe (quebrando a palavra) em tela estreita, abaixo de 375px. */}
-          <div data-testid="comodidades" className="grid auto-cols-[minmax(0,min-content)] grid-flow-col justify-start gap-2 sm:auto-cols-[minmax(5rem,min-content)] sm:gap-5">
+          {/* Uma linha só, em colunas iguais que ocupam toda a largura (alinhadas e
+              margeadas); só em tela muito pequena (abaixo de 360px) ficam 2 por linha. */}
+          <div
+            data-testid="comodidades"
+            className="grid grid-cols-[repeat(var(--colunas),minmax(0,1fr))] gap-2 max-[359px]:grid-cols-[repeat(var(--colunas-pequena),minmax(0,1fr))] max-[359px]:gap-y-4"
+            style={{ '--colunas': comodidadesAtivas.length, '--colunas-pequena': Math.min(comodidadesAtivas.length, 2) } as CSSProperties}
+          >
             {comodidadesAtivas.map((k) => {
               const meta = COMODIDADE_META[k];
               const Icon = meta.icon;
@@ -152,7 +170,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
                     )}
                   </span>
                   <span className="w-full break-words text-xs font-semibold leading-tight text-primary">
-                    {t(meta.labelKey)}
+                    {comHifen(t(meta.labelKey))}
                     {estacionamentoPago && (
                       <span className="block text-xs font-normal text-accent">
                         {t('appCliente.pkg.paid')}
