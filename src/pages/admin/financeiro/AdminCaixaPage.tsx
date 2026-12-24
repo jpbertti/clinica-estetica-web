@@ -2,13 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import {
-  ChevronRight,
-  Building,
-  HandCoins,
-  Smartphone,
-  Wallet,
-} from 'lucide-react';
+import { ChevronRight, Building, HandCoins, Smartphone } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
@@ -39,6 +33,7 @@ const CaixaFechado = iconeSistema('caixa-fechado');
 const CaixaAberto = iconeSistema('caixa-aberto');
 const Historico = iconeSistema('historico');
 const VazioMovimentos = iconeSistema('vazio-movimentos');
+const CaixaRegistradora = iconeSistema('caixa-registradora');
 
 /** Ícone do topo do modal de detalhe: entradas, saídas e sangrias têm o seu. */
 const ICONE_DETALHE: Partial<Record<DetailKind['kind'], React.ReactNode>> = {
@@ -420,7 +415,7 @@ function DetailModal({
       open={open}
       onClose={onClose}
       title={title}
-      icon={icon ?? <Wallet className="h-5 w-5" />}
+      icon={icon ?? <CaixaRegistradora />}
       size="lg"
       disableBackdropClose
       footer={

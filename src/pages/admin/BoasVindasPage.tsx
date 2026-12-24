@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Compass, Sparkles } from 'lucide-react';
+import { Compass } from 'lucide-react';
 import { ResultScreen } from '@/components/common/ResultScreen';
 import { Button } from '@/components/ui/Button';
 import { guiaKey } from '@/lib/guia';
@@ -9,6 +9,9 @@ import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { useT } from '@/i18n';
 import { gravarLocal } from '@/lib/armazenamento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Brilho = iconeSistema('brilho');
 
 /**
  * Primeira tela depois do cadastro da clínica: dá as boas-vindas, mostra até quando
@@ -43,7 +46,7 @@ export default function BoasVindasPage() {
 
   return (
     <ResultScreen
-      icon={<Sparkles />}
+      icon={<Brilho />}
       title={primeiroNome ? t('boasVindas.titulo', { nome: primeiroNome }) : t('boasVindas.tituloSemNome')}
       badge={
         trialAte ? (

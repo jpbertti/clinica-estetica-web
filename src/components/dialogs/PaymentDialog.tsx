@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
-import { DollarSign, Gift, Percent, Receipt } from 'lucide-react';
+import { DollarSign, Gift, Percent } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -18,6 +18,9 @@ import { cuponsClinicaRepo, type CupomNoAgendamento } from '@/repositories/cupon
 import { CupomNoCaixa } from '@/features/cuponsClinica/CupomNoCaixa';
 import { TaxaPendenteNoCaixa } from '@/features/faltas/TaxaPendenteNoCaixa';
 import { CODIGO_MIN, chaveMotivo, normalizarCodigo, type ResultadoCupom } from '@/features/cuponsClinica/cupons';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Venda = iconeSistema('venda');
 
 export interface PaymentResult {
   valor_original: number;
@@ -351,7 +354,7 @@ export function PaymentDialog({
       onClose={onClose}
       title={t('agendaVisao.addPayment')}
       subtitle={appointment?.servicoNome ?? undefined}
-      icon={<Receipt className="h-6 w-6" />}
+      icon={<Venda />}
       size="lg"
       disableBackdropClose
       footer={

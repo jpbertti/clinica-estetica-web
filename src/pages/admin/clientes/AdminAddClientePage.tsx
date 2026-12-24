@@ -1,15 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  Cake,
-  Camera,
-  Mail,
-  MailCheck,
-  Phone,
-  Save,
-  User as UserIcon,
-} from 'lucide-react';
+import { Cake, Camera, Mail, Phone, Save, User as UserIcon } from 'lucide-react';
 import { clientsRepo } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -24,6 +16,9 @@ import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
 import { atualizarTelas } from '@/lib/queryClient';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Email = iconeSistema('email');
 
 export default function AdminAddClientePage() {
   const navigate = useNavigate();
@@ -252,7 +247,7 @@ export default function AdminAddClientePage() {
           navigate(`${base}/clientes`);
         }}
         title={t('clienteNovo.registered')}
-        icon={<MailCheck className="h-6 w-6" />}
+        icon={<Email />}
         size="sm"
         disableBackdropClose
         footer={

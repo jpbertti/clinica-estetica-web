@@ -91,7 +91,6 @@ export const ICONES_SISTEMA_USADOS = [
   'ticket-medio',
   'calendario-agendar',
   'presente',
-  'linha-tempo',
   'minha-evolucao',
   'prontuario',
   'vazio-avaliacoes',

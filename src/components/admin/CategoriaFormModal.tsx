@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Camera, Folder, ImagePlus } from 'lucide-react';
+import { Camera, ImagePlus } from 'lucide-react';
 import { servicesRepo } from '@/repositories/services';
 import { useAuth } from '@/stores/auth';
 import { Input } from '@/components/ui/Input';
@@ -20,6 +20,9 @@ import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
 import { GradeBiblioteca } from '@/features/biblioteca/GradeBiblioteca';
 import { ICONES_CATEGORIA, caminhoIconeCategoria } from '@/features/biblioteca/biblioteca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioCategorias = iconeSistema('vazio-categorias');
 
 export interface Categoria {
   id: string;
@@ -137,7 +140,7 @@ export function CategoriaFormModal({
       open={open}
       onClose={onClose}
       title={initial ? t('servicos.editCategory') : t('servicos.newCategoryTitle')}
-      icon={<Folder className="h-5 w-5" />}
+      icon={<VazioCategorias />}
       size="md"
       disableBackdropClose
       footer={
