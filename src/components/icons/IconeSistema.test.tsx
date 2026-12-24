@@ -55,13 +55,14 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado', 'caixa-aberto'],
   'src/components/common/ActivityTypeIcon.tsx': [
     'calendario', 'calendario-confirmado', 'calendario-cancelado', 'calendario-reagendamento', 'calendario-horario',
-    'lapis', 'venda', 'configuracao2', 'brilho', 'caixa-registradora', 'vazio-profissionais',
+    'lapis', 'venda', 'configuracao2', 'brilho', 'caixa-registradora', 'vazio-profissionais', 'user',
   ],
   'src/features/notificacoes/IconeNotificacao.tsx': [
     'calendario', 'calendario-cancelado', 'calendario-reagendamento', 'calendario-confirmado', 'calendario-horario',
     'brilho', 'vazio-avaliacoes', 'cartao', 'vazio-fidelidade', 'user', 'adicionar-profissional', 'orcamentos',
-    'link-pagamento', 'aniversario', 'presente', 'orientacao-pos-atendimento', 'insumos',
+    'link-pagamento', 'aniversario', 'presente', 'orientacao-pos-atendimento', 'insumos', 'vazio-notificacoes',
   ],
+  'src/components/common/NotificationCenter.tsx': ['vazio-notificacoes'],
   'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx': ['caixa-fechado', 'caixa-aberto'],
   'src/pages/admin/dashboard/AdminDashboardPage.tsx': [
     'calendario-agendar', 'brilho', 'adicionar-profissional', 'caixa-registradora', 'relatorios', 'configuracoes',
@@ -347,6 +348,14 @@ describe('IconeSistema', () => {
     expect(hist).toMatch(/leftIcon=\{<CaixaAberto \/>\} onClick=\{\(\) => setReopenTarget\(c\)\}/);
     const confirmar = hist.slice(hist.indexOf('<ConfirmDialog'));
     expect(confirmar).toMatch(/icon=\{<CaixaAberto \/>\}/);
+  });
+
+  it('sino do topo é o vazio-notificacoes e segue com a bolinha de quantidade', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/components/common/NotificationCenter.tsx'), 'utf8');
+    expect(fonte).not.toMatch(/\bBell\b/);
+    expect(fonte).toMatch(/<Sino \/>/);
+    expect(fonte).toMatch(/\{total > 0 && \(/);
+    expect(fonte).toMatch(/total > 99 \? '99\+' : total/);
   });
 
   it('Painel: ações rápidas ilustradas e, no celular, indicadores > ações rápidas > plano', () => {
