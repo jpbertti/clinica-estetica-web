@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Gift, Plus, Trash2 } from 'lucide-react';
+import { Gift, Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
@@ -34,6 +34,7 @@ const Movimentos = iconeSistema('vazio-movimentos');
 const CalendarioConfirmado = iconeSistema('calendario-confirmado');
 const Produtos = iconeSistema('produtos');
 const Pacotes = iconeSistema('vazio-pacotes');
+const Adicionar = iconeSistema('adicionar');
 
 type EditReward = FidelidadeRecompensaModel & { _key: string; _dirty?: boolean; _new?: boolean };
 
@@ -236,10 +237,10 @@ export default function AdminFidelidadePage() {
           apoio={t('fidelidade.rewardsHint')}
           acao={
             <>
-              <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addReward} className="sm:hidden" aria-label={novaLabel}>
+              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addReward} className="sm:hidden" aria-label={novaLabel}>
                 <span className="sr-only">{novaLabel}</span>
               </Button>
-              <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addReward} className="hidden sm:inline-flex">
+              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addReward} className="hidden sm:inline-flex">
                 {novaLabel}
               </Button>
             </>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Plus } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
@@ -22,6 +22,7 @@ import { humanizeError } from '@/lib/errors';
 const Copiar = iconeSistema('copiar');
 
 const FichaAnamnese = iconeSistema('ficha-anamnese');
+const Adicionar = iconeSistema('adicionar');
 
 const EMPTY_MODELOS: ModeloFichaModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -127,10 +128,10 @@ export default function ModelosFichaPage() {
         subtitle={t('modelos.ficha.subtitle')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
+            <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
               <span className="sr-only">{novo}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/novo`)} className="hidden sm:inline-flex">
               {novo}
             </Button>
           </>

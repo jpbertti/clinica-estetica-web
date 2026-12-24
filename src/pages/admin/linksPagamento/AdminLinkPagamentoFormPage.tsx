@@ -48,6 +48,7 @@ import { useT } from '@/i18n';
 import { cn } from '@/lib/cn';
 
 const ValorLivre = iconeSistema('valor-livre');
+const Adicionar = iconeSistema('adicionar');
 
 let seq = 0;
 const novaChave = () => `l${++seq}`;
@@ -294,7 +295,7 @@ export default function AdminLinkPagamentoFormPage() {
                   {t('link.addAgendamento')}
                 </Button>
               )}
-              <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setModal('produto')}>
+              <Button variant="outline" leftIcon={<Adicionar />} onClick={() => setModal('produto')}>
                 {t('link.addProduto')}
               </Button>
               <Button

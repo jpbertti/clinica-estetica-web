@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Building,
   HandCoins,
-  History,
   Smartphone,
   Wallet,
 } from 'lucide-react';
@@ -38,6 +37,7 @@ const Saida = iconeSistema('saida');
 const Sangria = iconeSistema('sangria');
 const CaixaFechado = iconeSistema('caixa-fechado');
 const CaixaAberto = iconeSistema('caixa-aberto');
+const Historico = iconeSistema('historico');
 
 /** Ícone do topo do modal de detalhe: entradas, saídas e sangrias têm o seu. */
 const ICONE_DETALHE: Partial<Record<DetailKind['kind'], React.ReactNode>> = {
@@ -127,9 +127,9 @@ export default function AdminCaixaPage() {
           <>
             {/* Celular: só ícone */}
             <button type="button" onClick={goHistory} className="icon-btn sm:hidden" aria-label={t('caixa.history')} title={t('caixa.history')}>
-              <History className="h-5 w-5" />
+              <Historico />
             </button>
-            <Button variant="outline" leftIcon={<History className="h-4 w-4" />} onClick={goHistory} className="hidden sm:inline-flex">
+            <Button variant="outline" leftIcon={<Historico />} onClick={goHistory} className="hidden sm:inline-flex">
               {t('caixa.history')}
             </Button>
           </>
@@ -221,7 +221,7 @@ function ClosedState({ onOpen, onHistory }: { onOpen: () => void; onHistory: () 
           <Button leftIcon={<CaixaAberto />} onClick={onOpen}>
             {t('caixa.openToday')}
           </Button>
-          <Button variant="text" leftIcon={<History className="h-4 w-4" />} onClick={onHistory}>
+          <Button variant="text" leftIcon={<Historico />} onClick={onHistory}>
             {t('caixa.accessPrevious')}
           </Button>
         </div>

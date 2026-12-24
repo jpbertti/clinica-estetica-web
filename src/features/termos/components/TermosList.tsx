@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Ban, FileSignature, Plus } from 'lucide-react';
+import { Ban, FileSignature } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { TermoAssinadoModel, TermoModeloModel } from '@/types/models';
 import { termosAssinadosRepo, termosModeloRepo } from '@/repositories';
@@ -11,6 +11,9 @@ import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dataBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 interface Props {
   termos: TermoAssinadoModel[];
@@ -67,7 +70,7 @@ export function TermosList({ termos, canInvalidate, autoNew, onOpen, onNew, onCh
     <div>
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm text-ink-muted">{termos.length} {termos.length === 1 ? 'termo assinado' : 'termos assinados'}</p>
-        <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNovaOpen(true)}>
+        <Button leftIcon={<Adicionar />} onClick={() => setNovaOpen(true)}>
           Novo termo
         </Button>
       </div>

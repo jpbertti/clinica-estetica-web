@@ -3,7 +3,7 @@
 // já leva a cliente escolhida.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Plus } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { orcamentosRepo, type OrcamentoResumo } from '@/repositories/orcamentos';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
@@ -14,6 +14,9 @@ import { useFeature } from '@/features/flags/useFeature';
 import { dataBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { TOM_STATUS } from './orcamentos';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 const VAZIO: OrcamentoResumo[] = [];
 
@@ -44,7 +47,7 @@ export function OrcamentosCliente({
     <div className="flex flex-col gap-4">
       {podeCriar && (
         <div className="flex justify-end">
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
+          <Button leftIcon={<Adicionar />} onClick={novo}>
             {t('orcamento.novo')}
           </Button>
         </div>

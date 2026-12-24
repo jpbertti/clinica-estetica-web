@@ -4,7 +4,7 @@
 //   profissional só a própria agenda.
 // Os dados vêm de useAgenda e as ações de useAcoesAgenda.
 import { useNavigate } from 'react-router-dom';
-import { Maximize2, Plus } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -16,6 +16,9 @@ import { AgendaConteudo, TituloDaLista } from './AgendaConteudo';
 import { DialogosAgenda } from './DialogosAgenda';
 import { AgendaTelaCheia } from './AgendaTelaCheia';
 import { useTelaCheia } from './useTelaCheia';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
   const navigate = useNavigate();
@@ -53,7 +56,7 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
               <>
                 {/* Celular: só ícone */}
                 <Button
-                  leftIcon={<Plus className="h-4 w-4" />}
+                  leftIcon={<Adicionar />}
                   onClick={() => navigate('/admin/agendamentos/novo')}
                   className="sm:hidden"
                   aria-label={tr('profissional.novoAgendamento')}
@@ -62,7 +65,7 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
                 </Button>
                 {/* Desktop: texto + ícone */}
                 <Button
-                  leftIcon={<Plus className="h-4 w-4" />}
+                  leftIcon={<Adicionar />}
                   onClick={() => navigate('/admin/agendamentos/novo')}
                   className="hidden sm:inline-flex"
                 >

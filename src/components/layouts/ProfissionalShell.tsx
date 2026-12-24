@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, CalendarDays, Home, Plus, User } from 'lucide-react';
+import { BarChart3, CalendarDays, Home, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { Avatar } from '@/components/common/Avatar';
@@ -13,6 +13,9 @@ import { ConviteAvisos } from '@/features/avisos/ConviteAvisos';
 import { AppShell } from './nav/AppShell';
 import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 const PERFIL: NavItem = { to: '/profissional/perfil', label: 'navegacao.perfil', icon: User };
 const ITENS: NavItem[] = [
@@ -69,7 +72,7 @@ export function ProfissionalShell() {
             title={t('profissional.novoAgendamento')}
             aria-label={t('profissional.novoAgendamento')}
           >
-            <Plus className="h-6 w-6" />
+            <Adicionar />
           </button>
         ) : undefined
       }

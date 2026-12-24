@@ -43,3 +43,4 @@ for src in "$@"; do
   rm -f "$DESTINO/$nome.webp"
   echo "ok  $DESTINO/$nome.avif"
 done
+node "$(dirname "$0")/versoes.mjs"

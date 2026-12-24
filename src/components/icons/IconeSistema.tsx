@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { cn } from '@/lib/cn';
+import { VERSAO_ICONE_SISTEMA } from './versoesIconesSistema';
 
 /**
  * Ícones ilustrados da biblioteca do sistema (`public/icons/icones-sistema`).
@@ -104,6 +105,8 @@ export const ICONES_SISTEMA_USADOS = [
   'venda',
   'user',
   'vazio-notificacoes',
+  'historico',
+  'adicionar',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
@@ -117,7 +120,9 @@ export const TAMANHO_ICONE_SISTEMA = 'h-7 w-7 -my-1';
 export const TAMANHO_ICONE_MENOR = 'h-6 w-6 -my-0.5';
 const ICONES_MENORES: ReadonlySet<NomeIconeSistema> = new Set(['copiar']);
 
-export const caminhoIconeSistema = (nome: NomeIconeSistema) => `/icons/icones-sistema/${nome}.avif`;
+/** O `?v=` muda quando o arquivo muda: o navegador não fica com o desenho antigo guardado. */
+export const caminhoIconeSistema = (nome: NomeIconeSistema) =>
+  `/icons/icones-sistema/${nome}.avif?v=${VERSAO_ICONE_SISTEMA[nome] ?? ''}`;
 
 /** Componente no mesmo formato dos ícones do lucide (`className` só), para os menus. */
 export function iconeSistema(nome: NomeIconeSistema): ComponentType<{ className?: string }> {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileSignature, Plus, Sparkles } from 'lucide-react';
+import { FileSignature, Sparkles } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { professionalsRepo, termosModeloRepo } from '@/repositories';
@@ -18,6 +18,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
 const TermoConsentimento = iconeSistema('termo-consentimento');
+const Adicionar = iconeSistema('adicionar');
 
 const EMPTY_MODELOS: TermoModeloModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -114,10 +115,10 @@ export default function ModelosTermoPage() {
         subtitle={t('modelos.termo.subtitle')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
+            <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/novo`)} className="sm:hidden" aria-label={novo}>
               <span className="sr-only">{novo}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/novo`)} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/novo`)} className="hidden sm:inline-flex">
               {novo}
             </Button>
           </>

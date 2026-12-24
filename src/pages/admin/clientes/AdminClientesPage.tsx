@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileSpreadsheet, PackageSearch, Plus, UserPlus } from 'lucide-react';
+import { ChevronRight, FileSpreadsheet, PackageSearch, UserPlus } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -15,6 +15,9 @@ import { dataBR, mascaraTelefone } from '@/utils/format';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 type FilterKey = 'todos' | 'ativos' | 'inativos' | 'novos';
 
@@ -106,10 +109,10 @@ export default function AdminClientesPage() {
               </Button>
             )}
             {/* Celular: só ícone */}
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('appCliente.new')}>
+            <Button leftIcon={<Adicionar />} onClick={novo} className="sm:hidden" aria-label={t('appCliente.new')}>
               <span className="sr-only">{t('appCliente.new')}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={novo} className="hidden sm:inline-flex">
               {t('appCliente.new')}
             </Button>
           </>
@@ -136,7 +139,7 @@ export default function AdminClientesPage() {
           description={search ? t('appCliente.tryOtherSearch') : t('appCliente.registerFirst')}
           action={
             !search ? (
-              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
+              <Button leftIcon={<Adicionar />} onClick={novo}>
                 {t('appCliente.register')}
               </Button>
             ) : undefined

@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Link2, Plus } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { linksPagamentoRepo, type LinkResumo } from '@/repositories/linksPagamento';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -33,6 +33,9 @@ import {
 import { linkWhatsApp } from '@/utils/links';
 import { dataBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 const VAZIO: LinkResumo[] = [];
 
@@ -141,7 +144,7 @@ export default function AdminLinksPagamentoPage() {
         title={t('link.titulo')}
         subtitle={t('link.subtitulo')}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/links-pagamento/novo`)} aria-label={t('link.novo')}>
+          <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/links-pagamento/novo`)} aria-label={t('link.novo')}>
             <span className="hidden sm:inline">{t('link.novo')}</span>
           </Button>
         }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import toast from 'react-hot-toast';
-import { CalendarOff, Lock, Plus, Trash2 } from 'lucide-react';
+import { CalendarOff, Lock, Trash2 } from 'lucide-react';
 import { Toggle } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +11,9 @@ import { useI18n, useT } from '@/i18n';
 import { DIA_KEYS, hojeIso, toMin, trimSec, type LinhaDia } from './horarioUtils';
 import { humanizeError } from '@/lib/errors';
 import { dataBR } from '@/utils/format';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 /**
  * Peças comuns das telas de horário (clínica, expediente, almoço e a agenda do profissional):
@@ -171,10 +174,10 @@ export function BotaoNovoBloqueio({ onClick }: { onClick: () => void }) {
   const label = t('profissional.config.newBlock');
   return (
     <>
-      <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={onClick} className="sm:hidden" aria-label={label}>
+      <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={onClick} className="sm:hidden" aria-label={label}>
         <span className="sr-only">{label}</span>
       </Button>
-      <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={onClick} className="hidden sm:inline-flex">
+      <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={onClick} className="hidden sm:inline-flex">
         {label}
       </Button>
     </>

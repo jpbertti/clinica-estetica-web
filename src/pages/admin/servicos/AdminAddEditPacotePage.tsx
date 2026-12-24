@@ -5,7 +5,6 @@ import {
   Camera,
   Check,
   Layers,
-  Plus,
   Save,
   Sparkles,
 } from 'lucide-react';
@@ -33,6 +32,9 @@ import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
 import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { CategoriaFormModal } from '@/components/admin/CategoriaFormModal';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -319,7 +321,7 @@ export default function AdminAddEditPacotePage() {
                   onClick={() => setNovaCategoria(true)}
                   className="flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
                 >
-                  <Plus className="h-4 w-4" aria-hidden />
+                  <Adicionar />
                   {t('servicos.newCategory')}
                 </button>
               </div>

@@ -1,7 +1,10 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import type { OptionDef } from '../schema/types';
 import { slugify } from '../schema/validate';
 import { Input } from '@/components/ui/Input';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 interface Props {
   options: OptionDef[];
@@ -48,7 +51,7 @@ export function OptionsEditor({ options, onChange }: Props) {
         onClick={add}
         className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline"
       >
-        <Plus className="h-4 w-4" /> Adicionar opção
+        <Adicionar /> Adicionar opção
       </button>
     </div>
   );

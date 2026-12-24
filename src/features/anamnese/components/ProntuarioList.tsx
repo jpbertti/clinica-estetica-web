@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileText, Plus, Trash2 } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { FichaAnamneseModel, ModeloFichaModel } from '@/types/models';
 import { anamneseRepo, modelosFichaRepo } from '@/repositories';
@@ -10,6 +10,9 @@ import { Modal } from '@/components/dialogs/Modal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { dataBR } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 interface Props {
   fichas: FichaAnamneseModel[];
@@ -61,7 +64,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
     <div>
       <div className="mb-4 flex items-center justify-between">
         <p className="text-sm text-ink-muted">{fichas.length} {fichas.length === 1 ? 'ficha registrada' : 'fichas registradas'}</p>
-        <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setNovaOpen(true)}>
+        <Button leftIcon={<Adicionar />} onClick={() => setNovaOpen(true)}>
           Nova ficha
         </Button>
       </div>
