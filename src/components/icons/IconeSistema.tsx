@@ -22,6 +22,7 @@ export const ICONES_SISTEMA_USADOS = [
   'calendario',
   'whatsapp',
   'email',
+  'bussula',
   'vazio-lista-espera',
   'vazio-procedimentos',
   'retorno-cliente',
