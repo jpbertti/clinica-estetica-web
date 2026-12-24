@@ -18,7 +18,6 @@ type Tipo = keyof typeof LARGURA;
 const LIVRES: Record<string, string> = {
   'admin/agendamentos/AdminAgendamentosPage.tsx': 'a agenda usa a largura toda (colunas por profissional)',
   'admin/BoasVindasPage.tsx': 'tela de resultado (ResultScreen), com largura própria',
-  'admin/assinatura/AdminEscolherPlanoPage.tsx': 'fluxo de pagamento em coluna, revisto no 10.28',
 };
 
 /** Telas cujo contêiner fica num componente compartilhado. */
@@ -32,6 +31,7 @@ const TIPOS: Record<string, Tipo> = {
   'admin/agendamentos/AdminListaEsperaPage.tsx': 'lista',
   'admin/agendamentos/AdminNovoAgendamentoPage.tsx': 'formulario',
   'admin/assinatura/AdminAssinaturaPage.tsx': 'painel',
+  'admin/assinatura/AdminEscolherPlanoPage.tsx': 'formulario',
   'admin/clientes/AdminAddClientePage.tsx': 'formulario',
   'admin/clientes/AdminClientesPage.tsx': 'lista',
   'admin/clientes/AdminDetalhesClientePage.tsx': 'detalhe',
