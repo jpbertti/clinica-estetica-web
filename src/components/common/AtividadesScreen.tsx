@@ -402,7 +402,7 @@ function ActivityRow({ act, onTap }: { act: DashboardAtividade; onTap: () => voi
     <li>
       <button type="button" onClick={onTap} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-bg">
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', listTone(act.tipo))} aria-hidden>
-          <ActivityTypeIcon tipo={act.tipo} />
+          <ActivityTypeIcon tipo={act.tipo} metadata={act.metadata} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
@@ -443,7 +443,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="flex items-start gap-3">
               <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-full', listTone(atividade.tipo))} aria-hidden>
-                <ActivityTypeIcon tipo={atividade.tipo} />
+                <ActivityTypeIcon tipo={atividade.tipo} metadata={atividade.metadata} />
               </span>
               <div className="min-w-0 flex-1">
                 <h4 className="font-display text-xl font-bold text-primary">{atividade.titulo}</h4>

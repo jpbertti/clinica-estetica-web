@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { Bell } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
 import { Tabs } from '@/components/ui/Tabs';
 import { useAuth } from '@/stores/auth';
@@ -9,6 +8,9 @@ import { useT } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { VIDRO_CELULAR } from '@/components/layouts/nav/vidro';
 import { avisoDaBusca, numeroNoIcone } from '@/features/avisos/avisos';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Sino = iconeSistema('vazio-notificacoes');
 
 type Aba = 'notificacoes' | 'atividades';
 
@@ -129,7 +131,7 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
         title={t('comum.notificacoes')}
         aria-label={total > 0 ? `${t('comum.notificacoes')} (${total})` : t('comum.notificacoes')}
       >
-        <Bell className="h-5 w-5" />
+        <Sino />
         {total > 0 && (
           <span className="num absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
             {total > 99 ? '99+' : total}
