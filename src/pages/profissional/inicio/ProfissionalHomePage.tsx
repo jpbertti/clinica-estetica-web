@@ -28,6 +28,7 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
+import { ResumoSemConfirmacao } from '@/features/confirmacao/ResumoSemConfirmacao';
 import { moeda, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
@@ -187,6 +188,8 @@ export default function ProfissionalHomePage() {
           {/* Só aparece quando há o que fazer */}
           <PendingAppointmentsCard variant="row" profissionalId={userId ?? undefined} agendaPath="/profissional/agenda" />
         </div>
+
+        {clinicaAtivaId && <ResumoSemConfirmacao clinicaId={clinicaAtivaId} />}
 
         <section>
           <div className="mb-4 flex items-end justify-between gap-3">

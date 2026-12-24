@@ -23,8 +23,10 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { PRAZOS_CONFIRMACAO } from '@/features/confirmacao/confirmacao';
 
 const Whatsapp = iconeSistema('whatsapp');
+const CalendarioConfirmado = iconeSistema('calendario-confirmado');
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
@@ -127,6 +129,8 @@ export default function AdminLembretesPage() {
       track('lembretes_config_salva', {
         ativo: config.ativo,
         antecedencia_horas: config.antecedenciaHoras,
+        confirmacao_ativa: config.confirmacaoAtiva,
+        confirmacao_prazo_horas: config.confirmacaoPrazoHoras,
       });
       toast.success(t('lembretes.saved'));
     } catch (e) {
@@ -146,7 +150,9 @@ export default function AdminLembretesPage() {
     !!salvo &&
     (salvo.ativo !== config.ativo ||
       salvo.antecedenciaHoras !== config.antecedenciaHoras ||
-      salvo.templateMensagem !== config.templateMensagem);
+      salvo.templateMensagem !== config.templateMensagem ||
+      salvo.confirmacaoAtiva !== config.confirmacaoAtiva ||
+      salvo.confirmacaoPrazoHoras !== config.confirmacaoPrazoHoras);
   const temOpcao = ANTECEDENCIA_OPCOES.some((o) => o.horas === config.antecedenciaHoras);
 
   return (
@@ -204,6 +210,56 @@ export default function AdminLembretesPage() {
                     )}
                   </GrupoDeslizante>
                 </div>
+                <div className="border-t border-divider">
+                  <LinhaInterruptor
+                    icone={<CalendarioConfirmado />}
+                    titulo={t('lembretes.confirmacaoTitulo')}
+                    descricao={config.confirmacaoAtiva ? t('lembretes.confirmacaoOn') : t('lembretes.confirmacaoOff')}
+                    ligado={config.confirmacaoAtiva}
+                    onToggle={() => patch({ confirmacaoAtiva: !config.confirmacaoAtiva })}
+                  />
+                </div>
+                {config.confirmacaoAtiva && (
+                  <div className="border-t border-divider p-4">
+                    <p className="label">{t('lembretes.confirmacaoPrazo')}</p>
+                    <GrupoDeslizante
+                      valor={config.confirmacaoPrazoHoras}
+                      className="flex flex-wrap gap-2"
+                      role="radiogroup"
+                      aria-label={t('lembretes.confirmacaoPrazo')}
+                    >
+                      {PRAZOS_CONFIRMACAO.map((horas) => {
+                        const ativo = config.confirmacaoPrazoHoras === horas;
+                        return (
+                          <button
+                            key={horas}
+                            type="button"
+                            role="radio"
+                            aria-checked={ativo}
+                            onClick={() => patch({ confirmacaoPrazoHoras: horas })}
+                            className={cn(
+                              'press h-9 rounded-full border px-4 text-sm font-semibold transition-colors',
+                              ativo
+                                ? 'border-primary bg-primary text-white'
+                                : 'border-divider bg-bg-card text-ink hover:border-primary/40'
+                            )}
+                          >
+                            <span className="relative num">{t('lembretes.confirmacaoPrazoHoras', { n: horas })}</span>
+                          </button>
+                        );
+                      })}
+                      {!PRAZOS_CONFIRMACAO.some((h) => h === config.confirmacaoPrazoHoras) && (
+                        <span className="num inline-flex h-9 items-center rounded-full border border-primary bg-primary px-4 text-sm font-semibold text-white">
+                          {t('lembretes.confirmacaoPrazoHoras', { n: config.confirmacaoPrazoHoras })}
+                        </span>
+                      )}
+                    </GrupoDeslizante>
+                    <p className="mt-3 text-sm text-ink-muted">{t('lembretes.confirmacaoNota')}</p>
+                    {!config.ativo && (
+                      <p className="mt-2 text-sm font-semibold text-status-warning">{t('lembretes.confirmacaoSemLembrete')}</p>
+                    )}
+                  </div>
+                )}
               </div>
             </SecaoForm>
 

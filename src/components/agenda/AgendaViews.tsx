@@ -7,6 +7,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  CalendarCheck,
+  CalendarClock,
   CalendarDays,
   CalendarX,
   Clock,
@@ -52,6 +54,7 @@ import { getPaymentInfo } from '@/utils/formaPagamento';
 import { useT, useI18n } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
+import { situacaoPresenca } from '@/features/confirmacao/confirmacao';
 import { posicaoDoMenu, type PosicaoMenu } from './posicaoMenu';
 
 export const MESES = [
@@ -157,6 +160,32 @@ export function SeloFaltas({ appt, compacto }: { appt: AppointmentModel; compact
       ) : (
         <span>{nome}</span>
       )}
+    </span>
+  );
+}
+
+/**
+ * Confirmação inteligente (item 13.6): "Confirmou" quando a presença foi
+ * confirmada; "Sem resposta" depois do aviso à clínica.
+ */
+export function SeloPresenca({ appt, compacto }: { appt: AppointmentModel; compacto?: boolean }) {
+  const t = useT();
+  const situacao = situacaoPresenca(appt);
+  if (!situacao) return null;
+  const confirmou = situacao === 'confirmou';
+  const nome = t(confirmou ? 'presenca.seloConfirmou' : 'presenca.seloSemResposta');
+  const Icone = confirmou ? CalendarCheck : CalendarClock;
+  return (
+    <span
+      title={compacto ? nome : undefined}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full text-xs font-bold',
+        compacto ? 'p-1' : 'px-2 py-0.5',
+        CLASSES_TOM[confirmou ? 'success' : 'warning']
+      )}
+    >
+      <Icone className="h-3 w-3" aria-hidden="true" />
+      <span className={compacto ? 'sr-only' : undefined}>{nome}</span>
     </span>
   );
 }
@@ -355,6 +384,7 @@ export function AppointmentRow({
           <StatusBadge appt={appt} />
           <SeloEvolucaoPendente appt={appt} />
           <SeloFaltas appt={appt} />
+          <SeloPresenca appt={appt} />
           {appt.pacoteNome && (
             <span className="rounded-md bg-soft-gold px-2 py-0.5 text-xs font-bold text-accent">
               {appt.pacoteNome}
@@ -481,6 +511,7 @@ export function GridCard({
           <StatusBadge appt={appt} />
           <SeloEvolucaoPendente appt={appt} compacto />
           <SeloFaltas appt={appt} compacto />
+          <SeloPresenca appt={appt} compacto />
         </div>
         <div className={cn('-mr-1.5 shrink-0', compacto && '-my-1')}>
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />

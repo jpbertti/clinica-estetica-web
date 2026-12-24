@@ -58,6 +58,8 @@ function defaults(clinicaId: string): LembretesConfigModel {
     ativo: false,
     antecedenciaHoras: 24,
     templateMensagem: DEFAULT_TEMPLATE,
+    confirmacaoAtiva: false,
+    confirmacaoPrazoHoras: 6,
   };
 }
 
@@ -66,6 +68,8 @@ const mapConfig = (row: Tables<'lembretes_config'>): LembretesConfigModel => ({
   ativo: !!row.ativo,
   antecedenciaHoras: row.antecedencia_horas ?? 24,
   templateMensagem: row.template_mensagem ?? DEFAULT_TEMPLATE,
+  confirmacaoAtiva: !!row.confirmacao_ativa,
+  confirmacaoPrazoHoras: row.confirmacao_prazo_horas ?? 6,
 });
 
 const mapLog = (row: Tables<'lembretes_log'>): LembreteLogModel => ({
@@ -99,6 +103,8 @@ export const remindersRepo = {
         ativo: cfg.ativo,
         antecedencia_horas: cfg.antecedenciaHoras,
         template_mensagem: cfg.templateMensagem,
+        confirmacao_ativa: cfg.confirmacaoAtiva,
+        confirmacao_prazo_horas: cfg.confirmacaoPrazoHoras,
         atualizado_em: new Date().toISOString(),
       },
       { onConflict: 'clinica_id' }

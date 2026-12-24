@@ -18,6 +18,7 @@ import { ResumoRetornos } from '@/features/retornos/ResumoRetornos';
 import { ResumoAniversarios } from '@/features/aniversarios/ResumoAniversarios';
 import { ResumoOrcamentos } from '@/features/orcamentos/ResumoOrcamentos';
 import { ResumoInsumos } from '@/features/insumos/ResumoInsumos';
+import { ResumoSemConfirmacao } from '@/features/confirmacao/ResumoSemConfirmacao';
 import { moeda, dataBR, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
@@ -322,6 +323,13 @@ export default function AdminDashboardPage() {
             <div className="order-3 lg:order-none flex flex-col gap-8">
               {clinicaAtivaId ? <OnboardingChecklist clinicaId={clinicaAtivaId} acoes={acoesRapidas} /> : acoesRapidas}
             </div>
+
+            {/* Sem confirmação (13.6): só aparece quando há quem ligar. */}
+            {clinicaAtivaId && (
+              <div className="order-4 lg:order-none empty:hidden">
+                <ResumoSemConfirmacao clinicaId={clinicaAtivaId} />
+              </div>
+            )}
 
             {clinicaAtivaId && (
               <div className="order-5 lg:order-none empty:hidden">

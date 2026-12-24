@@ -24,8 +24,14 @@ import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { useEvento } from '@/hooks/useEvento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import toast from 'react-hot-toast';
+import { confirmacaoRepo } from '@/repositories/confirmacao';
+import { agendamentoDaNotificacao } from '@/features/confirmacao/confirmacao';
+import { ContatoCliente } from '@/features/confirmacao/ContatoCliente';
+import { humanizeError } from '@/lib/errors';
 
 const VazioNotificacoes = iconeSistema('vazio-notificacoes');
+const CalendarioConfirmado = iconeSistema('calendario-confirmado');
 
 type TFunc = (key: string, params?: TParams) => string;
 
@@ -62,6 +68,8 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'orientacoes': return t('notificacoesUsuario.cat.orientacoes');
     case 'insumos_alerta': return t('notificacoesUsuario.cat.insumos');
     case 'reserva_sem_sinal': return t('notificacoesUsuario.cat.reservaSemSinal');
+    case 'sem_confirmacao': return t('notificacoesUsuario.cat.semConfirmacao');
+    case 'horario_liberado': return t('notificacoesUsuario.cat.horarioLiberado');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -328,11 +336,27 @@ export function linkInsumosDaNotificacao(n: NotificationModel, pathname: string)
   return null;
 }
 
-/** Reserva cancelada sem o sinal (13.2): a cliente volta à clínica para agendar de novo. */
+/**
+ * Reserva cancelada sem o sinal (13.2) ou horário liberado por falta de
+ * confirmação (13.6): a cliente volta à clínica para agendar de novo.
+ */
 export function linkReservaSemSinalDaNotificacao(n: NotificationModel): string | null {
-  if (n.tipo !== 'reserva_sem_sinal') return null;
+  if (n.tipo !== 'reserva_sem_sinal' && n.tipo !== 'horario_liberado') return null;
   const link = n.metadata?.link;
   return typeof link === 'string' && /^\/c\/[\w-]+$/.test(link) ? link : null;
+}
+
+/** Aviso de sem confirmação (13.6): abre o Início da área de quem recebeu. */
+export function linkSemConfirmacaoDaNotificacao(n: NotificationModel, pathname: string): string | null {
+  if (n.tipo !== 'sem_confirmacao') return null;
+  if (pathname.startsWith('/admin')) return '/admin';
+  if (pathname.startsWith('/profissional')) return '/profissional/inicio';
+  return null;
+}
+
+/** Lembrete do atendimento (13.6): a cliente confirma a presença aqui mesmo. */
+export function agendamentoDoLembrete(n: NotificationModel): string | null {
+  return n.tipo === 'lembrete' ? agendamentoDaNotificacao(n.metadata) : null;
 }
 
 function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onClose: () => void; onSair: () => void }) {
@@ -349,6 +373,10 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
   const linkAvaliacaoBaixa = linkAvaliacaoBaixaDaNotificacao(n, pathname);
   const linkInsumos = linkInsumosDaNotificacao(n, pathname);
   const linkReservaSemSinal = linkReservaSemSinalDaNotificacao(n);
+  const linkSemConfirmacao = linkSemConfirmacaoDaNotificacao(n, pathname);
+  const lembreteAg = paraCliente ? agendamentoDoLembrete(n) : null;
+  const [confirmando, setConfirmando] = useState(false);
+  const [presencaOk, setPresencaOk] = useState(false);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -376,6 +404,22 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
   const conviteId = n.metadata?.convite_id;
 
   const { titulo, mensagem } = renderNotif(n, lang, t);
+
+  const confirmarPresenca = async () => {
+    if (!lembreteAg) return;
+    setConfirmando(true);
+    try {
+      await confirmacaoRepo.confirmarPresenca(lembreteAg);
+      setPresencaOk(true);
+      toast.success(t('presenca.confirmadaToast'));
+    } catch (e) {
+      toast.error(humanizeError(e, t('presenca.erroConfirmar')));
+    } finally {
+      setConfirmando(false);
+    }
+  };
+  const paramsAviso = (n.metadata?.i18n as { params?: Record<string, unknown> } | undefined)?.params ?? {};
+  const textoAviso = (k: string) => (typeof paramsAviso[k] === 'string' ? (paramsAviso[k] as string) : '');
 
   return (
     <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
@@ -509,6 +553,42 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
               >
                 {t('notificacoesUsuario.agendarDeNovo')}
               </Button>
+            )}
+
+            {lembreteAg && (
+              <Button
+                className="mt-4 w-full"
+                leftIcon={<CalendarioConfirmado />}
+                loading={confirmando}
+                disabled={presencaOk}
+                onClick={confirmarPresenca}
+              >
+                {presencaOk ? t('presenca.confirmada') : t('presenca.confirmar')}
+              </Button>
+            )}
+
+            {linkSemConfirmacao && (
+              <>
+                <ContatoCliente
+                  className="mt-4 grid grid-cols-2 gap-2"
+                  telefone={typeof n.metadata?.telefone === 'string' ? n.metadata.telefone : null}
+                  mensagem={t('presenca.mensagemCliente', {
+                    cliente: textoAviso('cliente'),
+                    clinica: clinica?.nome ?? '',
+                    servico: textoAviso('servico'),
+                    quando: textoAviso('quando'),
+                  })}
+                />
+                <Button
+                  className="mt-2 w-full"
+                  onClick={() => {
+                    onSair();
+                    navigate(linkSemConfirmacao);
+                  }}
+                >
+                  {t('notificacoesUsuario.verNoInicio')}
+                </Button>
+              </>
             )}
 
             {linkCobranca && (

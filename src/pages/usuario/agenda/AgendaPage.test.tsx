@@ -215,3 +215,20 @@ describe('selo do pagamento (registro do servidor)', () => {
     expect(screen.getByText('Pago')).toBeInTheDocument();
   });
 });
+
+describe('confirmar presença (13.6)', () => {
+  it('a cliente confirma pelo cartão; já confirmado mostra o selo e não o botão', async () => {
+    vi.spyOn(appointmentsRepo, 'getUpcoming').mockResolvedValue([
+      { ...PROXIMOS[0], presencaConfirmadaEm: null },
+      { ...PROXIMOS[1], presencaConfirmadaEm: em(0, 8) },
+    ] as never);
+    const { confirmacaoRepo } = await import('@/repositories/confirmacao');
+    const confirmar = vi.spyOn(confirmacaoRepo, 'confirmarPresenca').mockResolvedValue();
+    const t = abrir();
+    const botoes = await screen.findAllByRole('button', { name: /Confirmar presença/ });
+    expect(botoes).toHaveLength(1);
+    expect(screen.getByText('Presença confirmada')).toBeInTheDocument();
+    await t.user.click(botoes[0]);
+    expect(confirmar).toHaveBeenCalledWith('a1');
+  });
+});
