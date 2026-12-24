@@ -16,3 +16,4 @@ export const Termos = iconeSistema('termo-consentimento');
 export const Fotos = iconeSistema('vazio-fotos');
 export const Fidelidade = iconeSistema('vazio-fidelidade');
 export const Acessos = iconeSistema('acessos');
+export const Faltas = iconeSistema('calendario-cancelado');
