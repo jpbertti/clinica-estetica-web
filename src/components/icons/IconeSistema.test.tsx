@@ -128,6 +128,10 @@ const TELAS: Record<string, string[]> = {
   'src/components/common/UserNotificationsModal.tsx': ['calendario-confirmado'],
   'src/pages/usuario/agenda/AgendaPage.tsx': ['calendario-confirmado'],
   'src/pages/admin/lembretes/AdminLembretesPage.tsx': ['calendario-confirmado', 'informacoes'],
+  // Cliente › menu de baixo e lateral (24/12).
+  'src/components/layouts/UsuarioShell.tsx': ['clinicas', 'calendario-agendar', 'user'],
+  // Cliente › Perfil (24/12).
+  'src/pages/usuario/perfil/PerfilPage.tsx': ['sair', 'excluir', 'download', 'duas-etapas', 'trocar-senha', 'clinicas', 'suporte', 'vazio-avaliacoes', 'orcamentos', 'orientacao-pos-atendimento', 'minha-evolucao', 'antes-depois-fotos', 'termo-consentimento', 'vazio-fichas-cliente', 'vazio-fidelidade', 'vazio-pacotes', 'venda-produtos', 'user', 'email', 'telefone', 'aniversario', 'documento', 'calendario-confirmado'],
   // Prints de 24/12: ícones de tela que já tinham desenho.
   'src/features/biblioteca/EscolherFotoBiblioteca.tsx': ['antes-depois-fotos', 'vazio-fotos'],
   'src/pages/admin/servicos/AdminAddEditPacotePage.tsx': ['vazio-pacotes'],

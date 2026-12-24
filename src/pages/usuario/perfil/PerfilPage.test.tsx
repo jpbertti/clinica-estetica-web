@@ -13,6 +13,7 @@ vi.mock('@/hooks/usePushNotifications', () => ({ usePushNotifications: () => ({ 
 vi.mock('@/features/auth/useSairDaConta', () => ({ useSairDaConta: () => vi.fn() }));
 vi.mock('@/features/lgpd/consent', () => ({ baixarMeusDados: vi.fn(), excluirMeusDados: vi.fn() }));
 
+import { ConfirmHost } from '@/components/dialogs/ConfirmDialog';
 import { useAuth } from '@/stores/auth';
 import PerfilPage from './PerfilPage';
 
@@ -22,6 +23,7 @@ function abrir() {
   return abrirTela(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <PerfilPage />
+      <ConfirmHost />
     </QueryClientProvider>,
     { caminho: '/perfil' },
   );
@@ -87,9 +89,59 @@ describe('perfil da cliente', () => {
     expect(screen.getByText('Data de nascimento')).toBeInTheDocument();
     await t.user.click(screen.getByRole('button', { name: 'Editar dados' }));
     const janela = screen.getByRole('dialog', { name: 'Editar dados' });
+    expect(within(janela).getByText(/Depois de salva, não dá para alterar a data/)).toBeInTheDocument();
     fireEvent.change(within(janela).getByLabelText(/Data de nascimento/), { target: { value: '1990-03-15' } });
     await t.user.click(within(janela).getByRole('button', { name: 'Salvar' }));
-    expect(updateProfile).toHaveBeenCalledWith({ dataNascimento: '1990-03-15' });
+    // Antes de salvar, avisa que a data não poderá ser alterada.
+    const aviso = await screen.findByRole('dialog', { name: 'Confirmar a data de nascimento?' });
+    expect(within(aviso).getByText(/não será possível alterar a data de nascimento/)).toBeInTheDocument();
+    expect(updateProfile).not.toHaveBeenCalled();
+    await t.user.click(within(aviso).getByRole('button', { name: 'Confirmar data' }));
+    await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ dataNascimento: '1990-03-15' }));
+  });
+
+  it('"Editar dados": voltar no aviso da data de nascimento não salva', async () => {
+    const t = abrir();
+    await t.user.click(screen.getByRole('button', { name: 'Editar dados' }));
+    const janela = screen.getByRole('dialog', { name: 'Editar dados' });
+    fireEvent.change(within(janela).getByLabelText(/Data de nascimento/), { target: { value: '1990-03-15' } });
+    await t.user.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    const aviso = await screen.findByRole('dialog', { name: 'Confirmar a data de nascimento?' });
+    await t.user.click(within(aviso).getByRole('button', { name: 'Voltar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Confirmar a data de nascimento?' })).toBeNull());
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Editar dados' })).toBeInTheDocument();
+  });
+
+  it('"Editar dados": com a data de nascimento já salva, o campo fica travado', async () => {
+    useAuth.setState({ userNascimento: '1990-03-15' } as never);
+    const t = abrir();
+    await t.user.click(screen.getByRole('button', { name: 'Editar dados' }));
+    const janela = screen.getByRole('dialog', { name: 'Editar dados' });
+    expect(within(janela).getByLabelText(/Data de nascimento/)).toBeDisabled();
+    expect(within(janela).getByText('A data de nascimento não pode ser alterada.')).toBeInTheDocument();
+    const tel = within(janela).getByLabelText('Telefone');
+    await t.user.clear(tel);
+    await t.user.type(tel, '21912345678');
+    await t.user.click(within(janela).getByRole('button', { name: 'Salvar' }));
+    expect(updateProfile).toHaveBeenCalledWith({ telefone: '21912345678' });
+    expect(screen.queryByRole('dialog', { name: 'Confirmar a data de nascimento?' })).toBeNull();
+  });
+
+  it('ícones ilustrados nos dados e nos atalhos (24/12)', () => {
+    const { container } = abrir();
+    const icone = (texto: string) => screen.getAllByText(texto)[0].closest('div,button,li')!.parentElement!.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema');
+    expect(icone('Nome completo')).toBe('user');
+    expect(icone('E-mail')).toBe('email');
+    expect(icone('Telefone')).toBe('telefone');
+    expect(icone('Data de nascimento')).toBe('aniversario');
+    expect(icone('CPF')).toBe('documento');
+    const nomes = [...container.querySelectorAll('[data-icone-sistema]')].map((i) => i.getAttribute('data-icone-sistema'));
+    for (const n of ['calendario-confirmado', 'venda-produtos', 'vazio-pacotes', 'vazio-fidelidade', 'vazio-fichas-cliente', 'termo-consentimento',
+      'antes-depois-fotos', 'minha-evolucao', 'orientacao-pos-atendimento', 'orcamentos', 'vazio-avaliacoes', 'suporte', 'clinicas',
+      'trocar-senha', 'duas-etapas', 'download', 'excluir', 'sair']) {
+      expect(nomes, n).toContain(n);
+    }
   });
 
   it('"Editar dados": e-mail inválido não salva e avisa', async () => {
