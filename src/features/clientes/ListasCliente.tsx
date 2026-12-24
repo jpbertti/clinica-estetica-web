@@ -1,5 +1,5 @@
 // Abas de lista da ficha: histórico de agendamentos, compras, pacotes e avaliações.
-import { Calendar, Layers, MoreVertical, ShoppingBag, Star } from 'lucide-react';
+import { MoreVertical, ShoppingBag, Star } from 'lucide-react';
 import type { CompraCliente } from '@/repositories/products';
 import type { AppointmentModel, EvaluationModel, PacoteContratadoModel } from '@/types/models';
 import { Card } from '@/components/ui/Card';
@@ -13,6 +13,12 @@ import { faltaPacote, pctPagoOnlinePacote, seloAgendamento, seloPacote } from '@
 import { useT } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { progressoPacote, situacaoPacote, statusLabel } from './fichaCliente';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAvaliacoes = iconeSistema('vazio-avaliacoes');
+const VazioPacotes = iconeSistema('vazio-pacotes');
+const VazioSacola = iconeSistema('vazio-sacola');
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 export function AppointmentsList({
   appointments,
@@ -23,7 +29,7 @@ export function AppointmentsList({
 }) {
   const t = useT();
   if (appointments.length === 0)
-    return <EmptyState icon={<Calendar className="h-10 w-10" />} title={t('clienteDetalhe.noAppts')} />;
+    return <EmptyState icon={<VazioAgenda />} title={t('clienteDetalhe.noAppts')} />;
   return (
     <section>
       <p className="eyebrow">
@@ -89,7 +95,7 @@ export function AppointmentsList({
 export function ProductsList({ products, onOpenDetail }: { products: CompraCliente[]; onOpenDetail: (p: CompraCliente) => void }) {
   const t = useT();
   if (products.length === 0)
-    return <EmptyState icon={<ShoppingBag className="h-10 w-10" />} title={t('clienteDetalhe.noProducts')} />;
+    return <EmptyState icon={<VazioSacola />} title={t('clienteDetalhe.noProducts')} />;
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-divider">
@@ -134,7 +140,7 @@ export function PackagesList({
 }) {
   const t = useT();
   if (packages.length === 0)
-    return <EmptyState icon={<Layers className="h-10 w-10" />} title={t('clienteDetalhe.noPackages')} />;
+    return <EmptyState icon={<VazioPacotes />} title={t('clienteDetalhe.noPackages')} />;
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {packages.map((pkg) => {
@@ -198,7 +204,7 @@ export function EvaluationsList({
 }) {
   const t = useT();
   if (evaluations.length === 0)
-    return <EmptyState icon={<Star className="h-10 w-10" />} title={t('clienteDetalhe.noEvaluations')} />;
+    return <EmptyState icon={<VazioAvaliacoes />} title={t('clienteDetalhe.noEvaluations')} />;
   return (
     <Card className="!p-0">
       <ul className="divide-y divide-divider">

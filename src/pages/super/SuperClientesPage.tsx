@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Mail, Phone, Users } from 'lucide-react';
+import { ChevronRight, Mail, Phone } from 'lucide-react';
 import { superAdminRepo } from '@/repositories/superAdmin';
 import type { SuperAdminClienteRow } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -17,6 +17,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioClientes = iconeSistema('vazio-clientes');
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 
@@ -59,7 +62,7 @@ export default function SuperClientesPage() {
           action={<button type="button" className="btn-outline" onClick={() => refetch()}>{t('comum.tryAgain')}</button>}
         />
       ) : list.length === 0 ? (
-        <EmptyState icon={<Users className="h-10 w-10" />} title={t('superClientes.empty')} />
+        <EmptyState icon={<VazioClientes />} title={t('superClientes.empty')} />
       ) : (
         <>
           <div className="mb-6 flex flex-col gap-4">
@@ -89,7 +92,7 @@ export default function SuperClientesPage() {
           </div>
 
           {visiveis.length === 0 ? (
-            <EmptyState variant="compact" title={t('superClientes.noResults')} />
+            <EmptyState icon={<VazioClientes />} variant="compact" title={t('superClientes.noResults')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {visiveis.map((c) => (

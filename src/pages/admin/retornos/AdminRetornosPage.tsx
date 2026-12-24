@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { BellRing, CalendarPlus, ChevronLeft, ChevronRight, RotateCcw, Send, Undo2, X } from 'lucide-react';
+import { BellRing, CalendarPlus, ChevronLeft, ChevronRight, Send, Undo2, X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { retornosRepo } from '@/repositories/retornos';
@@ -43,6 +43,9 @@ import {
 import { MensagemRetornoModal, type PedidoMensagem } from '@/features/retornos/MensagemRetornoModal';
 import { AvisoRetornoModal } from '@/features/retornos/AvisoRetornoModal';
 import type { TomStatus } from '@/utils/statusAgendamento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const RetornoCliente = iconeSistema('retorno-cliente');
 
 const TOM_SITUACAO: Record<SituacaoRetorno, TomStatus> = {
   atrasado: 'warning',
@@ -388,7 +391,7 @@ export default function AdminRetornosPage() {
             <p className="py-10 text-center text-ink-muted">{t('comum.loading')}</p>
           ) : visiveis.length === 0 ? (
             <EmptyState
-              icon={<RotateCcw className="h-6 w-6" />}
+              icon={<RetornoCliente />}
               title={t('retornos.vazioTitulo')}
               description={t('retornos.vazioTexto')}
             />
@@ -412,7 +415,7 @@ export default function AdminRetornosPage() {
             <p className="py-10 text-center text-ink-muted">{t('comum.loading')}</p>
           ) : sumidas.length === 0 ? (
             <EmptyState
-              icon={<RotateCcw className="h-6 w-6" />}
+              icon={<RetornoCliente />}
               title={t('retornos.sumidasVazioTitulo')}
               description={t('retornos.sumidasVazioTexto', { dias: corte })}
             />

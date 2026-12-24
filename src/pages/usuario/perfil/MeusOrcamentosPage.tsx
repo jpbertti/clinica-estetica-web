@@ -3,7 +3,7 @@
 // ela aprova ou recusa.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileText } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { orcamentosRepo, type MeuOrcamento } from '@/repositories/orcamentos';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
@@ -13,6 +13,9 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { TOM_STATUS, podeResponder } from '@/features/orcamentos/orcamentos';
 import { dataBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Orcamentos = iconeSistema('orcamentos');
 
 const VAZIO: MeuOrcamento[] = [];
 
@@ -40,7 +43,7 @@ export default function MeusOrcamentosPage() {
                 ))}
               </div>
             ) : itens.length === 0 ? (
-              <EmptyState icon={<FileText />} title={t('orcamento.meusVazio')} description={t('orcamento.meusVazioTexto')} />
+              <EmptyState icon={<Orcamentos />} title={t('orcamento.meusVazio')} description={t('orcamento.meusVazioTexto')} />
             ) : (
               <ul className="space-y-3">
                 {itens.map((o) => (

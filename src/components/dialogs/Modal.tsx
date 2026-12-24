@@ -38,13 +38,17 @@ export function Modal({
 }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // As telas passam onClose novo a cada render; sem o ref, o efeito abaixo rodava de novo
+  // a cada letra digitada e devolvia o foco ao painel (no celular, o teclado fechava).
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     const prevFocus = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !disableBackdropClose) {
-        onClose();
+        onCloseRef.current();
         return;
       }
       // Mantém o foco preso dentro do modal (acessibilidade por teclado).
@@ -74,7 +78,7 @@ export function Modal({
       // Devolve o foco para o elemento que abriu o modal.
       prevFocus?.focus?.();
     };
-  }, [open, onClose, disableBackdropClose]);
+  }, [open, disableBackdropClose]);
 
   if (!open) return null;
 

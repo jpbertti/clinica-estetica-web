@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, Check, Layers, Sparkles, User, Users } from 'lucide-react';
+import { CalendarDays, Check, Layers, Sparkles, User } from 'lucide-react';
 import type { PacoteTemplateModel, ProfileModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -11,6 +11,10 @@ import { moeda, mascaraTelefone } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioClientes = iconeSistema('vazio-clientes');
+const VazioProcedimentos = iconeSistema('vazio-procedimentos');
 
 export type NovoAgendamentoStep = 'procedure' | 'client';
 
@@ -128,7 +132,7 @@ function PassoProcedimento(p: Props) {
       {p.loadingProcedures ? (
         <Loading label={t('profissional.novoag.loadingProc')} />
       ) : vazio ? (
-        <EmptyState variant="compact" icon={<Sparkles />} title={p.emptyProceduresText} />
+        <EmptyState variant="compact" icon={<VazioProcedimentos />} title={p.emptyProceduresText} />
       ) : (
         <div className="flex flex-col gap-6">
           {p.services.length > 0 && (
@@ -214,7 +218,7 @@ function PassoCliente(p: Props) {
         {p.loadingClients && p.clients.length === 0 ? (
           <Loading label={t('profissional.novoag.loadingClients')} />
         ) : p.clients.length === 0 ? (
-          <EmptyState variant="compact" icon={<Users />} title={t('profissional.novoag.noClients')} />
+          <EmptyState variant="compact" icon={<VazioClientes />} title={t('profissional.novoag.noClients')} />
         ) : (
           <div className="flex flex-col gap-6">
             {daClinica.length > 0 && (

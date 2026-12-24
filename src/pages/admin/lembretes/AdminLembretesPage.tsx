@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCheck, Info, MessageCircle, RotateCcw } from 'lucide-react';
+import { CheckCheck, Info, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useAuth } from '@/stores/auth';
@@ -22,6 +22,9 @@ import { diaMes, horaMin, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Whatsapp = iconeSistema('whatsapp');
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
@@ -254,7 +257,7 @@ export default function AdminLembretesPage() {
 
         <SecaoForm eyebrow={t('lembretes.eyebrowHistory')} titulo={t('lembretes.history')}>
           {log.length === 0 ? (
-            <EmptyState icon={<MessageCircle />} title={t('lembretes.historyEmpty')} />
+            <EmptyState icon={<Whatsapp />} title={t('lembretes.historyEmpty')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {log.map((l) => (

@@ -8,7 +8,6 @@ import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
   Building2,
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Package,
@@ -32,6 +31,9 @@ import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { horaMin } from '@/utils/format';
 import { seloAgendamento } from '@/utils/seloPagamento';
 import { humanizeError } from '@/lib/errors';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -166,7 +168,7 @@ export default function AgendaPage() {
           <Loading />
         ) : grupos.length === 0 ? (
           <EmptyState
-            icon={<CalendarDays />}
+            icon={<VazioAgenda />}
             title={tab === 'proximos' ? t('appCliente.agenda.emptyUpcoming') : t('appCliente.agenda.emptyHistory')}
           />
         ) : (

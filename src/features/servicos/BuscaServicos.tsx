@@ -1,10 +1,13 @@
-import { ArrowRight, SearchX, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import type { ServiceModel } from '@/types/models';
 import { isServicePromo } from '@/types/models';
 import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioProcedimentos = iconeSistema('vazio-procedimentos');
 
 export function SearchResults({
   results,
@@ -25,7 +28,7 @@ export function SearchResults({
   }
   if (results.length === 0) {
     return (
-      <EmptyState variant="compact" icon={<SearchX />} title={t('appCliente.svcs.noResults')} />
+      <EmptyState variant="compact" icon={<VazioProcedimentos />} title={t('appCliente.svcs.noResults')} />
     );
   }
   return (

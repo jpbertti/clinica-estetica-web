@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BadgeCheck, ChevronRight, CreditCard, Package, Sparkles } from 'lucide-react';
+import { BadgeCheck, ChevronRight, CreditCard, Sparkles } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { packagesRepo } from '@/repositories/packages';
 import type { PacoteContratadoModel } from '@/types/models';
@@ -14,6 +14,9 @@ import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioPacotes = iconeSistema('vazio-pacotes');
 
 const EMPTY: PacoteContratadoModel[] = [];
 
@@ -97,7 +100,7 @@ export default function MeusPacotesPage() {
           {loading ? (
             [0, 1].map((i) => <Skeleton key={i} className="h-44 w-full rounded-2xl" />)
           ) : items.length === 0 ? (
-            <EmptyState icon={<Package />} title={t('appCliente.pkg.emptyTitle')} description={t('appCliente.pkg.emptyDesc')} />
+            <EmptyState icon={<VazioPacotes />} title={t('appCliente.pkg.emptyTitle')} description={t('appCliente.pkg.emptyDesc')} />
           ) : (
             items.map((p) => (
               <PackageCard

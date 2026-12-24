@@ -10,6 +10,9 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioTermos = iconeSistema('vazio-termos');
 
 const EMPTY: TermoAssinadoModel[] = [];
 
@@ -44,7 +47,7 @@ export default function MeusTermosPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<FileSignature />} title={t('appCliente.termos.emptyTitle')} description={t('appCliente.termos.emptyDesc')} />
+            <EmptyState icon={<VazioTermos />} title={t('appCliente.termos.emptyTitle')} description={t('appCliente.termos.emptyDesc')} />
           ) : (
             <MenuList>
               {items.map((termo) => (

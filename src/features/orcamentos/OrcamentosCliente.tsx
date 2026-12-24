@@ -3,7 +3,6 @@
 // já leva a cliente escolhida.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText } from 'lucide-react';
 import { orcamentosRepo, type OrcamentoResumo } from '@/repositories/orcamentos';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
@@ -17,6 +16,7 @@ import { TOM_STATUS } from './orcamentos';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const Orcamentos = iconeSistema('orcamentos');
 
 const VAZIO: OrcamentoResumo[] = [];
 
@@ -55,7 +55,7 @@ export function OrcamentosCliente({
       {isLoading ? (
         <Loading variant="lista" />
       ) : lista.length === 0 ? (
-        <EmptyState icon={<FileText className="h-6 w-6" />} title={t('orcamento.fichaVazio')} />
+        <EmptyState icon={<Orcamentos />} title={t('orcamento.fichaVazio')} />
       ) : (
         <ItemGrid>
           {lista.map((o) => (

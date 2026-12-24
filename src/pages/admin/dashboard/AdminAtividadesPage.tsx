@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, ArrowDownWideNarrow, ArrowUpNarrowWide, CheckCheck } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, CheckCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { dashboardRepo, type DashboardAtividade } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
@@ -15,6 +15,9 @@ import { PeriodFilter, buildRange, type PeriodKey } from '@/components/common/Pe
 import { useT, useI18n } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { horaMin } from '@/utils/format';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Historico = iconeSistema('historico');
 
 interface AdminUser {
   id: string;
@@ -179,7 +182,7 @@ export default function AdminAtividadesPage() {
         <Loading />
       ) : items.length === 0 ? (
         <EmptyState
-          icon={<Activity />}
+          icon={<Historico />}
           title={t('admin.act.none')}
           description={filtrando ? t('admin.act.adjustFilters') : undefined}
         />

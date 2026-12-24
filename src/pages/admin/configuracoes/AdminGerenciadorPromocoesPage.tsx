@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Image as ImageIcon,
   Link2,
-  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -38,6 +37,7 @@ import { atualizarTelas } from '@/lib/queryClient';
 const Brilho = iconeSistema('brilho');
 const Pacotes = iconeSistema('vazio-pacotes');
 const Adicionar = iconeSistema('adicionar');
+const Promocao = iconeSistema('promocao');
 
 interface EditState {
   id?: string;
@@ -216,7 +216,7 @@ export default function AdminGerenciadorPromocoesPage() {
 
       {promos.length === 0 ? (
         <EmptyState
-          icon={<Tag />}
+          icon={<Promocao />}
           title={t('promocoes.none')}
           description={t('promocoes.noneDesc')}
           action={

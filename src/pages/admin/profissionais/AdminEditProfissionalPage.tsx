@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ChevronRight, Layers, Save, Sparkles, Utensils } from 'lucide-react';
+import { ChevronRight, Save } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel } from '@/types/models';
@@ -19,6 +20,10 @@ import {
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+
+const Brilho = iconeSistema('brilho');
+const Pacotes = iconeSistema('vazio-pacotes');
+const HorarioAlmoco = iconeSistema('horario-almoco');
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -232,9 +237,9 @@ export default function AdminEditProfissionalPage() {
         <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('profissionalForm.linksHours')}</h2>
         <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
           {[
-            { icon: <Sparkles className="h-5 w-5" />, label: t('profissionaisAdmin.linkServices'), go: () => navigate(`/admin/profissionais/vincular/${initial.id}`, { state: { professional: initial } }) },
-            { icon: <Layers className="h-5 w-5" />, label: t('profissionaisAdmin.linkPackages'), go: () => navigate(`/admin/profissionais/vincular-pacotes/${initial.id}`, { state: { professional: initial } }) },
-            { icon: <Utensils className="h-5 w-5" />, label: t('profissionaisAdmin.lunchTime'), go: () => navigate(`/admin/profissionais/almoco/${initial.id}`) },
+            { icon: <Brilho />, label: t('profissionaisAdmin.linkServices'), go: () => navigate(`/admin/profissionais/vincular/${initial.id}`, { state: { professional: initial } }) },
+            { icon: <Pacotes />, label: t('profissionaisAdmin.linkPackages'), go: () => navigate(`/admin/profissionais/vincular-pacotes/${initial.id}`, { state: { professional: initial } }) },
+            { icon: <HorarioAlmoco />, label: t('profissionaisAdmin.lunchTime'), go: () => navigate(`/admin/profissionais/almoco/${initial.id}`) },
           ].map((l) => (
             <li key={l.label}>
               <button

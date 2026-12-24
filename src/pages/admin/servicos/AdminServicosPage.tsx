@@ -30,6 +30,9 @@ import { CategoriaFormModal, type Categoria } from '@/components/admin/Categoria
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioPacotes = iconeSistema('vazio-pacotes');
+const VazioProcedimentos = iconeSistema('vazio-procedimentos');
+const VazioCategorias = iconeSistema('vazio-categorias');
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -315,7 +318,7 @@ function CategoriasList({
   if (items.length === 0)
     return (
       <EmptyState
-        icon={<Folder />}
+        icon={<VazioCategorias />}
         title={t('servicos.noCategories')}
         description={t('servicos.noCategoriesDesc')}
         action={<Button leftIcon={<Adicionar />} onClick={onNew}>{t('servicos.newCategory')}</Button>}
@@ -368,7 +371,7 @@ function ProcedimentosList({
   if (items.length === 0)
     return (
       <EmptyState
-        icon={<Sparkles />}
+        icon={<VazioProcedimentos />}
         title={t('servicos.noProcedures')}
         action={<Button leftIcon={<Adicionar />} onClick={onNew}>{t('servicos.newProcedure')}</Button>}
       />
@@ -435,7 +438,7 @@ function PacotesList({
   if (items.length === 0)
     return (
       <EmptyState
-        icon={<Layers />}
+        icon={<VazioPacotes />}
         title={t('servicos.noPackages')}
         action={<Button leftIcon={<Adicionar />} onClick={onNew}>{t('servicos.newPackage')}</Button>}
       />

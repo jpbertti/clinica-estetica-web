@@ -6,7 +6,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { orcamentosRepo, type OrcamentoResumo } from '@/repositories/orcamentos';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -37,6 +36,7 @@ import { CampoBusca } from '@/components/ui/CampoBusca';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const Orcamentos = iconeSistema('orcamentos');
 
 const VAZIO: OrcamentoResumo[] = [];
 
@@ -178,7 +178,7 @@ export default function AdminOrcamentosPage() {
         <Loading variant="lista" />
       ) : visiveis.length === 0 ? (
         <EmptyState
-          icon={<FileText className="h-6 w-6" />}
+          icon={<Orcamentos />}
           title={t(termo ? 'orcamento.vazioBusca' : `orcamento.vazio.${aba}`)}
           description={aba === 'abertos' && !termo ? t('orcamento.vazioTexto') : undefined}
         />

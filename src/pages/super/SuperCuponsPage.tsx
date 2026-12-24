@@ -25,6 +25,7 @@ import { CampoBusca } from '@/components/ui/CampoBusca';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const Cupom = iconeSistema('cupom');
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 type Duracao = 'primeira' | 'n' | 'todas';
@@ -189,7 +190,7 @@ export default function SuperCuponsPage() {
         <Loading />
       ) : filtrados.length === 0 ? (
         <EmptyState
-          icon={<Ticket className="h-10 w-10" />}
+          icon={<Cupom />}
           title={t('superCupons.empty')}
           action={
             <Button leftIcon={<Adicionar />} onClick={novo}>

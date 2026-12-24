@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileSpreadsheet, PackageSearch, UserPlus } from 'lucide-react';
+import { ChevronRight, FileSpreadsheet, PackageSearch } from 'lucide-react';
 import { clientsRepo, type ClientWithStats } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -18,6 +18,7 @@ import { CampoBusca } from '@/components/ui/CampoBusca';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioClientes = iconeSistema('vazio-clientes');
 
 type FilterKey = 'todos' | 'ativos' | 'inativos' | 'novos';
 
@@ -134,7 +135,7 @@ export default function AdminClientesPage() {
         <Loading />
       ) : filtered.length === 0 ? (
         <EmptyState
-          icon={<UserPlus className="h-10 w-10" />}
+          icon={<VazioClientes />}
           title={t('appCliente.none')}
           description={search ? t('appCliente.tryOtherSearch') : t('appCliente.registerFirst')}
           action={
@@ -155,7 +156,7 @@ export default function AdminClientesPage() {
             {filtered.slice(0, visiveis).map((c) => (
               <ItemCard
                 key={c.id}
-                onAbrir={() => navigate(`${base}/clientes/${c.id}`)}
+                onAbrir={() => navigate(`${base}/clientes/${c.id}`, { state: { daLista: true } })}
                 midia={<Avatar src={c.avatarUrl} name={c.nomeCompleto} size={56} />}
                 titulo={c.nomeCompleto}
                 apagado={!c.ativo}

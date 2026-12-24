@@ -5,8 +5,7 @@ import {
   ShieldOff,
   Trash2,
   UserPlus,
-  Users,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
 import { professionalsRepo } from '@/repositories/professionals';
 import type { ClinicaPapel } from '@/types/models';
@@ -27,6 +26,7 @@ import { useEvento } from '@/hooks/useEvento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioProfissionais = iconeSistema('vazio-profissionais');
 
 type Member = Awaited<ReturnType<typeof clinicasRepo.listMembersOf>>[number];
 
@@ -115,7 +115,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         ) : members.length === 0 ? (
           <EmptyState
             variant="compact"
-            icon={<Users className="h-10 w-10" />}
+            icon={<VazioProfissionais />}
             title={t('superClinicas.noMembers')}
             description={t('superClinicas.noMembersDesc')}
           />

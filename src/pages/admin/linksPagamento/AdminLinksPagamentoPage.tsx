@@ -6,7 +6,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Link2 } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { linksPagamentoRepo, type LinkResumo } from '@/repositories/linksPagamento';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -36,6 +35,7 @@ import { useI18n, useT } from '@/i18n';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const LinkPagamento = iconeSistema('link-pagamento');
 
 const VAZIO: LinkResumo[] = [];
 
@@ -163,7 +163,7 @@ export default function AdminLinksPagamentoPage() {
         <Loading variant="lista" />
       ) : visiveis.length === 0 ? (
         <EmptyState
-          icon={<Link2 className="h-6 w-6" />}
+          icon={<LinkPagamento />}
           title={t(termo ? 'link.vazioBusca' : `link.vazio.${aba}`)}
           description={aba === 'abertos' && !termo ? t('link.vazioTexto') : undefined}
         />

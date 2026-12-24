@@ -6,13 +6,16 @@ import { Destaque, Secao, Taxa } from '@/features/relatorios/RelatorioUI';
 import { dataCurta, dataHoraCurta, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import type { RelatorioCupons } from './relatorio';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Cupom = iconeSistema('cupom');
 
 const pct = (n: number, total: number) => (total > 0 ? (n / total) * 100 : 0);
 
 export function RelatorioCuponsView({ relatorio }: { relatorio: RelatorioCupons | null }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
-  if (!relatorio || relatorio.usos === 0) return <EmptyState title={t('cupomClinica.rel.vazio')} />;
+  if (!relatorio || relatorio.usos === 0) return <EmptyState icon={<Cupom />} title={t('cupomClinica.rel.vazio')} />;
   const r = relatorio;
   const nUsos = (n: number) => t(n === 1 ? 'cupomClinica.rel.usoUm' : 'cupomClinica.rel.usosN', { n });
 

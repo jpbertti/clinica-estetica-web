@@ -3,13 +3,15 @@
 // atendimento ou o pacote (o mesmo caminho de hoje).
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { HandCoins } from 'lucide-react';
 import { aReceberRepo, type AReceber, type SituacaoAReceber } from '@/repositories/aReceber';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { moeda, parseData } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Dinheiro = iconeSistema('dinheiro');
 
 const COR: Record<SituacaoAReceber, string> = {
   atendido_sem_pagamento: 'bg-status-error-light text-status-error',
@@ -43,7 +45,7 @@ export function AReceberLista({ clinicaId, base }: { clinicaId: string; base: st
   if (lista.length === 0) {
     return (
       <EmptyState
-        icon={<HandCoins className="h-6 w-6" />}
+        icon={<Dinheiro />}
         title={t('financeiro.receberVazioTitulo')}
         description={t('financeiro.receberVazioTexto')}
       />

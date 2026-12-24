@@ -6,8 +6,7 @@ import {
   Check,
   Layers,
   Save,
-  Sparkles,
-} from 'lucide-react';
+  } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { planErrorMessage } from '@/features/flags/planErrors';
 import { servicesRepo } from '@/repositories/services';
@@ -35,6 +34,7 @@ import { CategoriaFormModal } from '@/components/admin/CategoriaFormModal';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioProcedimentos = iconeSistema('vazio-procedimentos');
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -378,7 +378,7 @@ export default function AdminAddEditPacotePage() {
             </div>
           )}
           {filteredServices.length === 0 ? (
-            <EmptyState variant="compact" icon={<Sparkles className="h-6 w-6" />} title={t('pacoteForm.noActiveServices')} />
+            <EmptyState variant="compact" icon={<VazioProcedimentos />} title={t('pacoteForm.noActiveServices')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {filteredServices.map((s) => {

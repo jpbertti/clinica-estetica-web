@@ -13,6 +13,9 @@ import { cn } from '@/lib/cn';
 import { shortDate } from './relatorioUtils';
 import { useT, useI18n } from '@/i18n';
 import { CHART_PALETTE, COLOR_ACCENT, COLOR_PRIMARY } from '@/theme/tokens';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioRelatorio = iconeSistema('vazio-relatorio');
 
 const CHART_COLORS = CHART_PALETTE;
 
@@ -35,7 +38,7 @@ export function OperationalView({ report }: { report: OperationalReport | null }
 
       <Secao eyebrow={tr('relatorioDetalhe.op.howEyebrow')} titulo={tr('relatorioDetalhe.op.ratesTitle')}>
         {total === 0 ? (
-          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
             <Taxa
@@ -56,7 +59,7 @@ export function OperationalView({ report }: { report: OperationalReport | null }
 
       <Secao eyebrow={tr('relatorioDetalhe.inPeriod')} titulo={tr('relatorioDetalhe.op.apptsByDay')}>
         {report.agendamentosPorDia.length === 0 ? (
-          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -138,7 +141,7 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
 
       <Secao eyebrow={tr('relatorioDetalhe.peak.dayEyebrow')} titulo={tr('relatorioDetalhe.peak.byHour')}>
         {hourly.length === 0 ? (
-          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -158,7 +161,7 @@ export function PeakTimeView({ report, diasSemana }: { report: PeakTimeReport | 
 
       <Secao eyebrow={tr('relatorioDetalhe.peak.weekEyebrow')} titulo={tr('relatorioDetalhe.peak.byWeekday')}>
         {maxDia === 0 ? (
-          <EmptyState variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
+          <EmptyState icon={<VazioRelatorio />} variant="compact" title={tr('relatorioDetalhe.noDataPeriod')} />
         ) : (
           <Grafico>
             <GraficoBarras
@@ -222,7 +225,7 @@ export function Breakdown({
 }) {
   const tr = useT();
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return <EmptyState variant="compact" title={tr('relatorioDetalhe.noData')} />;
+  if (entries.length === 0) return <EmptyState icon={<VazioRelatorio />} variant="compact" title={tr('relatorioDetalhe.noData')} />;
   const total = entries.reduce((acc, [, v]) => acc + v, 0);
   return (
     <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">

@@ -13,6 +13,7 @@ import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioFichasAdmin = iconeSistema('vazio-fichas-admin');
 
 interface Props {
   fichas: FichaAnamneseModel[];
@@ -70,7 +71,7 @@ export function ProntuarioList({ fichas, canDelete, autoNew, onOpen, onNew, onCh
       </div>
 
       {fichas.length === 0 ? (
-        <EmptyState title="Nenhuma ficha registrada." description="Crie a primeira ficha de anamnese deste cliente." icon={<FileText className="h-10 w-10" />} />
+        <EmptyState title="Nenhuma ficha registrada." description="Crie a primeira ficha de anamnese deste cliente." icon={<VazioFichasAdmin />} />
       ) : (
         <div className="space-y-3">
           {fichas.map((f) => (

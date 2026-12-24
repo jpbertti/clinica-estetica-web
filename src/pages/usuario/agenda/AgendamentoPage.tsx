@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, ChevronLeft, ChevronRight, Clock, Search, UserX } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -36,6 +36,10 @@ import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { useAppConfig } from '@/stores/appConfig';
 import { useFaltasNaReserva } from '@/features/faltas/useFaltasNaReserva';
 import { ReservaBloqueadaModal } from '@/features/faltas/AvisosReserva';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const IconeProfissional = iconeSistema('profissional');
+const SemProfissional = iconeSistema('sem-profissional');
 
 interface NavState {
   service?: ServiceModel;
@@ -617,7 +621,7 @@ export default function AgendamentoPage() {
             ) : professionals.length === 0 ? (
               <EmptyState
                 variant="compact"
-                icon={<UserX />}
+                icon={<SemProfissional />}
                 title={t('reserva.noProfs')}
                 description={t('reserva.noProfsSub')}
               />
@@ -736,7 +740,7 @@ export default function AgendamentoPage() {
             ) : timeSlots.length === 0 ? (
               <EmptyState
                 variant="compact"
-                icon={selectedProf == null ? <Search /> : <Clock />}
+                icon={<IconeProfissional />}
                 title={selectedProf == null ? t('reserva.selectProfShort') : t('reserva.noTimes')}
                 description={selectedProf == null ? t('reserva.selectProfHint') : t('reserva.noTimesHint')}
               />

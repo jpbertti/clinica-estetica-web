@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Cake, Gift, PartyPopper } from 'lucide-react';
+import { Gift, PartyPopper } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
@@ -33,6 +33,7 @@ import { PresenteAniversarioModal } from './PresenteAniversarioModal';
 
 const CalendarioAgendar = iconeSistema('calendario-agendar');
 const Presente = iconeSistema('presente');
+const Aniversario = iconeSistema('aniversario');
 
 export function AbaAniversariantes({
   clinicaId,
@@ -177,7 +178,7 @@ export function AbaAniversariantes({
       {isLoading ? (
         <p className="py-10 text-center text-ink-muted">{t('comum.loading')}</p>
       ) : lista.length === 0 ? (
-        <EmptyState icon={<Cake className="h-6 w-6" />} title={t('aniversarios.vazioTitulo')} description={t('aniversarios.vazioTexto')} />
+        <EmptyState icon={<Aniversario />} title={t('aniversarios.vazioTitulo')} description={t('aniversarios.vazioTexto')} />
       ) : (
         <ItemGrid>{lista.map(cartao)}</ItemGrid>
       )}

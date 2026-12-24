@@ -1,6 +1,6 @@
 // Corpo da agenda: título do dia (ou do mês) e a vista escolhida, com os
 // estados de carregando, erro e vazio.
-import { Calendar, XCircle } from 'lucide-react';
+import { XCircle } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/common/EmptyState';
 import { AppointmentRow, GridView, MonthlyView, MultiProfGridView, type ActionId } from '@/components/agenda/AgendaViews';
@@ -8,6 +8,9 @@ import type { AppointmentModel } from '@/types/models';
 import { capitalizar } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import type { Agenda } from './useAgenda';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 type OnAction = (action: ActionId, appt: AppointmentModel) => void;
 
@@ -78,7 +81,7 @@ export function AgendaConteudo({ agenda, onAction }: { agenda: Agenda; onAction:
   if (appointments.length === 0) {
     return (
       <EmptyState
-        icon={<Calendar className="h-10 w-10" />}
+        icon={<VazioAgenda />}
         title={viewMode === 'monthly' ? tr('agenda.emptyMonth') : tr('agenda.emptyDay')}
       />
     );

@@ -12,7 +12,7 @@ import {
   MoreVertical,
   User,
   UserX,
-  XCircle, CalendarCheck, ChevronRight } from 'lucide-react';
+  XCircle, ChevronRight } from 'lucide-react';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
@@ -22,6 +22,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
 import { humanizeError } from '@/lib/errors';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 const EMPTY: AppointmentModel[] = [];
 const MENU_WIDTH = 208; // w-52
@@ -166,7 +169,7 @@ export function PendingAppointmentsCard({
         disableBackdropClose
       >
         {total === 0 ? (
-          <EmptyState variant="compact" icon={<CalendarCheck />} title={t('painel.pending.empty')} />
+          <EmptyState variant="compact" icon={<VazioAgenda />} title={t('painel.pending.empty')} />
         ) : (
           <ul className="max-h-[60dvh] space-y-2 overflow-y-auto">
             {pendentes.map((a) => (

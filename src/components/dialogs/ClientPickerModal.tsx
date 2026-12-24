@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, UserX, Users } from 'lucide-react';
+import { Check, UserX } from 'lucide-react';
 import { clientsRepo } from '@/repositories';
 import type { ProfileModel } from '@/types/models';
 import { Modal } from '@/components/dialogs/Modal';
@@ -8,6 +8,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioClientes = iconeSistema('vazio-clientes');
 
 interface Props {
   open: boolean;
@@ -78,7 +81,7 @@ export function ClientPickerModal({ open, clinicaId, selectedId, allowClear = tr
           {loading ? (
             <p className="py-8 text-center text-sm text-ink-muted">{t('seletorCliente.loading')}</p>
           ) : clients.length === 0 ? (
-            <EmptyState variant="compact" icon={<Users />} title={t('seletorCliente.empty')} />
+            <EmptyState variant="compact" icon={<VazioClientes />} title={t('seletorCliente.empty')} />
           ) : (
             clients.map((c) => (
               <button type="button"

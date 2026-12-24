@@ -43,6 +43,7 @@ import type { InsumoResumo } from '@/features/insumos/insumos';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const MinhaEvolucao = iconeSistema('minha-evolucao');
 
 interface Form {
   procedimento: string;
@@ -185,7 +186,7 @@ export default function EvolucaoPage() {
       ) : evolucao ? (
         <LeituraEvolucao evolucao={evolucao} />
       ) : (
-        <EmptyState
+        <EmptyState icon={<MinhaEvolucao />}
           title={t('evolucao.notRegistered')}
           description={t(aceita ? 'evolucao.onlyAuthor' : 'evolucao.naoAceita')}
         />

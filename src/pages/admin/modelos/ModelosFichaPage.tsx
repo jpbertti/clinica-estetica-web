@@ -23,6 +23,7 @@ const Copiar = iconeSistema('copiar');
 
 const FichaAnamnese = iconeSistema('ficha-anamnese');
 const Adicionar = iconeSistema('adicionar');
+const VazioFichasAdmin = iconeSistema('vazio-fichas-admin');
 
 const EMPTY_MODELOS: ModeloFichaModel[] = [];
 const EMPTY_IDS = new Set<string>();
@@ -140,7 +141,7 @@ export default function ModelosFichaPage() {
 
       <div className="flex flex-col gap-8">
         {modelos.length === 0 ? (
-          <EmptyState title={t('modelos.ficha.empty.title')} description={t('modelos.ficha.empty.desc')} icon={<FileText />} />
+          <EmptyState title={t('modelos.ficha.empty.title')} description={t('modelos.ficha.empty.desc')} icon={<VazioFichasAdmin />} />
         ) : (
           <ListaModelos
             modelos={modelos}

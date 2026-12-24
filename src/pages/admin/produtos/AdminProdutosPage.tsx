@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 import {
   AlertTriangle,
   CalendarDays,
-  ChevronDown,
   History,
   Lock,
   Minus,
@@ -43,6 +42,8 @@ import { CampoBusca } from '@/components/ui/CampoBusca';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const VazioMovimentos = iconeSistema('vazio-movimentos');
+const VazioProdutos = iconeSistema('vazio-produtos');
 
 type Tab = 'estoque' | 'historico';
 
@@ -211,7 +212,7 @@ export default function AdminProdutosPage() {
             <Loading />
           ) : filteredProducts.length === 0 ? (
             <EmptyState
-              icon={<Package className="h-10 w-10" />}
+              icon={<VazioProdutos />}
               title={t('produtos.none')}
               action={
                 isProf ? undefined : (
@@ -352,7 +353,7 @@ export default function AdminProdutosPage() {
                 </button>
               ))}
             {products.filter((p) => p.ativo && p.estoqueAtual > 0).length === 0 && (
-              <EmptyState variant="compact" icon={<Package />} title={t('produtos.noStockAvailable')} />
+              <EmptyState variant="compact" icon={<VazioProdutos />} title={t('produtos.noStockAvailable')} />
             )}
           </div>
         </div>
@@ -421,7 +422,7 @@ function HistoryView({
 
   if (loading) return <Loading />;
   if (movements.length === 0)
-    return <EmptyState icon={<History className="h-10 w-10" />} title={t('produtos.noMovements')} />;
+    return <EmptyState icon={<VazioMovimentos />} title={t('produtos.noMovements')} />;
 
   return (
     <div className="space-y-6">

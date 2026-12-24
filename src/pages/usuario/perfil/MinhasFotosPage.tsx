@@ -10,6 +10,9 @@ import { Skeleton } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { EmptyState } from '@/components/common/EmptyState';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioFotos = iconeSistema('vazio-fotos');
 
 const EMPTY: FotoSessaoModel[] = [];
 
@@ -44,7 +47,7 @@ export default function MinhasFotosPage() {
               ))}
             </div>
           ) : items.length === 0 ? (
-            <EmptyState icon={<Images />} title={t('appCliente.fotos.emptyTitle')} description={t('appCliente.fotos.emptyDesc')} />
+            <EmptyState icon={<VazioFotos />} title={t('appCliente.fotos.emptyTitle')} description={t('appCliente.fotos.emptyDesc')} />
           ) : (
             <MenuList>
               {items.map((s) => {

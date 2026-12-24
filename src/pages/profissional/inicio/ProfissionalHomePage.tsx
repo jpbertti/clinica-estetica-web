@@ -33,6 +33,9 @@ import { cn } from '@/lib/cn';
 import { useT, useI18n } from '@/i18n';
 import { resumoDasNotas, textoIndice, textoMedia } from '@/features/satisfacao/satisfacao';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const VazioAgenda = iconeSistema('vazio-agenda');
 
 const STATUS_KEY: Record<AppointmentStatus, string> = {
   pendente: 'status.pendente',
@@ -196,7 +199,7 @@ export default function ProfissionalHomePage() {
             </button>
           </div>
           {proximosTres.length === 0 ? (
-            <EmptyState variant="compact" icon={<CalendarDays />} title={t('profissional.home.noNext')} />
+            <EmptyState variant="compact" icon={<VazioAgenda />} title={t('profissional.home.noNext')} />
           ) : (
             <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               {proximosTres.map((a) => (
@@ -253,7 +256,7 @@ export default function ProfissionalHomePage() {
             return (
               <EmptyState
                 variant="compact"
-                icon={<CalendarDays />}
+                icon={<VazioAgenda />}
                 title={listView === 'hoje' ? t('profissional.home.emptyToday') : t('profissional.home.emptyUpcoming')}
               />
             );

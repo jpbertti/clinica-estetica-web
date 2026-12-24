@@ -1,7 +1,7 @@
 // Minhas comissões (item 11.1.5): a profissional vê os próprios fechamentos de
 // comissão (período, valor, quando e como foi pago) e abre o recibo.
 import { useQuery } from '@tanstack/react-query';
-import { FileText, HandCoins } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { comissoesRepo } from '@/repositories/comissoes';
@@ -12,6 +12,9 @@ import { moeda, parseData } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { useRecibo } from '@/features/financeiro/useRecibo';
 import { ReciboComissaoPrint } from '@/features/financeiro/ReciboComissaoPrint';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const ComissaoAtendimentos = iconeSistema('comissao-atendimentos');
 
 export default function ProfissionalComissoesPage() {
   const t = useT();
@@ -40,7 +43,7 @@ export default function ProfissionalComissoesPage() {
           {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-20 rounded-2xl" />)}
         </div>
       ) : fechamentos.length === 0 ? (
-        <EmptyState icon={<HandCoins className="h-6 w-6" />} title={t('financeiro.comMinhasVazio')} description={t('financeiro.comMinhasVazioTexto')} />
+        <EmptyState icon={<ComissaoAtendimentos />} title={t('financeiro.comMinhasVazio')} description={t('financeiro.comMinhasVazioTexto')} />
       ) : (
         <ul aria-label={t('financeiro.comFechamentos')} className="flex flex-col gap-3">
           {fechamentos.map((f) => (

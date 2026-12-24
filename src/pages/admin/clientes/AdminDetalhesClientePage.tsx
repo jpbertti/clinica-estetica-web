@@ -65,7 +65,8 @@ export default function AdminDetalhesClientePage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        back={() => navigate(`${isProf ? '/profissional' : '/admin'}/clientes`)}
+        // Veio da lista: volta no histórico, e a lista reaparece na mesma altura.
+        back={() => ((location.state as { daLista?: boolean } | null)?.daLista ? navigate(-1) : navigate(`${isProf ? '/profissional' : '/admin'}/clientes`))}
         title={client.nomeCompleto}
       />
 

@@ -5,7 +5,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { TicketPercent } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo, type Cupom } from '@/repositories/cuponsClinica';
@@ -33,6 +32,7 @@ import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
 const Adicionar = iconeSistema('adicionar');
+const IconeCupom = iconeSistema('cupom');
 
 const VAZIO: Cupom[] = [];
 
@@ -101,7 +101,7 @@ export default function AdminCuponsPage() {
         <Loading variant="lista" />
       ) : visiveis.length === 0 ? (
         <EmptyState
-          icon={<TicketPercent className="h-6 w-6" />}
+          icon={<IconeCupom />}
           title={t(termo ? 'cupomClinica.vazioBusca' : `cupomClinica.vazio.${aba}`)}
           description={aba === 'ativos' && !termo ? t('cupomClinica.vazioTexto') : undefined}
         />

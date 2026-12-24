@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ChevronDown, ChevronRight, History, RotateCcw } from 'lucide-react';
+import { ChevronDown, History, RotateCcw } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
@@ -36,6 +36,7 @@ const FORMA_KEY: Record<string, string> = {
 
 const CaixaFechado = iconeSistema('caixa-fechado');
 const CaixaAberto = iconeSistema('caixa-aberto');
+const VazioMovimentos = iconeSistema('vazio-movimentos');
 
 export default function AdminCaixaHistoryPage() {
   const navigate = useNavigate();
@@ -135,7 +136,7 @@ export default function AdminCaixaHistoryPage() {
         <Loading />
       ) : filtered.length === 0 ? (
         <EmptyState
-          icon={<History className="h-7 w-7" />}
+          icon={<VazioMovimentos />}
           title={filterDate ? `${t('caixaHistorico.noneOn')} ${dataBR(`${filterDate}T00:00:00`)}` : t('caixaHistorico.noHistory')}
           description={filterDate ? undefined : t('caixaHistorico.noHistoryDesc')}
         />
