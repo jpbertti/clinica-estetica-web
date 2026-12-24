@@ -159,7 +159,8 @@ Toda tela usa o mesmo cabeçalho, o `PageHeader` (`components/common/PageHeader.
 - **Largura das telas do painel (admin e super admin):** todas com uma largura só, `mx-auto w-full max-w-6xl` (1152px, como as telas do cliente), no contêiner da página: lista, painel, relatório, detalhe e formulário.
   - Carregando, erro e vazio usam a mesma largura da tela pronta.
   - Vale também para a área da profissional (fora a agenda, que usa a largura toda), o link do orçamento da cliente (`/orcamento/:token`) e a escolha de clínica.
-  - Fogem da regra, com motivo: a agenda (largura toda), as boas-vindas (`ResultScreen`) e a escolha de plano (fluxo em coluna).
+  - Fogem da regra, com motivo: a agenda (largura toda), as boas-vindas (`ResultScreen`).
+  - Escolha de plano (`/admin/assinatura/planos`): também `max-w-6xl`. Os planos ficam lado a lado no computador (`PlanoCard coluna`, 3 por linha, o do meio com o selo "Mais popular") e um embaixo do outro no celular; os passos de pagamento e revisão ficam em `max-w-2xl` dentro dela.
   - Tela nova entra no mapa do teste `src/theme/admin-largura.test.ts`, que cobra.
 
 ## Navegação

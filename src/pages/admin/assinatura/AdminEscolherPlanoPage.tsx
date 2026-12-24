@@ -365,7 +365,7 @@ export default function AdminEscolherPlanoPage() {
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="mx-auto w-full max-w-xl flex-1">
+      <div className="mx-auto w-full max-w-6xl flex-1">
         <FlowSteps passos={passos} atual={passo} />
         <PageHeader back={voltar} fit title={titulo} />
 
@@ -373,10 +373,17 @@ export default function AdminEscolherPlanoPage() {
         {passo === 'plano' && (
           <section className="anim-page">
             <Titulo eyebrow={t('assinar.stepPlanEyebrow')} title={t('assinar.stepPlanTitle')} sub={soTroca ? t('assinar.stepPlanSubChange') : t('assinar.stepPlanSub')} />
-            <Tabs items={CICLOS.map((c) => ({ id: c, label: cicloNome(c) }))} value={ciclo} onChange={setCiclo} />
-            <p className="mt-2 text-xs text-ink-muted">{t('cadastroClinica.annualHint')}</p>
-            <div role="radiogroup" aria-label={t('assinar.stepPlanTitle')} className="anim-stagger mt-4 space-y-3">
-              {planos.map((p) => {
+            <div className="max-w-md">
+              <Tabs items={CICLOS.map((c) => ({ id: c, label: cicloNome(c) }))} value={ciclo} onChange={setCiclo} />
+              <p className="mt-2 text-xs text-ink-muted">{t('cadastroClinica.annualHint')}</p>
+            </div>
+            {/* Celular: um embaixo do outro. Computador: as opções lado a lado (até 3 por linha). */}
+            <div
+              role="radiogroup"
+              aria-label={t('assinar.stepPlanTitle')}
+              className={cn('anim-stagger mt-6 grid gap-5 md:grid-cols-2', planos.length >= 3 && 'lg:grid-cols-3')}
+            >
+              {planos.map((p, i) => {
                 const pr = precoDe(precos, p.id, ciclo);
                 return (
                   <PlanoCard
@@ -386,6 +393,8 @@ export default function AdminEscolherPlanoPage() {
                     price={{ mensal: pr?.precoMensal ?? p.precoMensal, original: pr?.precoMensalOriginal ?? null }}
                     selected={planoId === p.id}
                     atual={assinatura?.planoId === p.id && assinatura.status !== 'trial'}
+                    coluna
+                    destaque={planos.length >= 3 && i === Math.floor(planos.length / 2) ? t('landing.plans.popular') : undefined}
                     onSelect={() => {
                       setPlanoId(p.id);
                       setErro(null);
@@ -399,7 +408,7 @@ export default function AdminEscolherPlanoPage() {
 
         {/* ---------- Pagamento ---------- */}
         {passo === 'pagamento' && (
-          <section className="anim-page flex flex-col gap-8">
+          <section className="anim-page flex max-w-2xl flex-col gap-8">
             <div>
               <Titulo eyebrow={t('assinar.stepPayEyebrow')} title={t('assinar.stepPayTitle')} sub={t('assinar.stepPaySub')} />
               <div role="radiogroup" aria-label={t('assinar.stepPayTitle')} className="grid gap-3">
@@ -445,7 +454,7 @@ export default function AdminEscolherPlanoPage() {
 
         {/* ---------- Revisão ---------- */}
         {passo === 'revisao' && (
-          <section className="anim-page flex flex-col gap-8">
+          <section className="anim-page flex max-w-2xl flex-col gap-8">
             <div>
               <Titulo eyebrow={t('assinar.stepReviewEyebrow')} title={t('assinar.stepReviewTitle')} />
               <dl className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
@@ -531,21 +540,21 @@ export default function AdminEscolherPlanoPage() {
       </div>
 
       <StickyActionBar>
-        <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
           {erro && (
-            <p role="alert" className="text-center text-sm font-semibold text-status-error">
+            <p role="alert" className="text-center text-sm font-semibold text-status-error sm:mr-auto sm:text-left">
               {erro}
             </p>
           )}
           {passo === 'plano' && plano && preco && !erro && (
-            <p key={`${planoId}-${ciclo}`} className="anim-swap text-center text-sm font-semibold text-primary">
+            <p key={`${planoId}-${ciclo}`} className="anim-swap text-center text-sm font-semibold text-primary sm:mr-auto sm:text-left">
               {t('assinar.selectedLine', { plano: plano.nome, ciclo: cicloNome(ciclo), preco: moeda(preco.precoMensal) })}
             </p>
           )}
           {passo === 'revisao' ? (
             <Button
               size="lg"
-              className="w-full"
+              className="w-full sm:w-auto sm:min-w-[14rem]"
               onClick={confirmar}
               loading={enviando}
               disabled={soTroca && !previa?.ok}
@@ -561,7 +570,7 @@ export default function AdminEscolherPlanoPage() {
                     : t('assinar.confirmBoleto')}
             </Button>
           ) : (
-            <Button size="lg" className="w-full" onClick={continuar}>
+            <Button size="lg" className="w-full sm:w-auto sm:min-w-[14rem]" onClick={continuar}>
               {t('cadastroClinica.continue')}
             </Button>
           )}
