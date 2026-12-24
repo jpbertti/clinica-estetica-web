@@ -1,4 +1,3 @@
-import toast from 'react-hot-toast';
 import { ExternalLink, Receipt } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { PixIcon } from '@/components/icons/MarcaIcons';
@@ -9,6 +8,7 @@ import { Modal } from '@/components/dialogs/Modal';
 import { moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { cpfCnpjMask, fmtData } from './assinaturaDados';
+import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
 
@@ -44,12 +44,7 @@ export function PagarFaturaModal({
   const lang = useI18n((st) => st.lang);
   const copiar = async () => {
     if (!fatura?.pixPayload) return;
-    try {
-      await navigator.clipboard.writeText(fatura.pixPayload);
-      toast.success(t('checkout.pixCopied'));
-    } catch {
-      toast.error(t('checkout.copyError'));
-    }
+    await copiarTexto(fatura.pixPayload, t('checkout.pixCopied'));
   };
   return (
     <Modal

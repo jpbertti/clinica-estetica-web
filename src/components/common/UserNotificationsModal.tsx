@@ -5,27 +5,10 @@ import {
   ArrowLeft,
   Bell,
   Building2,
-  Cake,
-  HeartPulse,
-  CalendarCheck,
-  CalendarOff,
-  CheckCircle,
   ChevronRight,
-  Coins,
-  Construction,
-  CreditCard,
-  Layers,
   MapPin,
   Phone,
-  ReceiptText,
-  Link2,
-  RotateCcw,
-  Sparkles,
-  Star,
-  UserPlus,
-  Wallet,
   X,
-  FlaskConical,
 } from 'lucide-react';
 import { notificationsRepo } from '@/repositories/notifications';
 import { configuracoesRepo } from '@/repositories/configuracoes';
@@ -34,6 +17,8 @@ import { moeda, dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/forma
 import type { NotificationModel } from '@/types/models';
 import { useT, useI18n, type TParams } from '@/i18n';
 import { renderNotif } from '@/features/notificacoes/display';
+import { IconeNotificacao } from '@/features/notificacoes/IconeNotificacao';
+import { useAuth } from '@/stores/auth';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
 import { cn } from '@/lib/cn';
@@ -46,35 +31,6 @@ type TFunc = (key: string, params?: TParams) => string;
 /** Avisa o shell (badge do sino) que as notificações mudaram. */
 function notifyChanged() {
   window.dispatchEvent(new CustomEvent('notif:changed'));
-}
-
-function iconFor(tipo?: string | null, className = 'h-5 w-5') {
-  switch (tipo) {
-    case 'agendamento': return <CalendarCheck className={className} />;
-    case 'cancelamento': return <X className={className} />;
-    case 'reagendamento': return <CalendarOff className={className} />;
-    case 'confirmado':
-    case 'concluido':
-    case 'status_change': return <CheckCircle className={className} />;
-    case 'avaliacao':
-    case 'avaliacao_recebida': return <Sparkles className={className} />;
-    case 'avaliar':
-    case 'avaliacao_baixa': return <Star className={className} />;
-    case 'boas_vindas': return <Sparkles className={className} />;
-    case 'pagamento': return <Wallet className={className} />;
-    case 'assinatura': return <CreditCard className={className} />;
-    case 'fidelidade': return <Coins className={className} />;
-    case 'novo_usuario': return <UserPlus className={className} />;
-    case 'novo_procedimento': return <Layers className={className} />;
-    case 'novo_profissional': return <Construction className={className} />;
-    case 'retorno': return <RotateCcw className={className} />;
-    case 'orcamento': return <ReceiptText className={className} />;
-    case 'link_pagamento': return <Link2 className={className} />;
-    case 'aniversario': return <Cake className={className} />;
-    case 'orientacoes': return <HeartPulse className={className} />;
-    case 'insumos_alerta': return <FlaskConical className={className} />;
-    default: return <Bell className={className} />;
-  }
 }
 
 function categoryLabel(tipo: string | null | undefined, t: TFunc) {
@@ -275,13 +231,14 @@ function GrupoAvisos({ titulo, acao, children }: { titulo: string; acao?: ReactN
 
 function NotifRow({ n, onTap }: { n: NotificationModel; onTap: () => void }) {
   const t = useT();
+  const paraCliente = useAuth((s) => s.userTipo === 'cliente');
   const lang = useI18n((s) => s.lang);
   const { titulo, mensagem } = renderNotif(n, lang, t);
   return (
     <li>
       <button type="button" onClick={onTap} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-bg">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent" aria-hidden>
-          {iconFor(n.tipo)}
+          <IconeNotificacao tipo={n.tipo} paraCliente={paraCliente} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
@@ -370,6 +327,7 @@ export function linkInsumosDaNotificacao(n: NotificationModel, pathname: string)
 
 function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onClose: () => void; onSair: () => void }) {
   const t = useT();
+  const paraCliente = useAuth((s) => s.userTipo === 'cliente');
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const link = n.tipo === 'retorno' ? linkDaNotificacao(n) : null;
@@ -423,7 +381,7 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="flex items-start gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-soft-gold text-accent" aria-hidden>
-                {iconFor(n.tipo, 'h-6 w-6')}
+                <IconeNotificacao tipo={n.tipo} paraCliente={paraCliente} className="h-6 w-6" />
               </span>
               <div className="min-w-0 flex-1">
                 <h4 className="font-display text-xl font-bold text-primary">{titulo}</h4>

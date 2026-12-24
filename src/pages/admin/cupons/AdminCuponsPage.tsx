@@ -5,7 +5,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import toast from 'react-hot-toast';
 import { Plus, TicketPercent } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
@@ -30,6 +29,7 @@ import {
 } from '@/features/cuponsClinica/cupons';
 import { dataBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
 
@@ -68,12 +68,7 @@ export default function AdminCuponsPage() {
   );
 
   const copiar = async (codigo: string) => {
-    try {
-      await navigator.clipboard.writeText(codigo);
-      toast.success(t('cupomClinica.codigoCopiado'));
-    } catch {
-      toast.error(t('checkout.copyError'));
-    }
+    await copiarTexto(codigo, t('cupomClinica.codigoCopiado'));
   };
 
   const validade = (c: Cupom) =>

@@ -27,6 +27,7 @@ import { useEvento } from '@/hooks/useEvento';
 import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
 import { apagarSessao, gravarSessao, lerSessao } from '@/lib/armazenamento';
 import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
+import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
 
@@ -253,12 +254,7 @@ export default function CheckoutPage() {
   }
 
   const copiarPix = async () => {
-    try {
-      await navigator.clipboard.writeText(pixData?.payload ?? PIX_CODE);
-      toast.success(t('checkout.pixCopied'));
-    } catch {
-      toast.error(t('checkout.copyError'));
-    }
+    await copiarTexto(pixData?.payload ?? PIX_CODE, t('checkout.pixCopied'));
   };
 
   // Sem gateway real: em produção o cliente paga no atendimento (o agendamento

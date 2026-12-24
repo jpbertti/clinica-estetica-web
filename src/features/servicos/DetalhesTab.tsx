@@ -15,6 +15,7 @@ import type { Comodidades, FormasPagamento, RedeSocial } from '@/stores/appConfi
 import type { HorarioClinicaRow } from '@/repositories/professionals';
 import { COLOR_ERROR, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
+import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
 
@@ -99,12 +100,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
   };
 
   const onCopy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(t('appCliente.svcs.copied'));
-    } catch {
-      toast.error(t('checkout.copyError'));
-    }
+    await copiarTexto(text, t('appCliente.svcs.copied'));
   };
 
   const comodidadesAtivas = (Object.keys(COMODIDADE_META) as (keyof Comodidades)[]).filter(

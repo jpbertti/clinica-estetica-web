@@ -32,6 +32,7 @@ import {
 import { humanizeError } from '@/lib/errors';
 import { dataBR, dataHoraBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
 const CopiarLink = iconeSistema('copiar-link');
@@ -102,12 +103,7 @@ export default function AdminCupomPage() {
   const recarregar = () => qc.invalidateQueries({ queryKey: ['cuponsClinica'] });
 
   const copiar = async (texto: string, aviso: string) => {
-    try {
-      await navigator.clipboard.writeText(texto);
-      toast.success(aviso);
-    } catch {
-      toast.error(t('checkout.copyError'));
-    }
+    await copiarTexto(texto, aviso);
   };
 
   const enviarWhatsApp = () => {

@@ -32,6 +32,7 @@ import { humanizeError } from '@/lib/errors';
 import { linkWhatsApp } from '@/utils/links';
 import { dataBR, dataHoraBR, mascaraTelefone, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+import { copiarTexto } from '@/lib/copiar';
 
 const CopiarLink = iconeSistema('copiar-link');
 
@@ -87,8 +88,7 @@ export default function AdminLinkPagamentoPage() {
 
   const copiar = () =>
     rodar('copiar', async () => {
-      await navigator.clipboard.writeText(url);
-      toast.success(t('link.copiado'));
+      await copiarTexto(url, t('link.copiado'));
     });
 
   const enviarWhatsApp = () => {

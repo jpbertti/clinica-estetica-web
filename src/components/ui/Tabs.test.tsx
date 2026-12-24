@@ -18,6 +18,11 @@ function larguras(conteudo: number, visivel: number) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('Tabs', () => {
+  it('cada aba é pelo menos da largura do conteúdo: ícone e palavra inteiros, a pílula cobre tudo', () => {
+    render(<Tabs items={ITENS} value={ITENS[0].id} onChange={() => {}} />);
+    for (const aba of screen.getAllByRole('tab')) expect(aba.className).toMatch(/\bmin-w-max\b/);
+  });
+
   it('sem setas nem contador quando todas as abas cabem', () => {
     larguras(300, 300);
     render(<Tabs items={ITENS} value="a" onChange={() => {}} />);
