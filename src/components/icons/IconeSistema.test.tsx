@@ -56,7 +56,7 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/configuracoes/AdminFidelidadePage.tsx': [
     'vazio-fidelidade', 'vazio-movimentos', 'calendario-confirmado', 'produtos', 'vazio-pacotes',
   ],
-  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao', 'correto'],
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
@@ -65,6 +65,9 @@ const TELAS: Record<string, string[]> = {
     'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
   ],
   'src/features/clientes/ObservacoesCliente.tsx': ['lapis'],
+  'src/features/financeiro/ComissoesFechamento.tsx': ['correto'],
+  'src/features/financeiro/PagarDespesaModal.tsx': ['correto'],
+  'src/features/satisfacao/ParaRetornar.tsx': ['correto'],
   'src/components/common/OnboardingChecklist.tsx': ['vazio-procedimentos', 'adicionar-profissional', 'relogio', 'clinicas', 'planos-cobrancas', 'bussula', 'correto'],
   'src/components/admin/CategoriaFormModal.tsx': ['vazio-categorias'],
   'src/pages/admin/BoasVindasPage.tsx': ['brilho'],
@@ -399,6 +402,20 @@ describe('IconeSistema', () => {
     expect(fonte).toMatch(/import \{ X \} from 'lucide-react';/);
   });
 
+  it('Concluído com correto: fechar comissão, pagar despesa, resolver retorno e chave do pagamento online', () => {
+    const casos: [string, string[]][] = [
+      ['src/features/financeiro/ComissoesFechamento.tsx', ['leftIcon={<Correto />} onClick={() => setFechando(true)}', 'icon={<Correto />}']],
+      ['src/features/financeiro/PagarDespesaModal.tsx', ['icon={<Correto />}']],
+      ['src/features/satisfacao/ParaRetornar.tsx', ['leftIcon={<Correto />} onClick={() => setResolvendo(l)}', 'icon={<Correto />}']],
+      ['src/pages/admin/configuracoes/AdminPagamentosPage.tsx', ['<Correto />']],
+    ];
+    for (const [arquivo, trechos] of casos) {
+      const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
+      for (const trecho of trechos) expect(fonte, arquivo).toContain(trecho);
+      expect(fonte, arquivo).not.toMatch(/CheckCircle2/);
+    }
+  });
+
   it('Caixa fechado (tela e histórico) com caixa-fechado', () => {
     const caixa = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
     const fechado = caixa.slice(caixa.indexOf('function ClosedState'), caixa.indexOf('type DetailKind'));
@@ -508,7 +525,7 @@ describe('IconeSistema', () => {
     expect(dados).toMatch(/scrollIntoView/);
   });
 
-  it('Painel: ações rápidas ilustradas e, no celular, indicadores > ações rápidas > plano', () => {
+  it('Painel: ações rápidas ilustradas e, no celular, indicadores > primeiros passos com as ações rápidas', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/dashboard/AdminDashboardPage.tsx'), 'utf8');
     const acoes: [string, string][] = [
       ['painel.newAppointment', 'CalendarioAgendar'], ['painel.newProcedure', 'Brilho'], ['painel.newProfessional', 'AdicionarProfissional'],
@@ -523,13 +540,14 @@ describe('IconeSistema', () => {
       const m = fonte.slice(Math.max(0, i - 200), i).match(/order-(\d)(?![\s\S]*order-\d)/);
       return Number(m?.[1]);
     };
+    // Celular: faturamento, indicadores e, logo depois, primeiros passos com as ações rápidas
+    // (a ordem entre os dois fica com o OnboardingChecklist: lista e ações, ou ações e Meu plano).
     const indicadores = ordem("t('painel.indicators')");
-    const atalhos = ordem("t('painel.quickActions')");
-    const plano = ordem('<OnboardingChecklist');
-    expect(indicadores).toBeLessThan(atalhos);
-    expect(atalhos).toBeLessThan(plano);
-    // No computador a coluna da direita segue na ordem de sempre (plano em cima).
-    expect(fonte).toMatch(/order-\d lg:order-none empty:hidden">\s*<OnboardingChecklist/);
+    const passos = ordem('<OnboardingChecklist');
+    expect(indicadores).toBeLessThan(passos);
+    expect(fonte).toMatch(/<OnboardingChecklist clinicaId=\{clinicaAtivaId\} acoes=\{acoesRapidas\} \/>/);
+    // No computador, no alto da coluna da direita.
+    expect(fonte).toMatch(/<aside className="contents lg:flex lg:flex-col lg:gap-8">\s*\{\/\*[^*]*\*\/\}\s*<div className="order-3 lg:order-none flex flex-col gap-8">/);
   });
 
   it('Caixa: Fechar caixa (botão e modal) com caixa-fechado', () => {

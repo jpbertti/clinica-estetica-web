@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { CheckCircle2, FileText, Undo2 } from 'lucide-react';
+import { FileText, Undo2 } from 'lucide-react';
 import { comissoesRepo, type FechamentoComissao, type ItemComissao } from '@/repositories/comissoes';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAppConfig } from '@/stores/appConfig';
@@ -23,6 +23,7 @@ import { useRecibo } from './useRecibo';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const ComissaoAtendimentos = iconeSistema('comissao-atendimentos');
+const Correto = iconeSistema('correto');
 
 export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
   const t = useT();
@@ -143,7 +144,7 @@ export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
                 <p className="text-sm text-ink-muted">{t('financeiro.comTotalAPagar', { n: itens.length })}</p>
                 <p className="num font-display text-2xl font-bold text-primary">{moeda(total)}</p>
               </div>
-              <Button leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => setFechando(true)} className="w-full sm:w-auto">
+              <Button leftIcon={<Correto />} onClick={() => setFechando(true)} className="w-full sm:w-auto">
                 {t('financeiro.comFechar')}
               </Button>
             </div>
@@ -189,7 +190,7 @@ export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
         onClose={() => setFechando(false)}
         title={t('financeiro.comFecharTitulo')}
         subtitle={`${profissionais.find((p) => p.id === prof)?.nomeCompleto ?? ''} · ${moeda(total)}`}
-        icon={<CheckCircle2 className="h-5 w-5" />}
+        icon={<Correto />}
         footer={
           <div className="grid grid-cols-2 gap-2">
             <Button variant="cancel" onClick={() => setFechando(false)} disabled={salvando}>{t('comum.cancelar')}</Button>

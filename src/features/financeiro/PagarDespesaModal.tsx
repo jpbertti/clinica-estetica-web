@@ -2,7 +2,6 @@
 // aberto e a permissão de caixa, pode sair do caixa: aí a data é agora e o
 // valor aparece no caixa como saída.
 import { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -10,6 +9,9 @@ import { ToggleTrack } from '@/components/ui/Toggle';
 import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { FORMAS_DESPESA, hojeLocal, type Despesa } from './despesas';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Correto = iconeSistema('correto');
 
 export function PagarDespesaModal({
   despesa,
@@ -40,7 +42,7 @@ export function PagarDespesaModal({
       onClose={onFechar}
       title={t('financeiro.pagarTitulo')}
       subtitle={`${despesa.titulo} · ${moeda(despesa.valor)}`}
-      icon={<CheckCircle2 className="h-5 w-5" />}
+      icon={<Correto />}
       footer={
         <div className="grid grid-cols-2 gap-2">
           <Button variant="cancel" onClick={onFechar} disabled={salvando}>

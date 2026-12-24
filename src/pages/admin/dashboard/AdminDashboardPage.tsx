@@ -213,6 +213,21 @@ export default function AdminDashboardPage() {
     </div>
   );
 
+  const acoesRapidas = (
+    <section>
+      <p className="eyebrow">{t('painel.shortcuts')}</p>
+      <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('painel.quickActions')}</h2>
+      <div className="grid grid-cols-3 gap-3">
+        <ActionTile icon={<CalendarioAgendar />} title={t('painel.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
+        <ActionTile icon={<Brilho />} title={t('painel.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
+        <ActionTile icon={<AdicionarProfissional />} title={t('painel.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
+        <ActionTile icon={<CaixaRegistradora />} title={t('painel.viewCash')} onClick={() => navigate('/admin/caixa')} />
+        <ActionTile icon={<Relatorios />} title={t('painel.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
+        <ActionTile icon={<Configuracoes />} title={t('navegacao.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
+      </div>
+    </section>
+  );
+
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader title={t('navegacao.painel')} actions={periodPicker} />
@@ -222,10 +237,10 @@ export default function AdminDashboardPage() {
       ) : (
         /*
          * Celular: uma coluna, na ordem dos `order-*`: faturamento, indicadores,
-         * ações rápidas, primeiros passos (Meu plano), resumos e atividades.
+         * primeiros passos e ações rápidas (fechada a lista: ações e Meu plano), resumos e atividades.
          * No computador a coluna da direita fica na ordem do código (`lg:order-none`).
          * Computador: largura toda, em duas colunas: números e atividades à esquerda;
-         * primeiros passos e ações rápidas à direita.
+         * à direita, primeiros passos e ações rápidas no alto, depois os resumos.
          */
         <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
           <div className="contents lg:flex lg:flex-col lg:gap-8">
@@ -303,12 +318,10 @@ export default function AdminDashboardPage() {
           </div>
 
           <aside className="contents lg:flex lg:flex-col lg:gap-8">
-            {/* Primeiros passos (opcionais); fechados ou prontos, viram o atalho Meu plano. */}
-            {clinicaAtivaId && (
-              <div className="order-4 lg:order-none empty:hidden">
-                <OnboardingChecklist clinicaId={clinicaAtivaId} />
-              </div>
-            )}
+            {/* Primeiros passos e ações rápidas: lista e ações; fechada ou pronta, ações e Meu plano. */}
+            <div className="order-3 lg:order-none flex flex-col gap-8">
+              {clinicaAtivaId ? <OnboardingChecklist clinicaId={clinicaAtivaId} acoes={acoesRapidas} /> : acoesRapidas}
+            </div>
 
             {clinicaAtivaId && (
               <div className="order-5 lg:order-none empty:hidden">
@@ -334,18 +347,6 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
-            <section className="order-3 lg:order-none">
-              <p className="eyebrow">{t('painel.shortcuts')}</p>
-              <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('painel.quickActions')}</h2>
-              <div className="grid grid-cols-3 gap-3">
-                <ActionTile icon={<CalendarioAgendar />} title={t('painel.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
-                <ActionTile icon={<Brilho />} title={t('painel.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
-                <ActionTile icon={<AdicionarProfissional />} title={t('painel.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
-                <ActionTile icon={<CaixaRegistradora />} title={t('painel.viewCash')} onClick={() => navigate('/admin/caixa')} />
-                <ActionTile icon={<Relatorios />} title={t('painel.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
-                <ActionTile icon={<Configuracoes />} title={t('navegacao.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
-              </div>
-            </section>
           </aside>
         </div>
       )}

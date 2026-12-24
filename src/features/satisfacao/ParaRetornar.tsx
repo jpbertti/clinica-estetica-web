@@ -3,7 +3,7 @@
 // observação curta. Some quando não há nada para retornar. Só o admin abre.
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { satisfacaoRepo, type AvaliacaoParaRetornar } from '@/repositories/satisfacao';
 import { Secao } from '@/features/relatorios/RelatorioUI';
@@ -15,6 +15,9 @@ import { linkWhatsApp } from '@/utils/links';
 import { dataCurta } from '@/utils/format';
 import { humanizeError } from '@/lib/errors';
 import { useI18n, useT } from '@/i18n';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Correto = iconeSistema('correto');
 
 const SEM_LINHAS: AvaliacaoParaRetornar[] = [];
 
@@ -66,7 +69,7 @@ export function ParaRetornar({ clinicaId }: { clinicaId: string }) {
                     WhatsApp
                   </a>
                 )}
-                <Button size="sm" variant="outline" leftIcon={<CheckCircle2 className="h-4 w-4" />} onClick={() => setResolvendo(l)}>
+                <Button size="sm" variant="outline" leftIcon={<Correto />} onClick={() => setResolvendo(l)}>
                   {t('satisfacao.retornar.resolver')}
                 </Button>
               </div>
@@ -117,7 +120,7 @@ function ResolverModal({
       onClose={onClose}
       title={t('satisfacao.retornar.resolver')}
       subtitle={t('satisfacao.retornar.modalSub')}
-      icon={<CheckCircle2 className="h-5 w-5" />}
+      icon={<Correto />}
       footer={
         <>
           <Button variant="cancel" onClick={onClose} disabled={salvar.isPending}>
