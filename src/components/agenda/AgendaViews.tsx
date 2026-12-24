@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CalendarDays,
+  CalendarX,
   Clock,
   DollarSign,
   FileSignature,
@@ -128,6 +129,34 @@ export function SeloEvolucaoPendente({ appt, compacto }: { appt: AppointmentMode
     >
       <NotebookPen className="h-3 w-3" aria-hidden="true" />
       <span className={compacto ? 'sr-only' : undefined}>{nome}</span>
+    </span>
+  );
+}
+
+/** Cliente com faltas (item 13.2): só o aviso; a regra fica na política. */
+export function SeloFaltas({ appt, compacto }: { appt: AppointmentModel; compacto?: boolean }) {
+  const t = useT();
+  const n = appt.faltasCliente ?? 0;
+  if (n <= 0 || ehCancelado(appt)) return null;
+  const nome = t(n === 1 ? 'faltas.seloAgendaUma' : 'faltas.seloAgendaN', { n });
+  return (
+    <span
+      title={compacto ? nome : undefined}
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full text-xs font-bold',
+        compacto ? 'px-1.5 py-0.5' : 'px-2 py-0.5',
+        CLASSES_TOM.error
+      )}
+    >
+      <CalendarX className="h-3 w-3" aria-hidden="true" />
+      {compacto ? (
+        <>
+          <span aria-hidden="true" className="num">{n}</span>
+          <span className="sr-only">{nome}</span>
+        </>
+      ) : (
+        <span>{nome}</span>
+      )}
     </span>
   );
 }
@@ -325,6 +354,7 @@ export function AppointmentRow({
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <StatusBadge appt={appt} />
           <SeloEvolucaoPendente appt={appt} />
+          <SeloFaltas appt={appt} />
           {appt.pacoteNome && (
             <span className="rounded-md bg-soft-gold px-2 py-0.5 text-xs font-bold text-accent">
               {appt.pacoteNome}
@@ -450,6 +480,7 @@ export function GridCard({
           </span>
           <StatusBadge appt={appt} />
           <SeloEvolucaoPendente appt={appt} compacto />
+          <SeloFaltas appt={appt} compacto />
         </div>
         <div className={cn('-mr-1.5 shrink-0', compacto && '-my-1')}>
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />

@@ -14,6 +14,193 @@ export type Database = {
   }
   public: {
     Tables: {
+      faltas_liberacoes: {
+        Row: {
+          cliente_id: string
+          clinica_id: string
+          liberada_em: string
+          liberada_por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id: string
+          clinica_id: string
+          liberada_em?: string
+          liberada_por?: string | null
+        }
+        Update: {
+          cliente_id?: string
+          clinica_id?: string
+          liberada_em?: string
+          liberada_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faltas_liberacoes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltas_liberacoes_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      faltas_ocorrencias: {
+        Row: {
+          agendamento_id: string
+          cliente_id: string
+          clinica_id: string
+          cobranca_avulsa_id: string | null
+          conta_id: string | null
+          criado_em: string
+          data_hora: string
+          desconsiderada_em: string | null
+          desconsiderada_motivo: string | null
+          desconsiderada_por: string | null
+          devolver: number
+          id: string
+          taxa_abatida: number
+          taxa_forma: string | null
+          taxa_motivo: string | null
+          taxa_resolvida_em: string | null
+          taxa_resolvida_por: string | null
+          taxa_status: string | null
+          taxa_valor: number | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          agendamento_id: string
+          cliente_id: string
+          clinica_id: string
+          cobranca_avulsa_id?: string | null
+          conta_id?: string | null
+          criado_em?: string
+          data_hora: string
+          desconsiderada_em?: string | null
+          desconsiderada_motivo?: string | null
+          desconsiderada_por?: string | null
+          devolver?: number
+          id?: string
+          taxa_abatida?: number
+          taxa_forma?: string | null
+          taxa_motivo?: string | null
+          taxa_resolvida_em?: string | null
+          taxa_resolvida_por?: string | null
+          taxa_status?: string | null
+          taxa_valor?: number | null
+          tipo: string
+        }
+        Update: {
+          agendamento_id?: string
+          cliente_id?: string
+          clinica_id?: string
+          cobranca_avulsa_id?: string | null
+          conta_id?: string | null
+          criado_em?: string
+          data_hora?: string
+          desconsiderada_em?: string | null
+          desconsiderada_motivo?: string | null
+          desconsiderada_por?: string | null
+          devolver?: number
+          id?: string
+          taxa_abatida?: number
+          taxa_forma?: string | null
+          taxa_motivo?: string | null
+          taxa_resolvida_em?: string | null
+          taxa_resolvida_por?: string | null
+          taxa_status?: string | null
+          taxa_valor?: number | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "faltas_ocorrencias_agendamento_id_fkey"
+            columns: ["agendamento_id"]
+            isOneToOne: true
+            referencedRelation: "agendamentos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltas_ocorrencias_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltas_ocorrencias_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "faltas_ocorrencias_cobranca_avulsa_id_fkey"
+            columns: ["cobranca_avulsa_id"]
+            isOneToOne: false
+            referencedRelation: "cobrancas_avulsas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      politica_faltas: {
+        Row: {
+          atualizado_em: string
+          atualizado_por: string | null
+          bloqueio_ativo: boolean
+          bloqueio_faltas: number
+          clinica_id: string
+          sinal_ativo: boolean
+          sinal_faltas: number
+          taxa_ativa: boolean
+          taxa_na_falta: boolean
+          taxa_tipo: string
+          taxa_valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          bloqueio_ativo?: boolean
+          bloqueio_faltas?: number
+          clinica_id: string
+          sinal_ativo?: boolean
+          sinal_faltas?: number
+          taxa_ativa?: boolean
+          taxa_na_falta?: boolean
+          taxa_tipo?: string
+          taxa_valor?: number
+        }
+        Update: {
+          atualizado_em?: string
+          atualizado_por?: string | null
+          bloqueio_ativo?: boolean
+          bloqueio_faltas?: number
+          clinica_id?: string
+          sinal_ativo?: boolean
+          sinal_faltas?: number
+          taxa_ativa?: boolean
+          taxa_na_falta?: boolean
+          taxa_tipo?: string
+          taxa_valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "politica_faltas_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: true
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comissoes_fechamentos: {
         Row: {
           clinica_id: string
@@ -104,6 +291,8 @@ export type Database = {
           parcelas: number | null
           profissional_id: string
           reembolso_pendente: boolean
+          politica_taxa: Json | null
+          sinal_exigido_ate: string | null
           servico_id: string
           sessao_numero: number | null
           sessao_pacote_consumida: boolean
@@ -139,6 +328,8 @@ export type Database = {
           parcelas?: number | null
           profissional_id: string
           reembolso_pendente?: boolean
+          politica_taxa?: Json | null
+          sinal_exigido_ate?: string | null
           servico_id: string
           sessao_numero?: number | null
           sessao_pacote_consumida?: boolean
@@ -173,6 +364,8 @@ export type Database = {
           parcelas?: number | null
           profissional_id?: string
           reembolso_pendente?: boolean
+          politica_taxa?: Json | null
+          sinal_exigido_ate?: string | null
           servico_id?: string
           sessao_numero?: number | null
           sessao_pacote_consumida?: boolean
@@ -5313,6 +5506,64 @@ export type Database = {
       }
     }
     Functions: {
+      salvar_politica_faltas: {
+        Args: {
+          p_bloqueio_ativo: boolean
+          p_bloqueio_faltas: number
+          p_clinica: string
+          p_sinal_ativo: boolean
+          p_sinal_faltas: number
+          p_taxa_ativa: boolean
+          p_taxa_na_falta: boolean
+          p_taxa_tipo: string
+          p_taxa_valor: number
+        }
+        Returns: undefined
+      }
+      minha_situacao_faltas: {
+        Args: { p_clinica: string }
+        Returns: Json
+      }
+      faltas_da_cliente: {
+        Args: { p_clinica: string; p_cliente: string }
+        Returns: Json
+      }
+      faltas_por_cliente: {
+        Args: { p_clientes: string[]; p_clinica: string }
+        Returns: { cliente_id: string; faltas: number }[]
+      }
+      desconsiderar_falta: {
+        Args: { p_motivo: string; p_ocorrencia: string }
+        Returns: undefined
+      }
+      liberar_cliente_faltas: {
+        Args: { p_clinica: string; p_cliente: string }
+        Returns: undefined
+      }
+      dispensar_taxa_falta: {
+        Args: { p_motivo: string; p_ocorrencia: string }
+        Returns: undefined
+      }
+      receber_taxa_falta: {
+        Args: { p_forma: string; p_ocorrencia: string }
+        Returns: string
+      }
+      taxa_no_link: {
+        Args: { p_cobranca: string; p_ocorrencia: string }
+        Returns: undefined
+      }
+      previa_cancelamento: {
+        Args: { p_agendamento: string }
+        Returns: Json
+      }
+      previa_cancelamento_token: {
+        Args: { p_token: string }
+        Returns: Json
+      }
+      cliente_cancelar_com_taxa: {
+        Args: { p_agendamento: string }
+        Returns: Json
+      }
       ajustar_estoque_insumo: {
         Args: { p_lote: string; p_motivo: string; p_observacao?: string; p_quantidade: number }
         Returns: undefined
@@ -5815,6 +6066,8 @@ export type Database = {
           parcelas: number | null
           profissional_id: string
           reembolso_pendente: boolean
+          politica_taxa: Json | null
+          sinal_exigido_ate: string | null
           servico_id: string
           sessao_numero: number | null
           sessao_pacote_consumida: boolean

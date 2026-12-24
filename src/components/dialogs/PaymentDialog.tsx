@@ -16,6 +16,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { cuponsClinicaRepo, type CupomNoAgendamento } from '@/repositories/cuponsClinica';
 import { CupomNoCaixa } from '@/features/cuponsClinica/CupomNoCaixa';
+import { TaxaPendenteNoCaixa } from '@/features/faltas/TaxaPendenteNoCaixa';
 import { CODIGO_MIN, chaveMotivo, normalizarCodigo, type ResultadoCupom } from '@/features/cuponsClinica/cupons';
 
 export interface PaymentResult {
@@ -378,6 +379,10 @@ export function PaymentDialog({
       }
     >
       <div className="space-y-5">
+        {/* Taxa de falta pendente da cliente (13.2): recebe à parte, no mesmo caixa. */}
+        {open && appointment?.clinicaId && appointment.clienteId && (
+          <TaxaPendenteNoCaixa clinicaId={appointment.clinicaId} clienteId={appointment.clienteId} />
+        )}
         {sinalPago && (
           <div className="rounded-lg border border-accent/30 bg-accent/10 px-4 py-3 text-sm">
             <p className="font-semibold text-primary">

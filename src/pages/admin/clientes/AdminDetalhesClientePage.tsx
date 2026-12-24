@@ -22,6 +22,8 @@ import { ClientLoyaltyTab } from '@/features/clientes/FidelidadeCliente';
 import { OrcamentosCliente } from '@/features/orcamentos/OrcamentosCliente';
 import { LinksPagamentoCliente } from '@/features/linksPagamento/LinksPagamentoCliente';
 import { OrientacoesCliente } from '@/features/orientacoes/OrientacoesCliente';
+import { FaltasCliente } from '@/features/faltas/FaltasCliente';
+import { ResumoFaltas } from '@/features/faltas/ResumoFaltas';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Avatar } from '@/components/common/Avatar';
 import { Badge } from '@/components/ui/Badge';
@@ -30,7 +32,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { dataBR, mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { Tabs } from '@/components/ui/Tabs';
-import { Informacoes, Calendario, Produtos, Pacotes, Orcamentos, LinkPagamento, Avaliacoes, LinhaTempo, Prontuario, Evolucao, Orientacoes, Termos, Fotos, Fidelidade, Acessos } from '@/features/clientes/iconesAbasFicha';
+import { Informacoes, Calendario, Produtos, Pacotes, Orcamentos, LinkPagamento, Avaliacoes, LinhaTempo, Prontuario, Evolucao, Orientacoes, Termos, Fotos, Fidelidade, Faltas, Acessos } from '@/features/clientes/iconesAbasFicha';
 
 export default function AdminDetalhesClientePage() {
   const navigate = useNavigate();
@@ -78,6 +80,7 @@ export default function AdminDetalhesClientePage() {
           )}
           <p className="num truncate text-base font-semibold text-ink">{client.telefone ? mascaraTelefone(client.telefone) : (client.email || t('comum.semContato'))}</p>
           {client.ativo === false && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
+          <ResumoFaltas clinicaId={clinicaAtivaId} clienteId={id} onAbrir={() => dispatch({ type: 'aba', tab: 'faltas' })} />
         </div>
       </div>
 
@@ -101,6 +104,7 @@ export default function AdminDetalhesClientePage() {
           { id: 'termos', label: t('clienteDetalhe.tabTermos'), icon: <Termos /> },
           { id: 'fotos', label: t('clienteDetalhe.tabFotos'), icon: <Fotos /> },
           { id: 'fidelidade', label: t('navegacao.fidelidade'), icon: <Fidelidade /> },
+          { id: 'faltas', label: t('faltas.aba'), icon: <Faltas /> },
           // Quem abriu o prontuário: só o admin vê (LGPD).
           ...(!isProf && isAdmin()
             ? [{ id: 'acessos' as const, label: t('clienteDetalhe.tabAcessos'), icon: <Acessos /> }]
@@ -193,6 +197,7 @@ export default function AdminDetalhesClientePage() {
       )}
 
       {tab === 'fidelidade' && clinicaAtivaId && id && <ClientLoyaltyTab clinicaId={clinicaAtivaId} clienteId={id} />}
+      {tab === 'faltas' && clinicaAtivaId && id && <FaltasCliente clinicaId={clinicaAtivaId} clienteId={id} clienteNome={client.nomeCompleto} base={isProf ? '/profissional' : '/admin'} />}
 
       {tab === 'acessos' && clinicaAtivaId && id && (
         <AcessosProntuario clinicaId={clinicaAtivaId} clienteId={id} />
