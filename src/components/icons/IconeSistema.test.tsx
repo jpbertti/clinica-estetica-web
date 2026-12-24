@@ -52,8 +52,17 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
   'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
-  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado'],
-  'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx': ['caixa-fechado'],
+  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado', 'caixa-aberto'],
+  'src/components/common/ActivityTypeIcon.tsx': [
+    'calendario', 'calendario-confirmado', 'calendario-cancelado', 'calendario-reagendamento', 'calendario-horario',
+    'lapis', 'venda', 'configuracao2', 'brilho', 'caixa-registradora', 'vazio-profissionais',
+  ],
+  'src/features/notificacoes/IconeNotificacao.tsx': [
+    'calendario', 'calendario-cancelado', 'calendario-reagendamento', 'calendario-confirmado', 'calendario-horario',
+    'brilho', 'vazio-avaliacoes', 'cartao', 'vazio-fidelidade', 'user', 'adicionar-profissional', 'orcamentos',
+    'link-pagamento', 'aniversario', 'presente', 'orientacao-pos-atendimento', 'insumos',
+  ],
+  'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx': ['caixa-fechado', 'caixa-aberto'],
   'src/pages/admin/dashboard/AdminDashboardPage.tsx': [
     'calendario-agendar', 'brilho', 'adicionar-profissional', 'caixa-registradora', 'relatorios', 'configuracoes',
   ],
@@ -325,6 +334,19 @@ describe('IconeSistema', () => {
     expect(fechado).toMatch(/icon=\{<CaixaFechado \/>\}/);
     const hist = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx'), 'utf8');
     expect(hist).toMatch(/\{isFechado \? <CaixaFechado \/> :/);
+  });
+
+  it('Caixa aberto: Abrir caixa (botão e modal), Reabrir (botão e confirmação) e caixa aberto no histórico com caixa-aberto', () => {
+    const caixa = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
+    expect(caixa).not.toMatch(/LockOpen/);
+    expect(caixa).toMatch(/leftIcon=\{<CaixaAberto \/>\} onClick=\{onOpen\}/);
+    expect(caixa.match(/icon=\{<CaixaAberto \/>\}/g)?.length).toBeGreaterThanOrEqual(2);
+    const hist = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx'), 'utf8');
+    expect(hist).not.toMatch(/LockOpen/);
+    expect(hist).toMatch(/\{isFechado \? <CaixaFechado \/> : <CaixaAberto \/>\}/);
+    expect(hist).toMatch(/leftIcon=\{<CaixaAberto \/>\} onClick=\{\(\) => setReopenTarget\(c\)\}/);
+    const confirmar = hist.slice(hist.indexOf('<ConfirmDialog'));
+    expect(confirmar).toMatch(/icon=\{<CaixaAberto \/>\}/);
   });
 
   it('Painel: ações rápidas ilustradas e, no celular, indicadores > ações rápidas > plano', () => {
