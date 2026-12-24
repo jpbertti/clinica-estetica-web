@@ -300,7 +300,7 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Agendamentos pendentes como aviso âmbar em linha (`PendingAppointmentsCard variant="row"`), logo abaixo do faturamento; só aparece quando há pendentes.
   - Indicadores em grade de 3 colunas: número em cima, rótulo curto embaixo ("Faltas", não "No-show"). Âmbar só quando há algo a fazer.
   - Ações rápidas em grade de 3 colunas (ícone ilustrado + nome), com "Novo agendamento" primeiro: `calendario-agendar`, `brilho` (novo serviço), `adicionar-profissional`, `caixa-registradora`, `relatorios`, `configuracoes`.
-  - No celular, uma coluna nesta ordem: faturamento, indicadores, ações rápidas, primeiros passos (Meu plano), resumos e atividades. No computador a coluna da direita segue a ordem do código (`lg:order-none`).
+  - No celular, uma coluna nesta ordem: faturamento, indicadores, primeiros passos com as ações rápidas logo abaixo, resumos e atividades. Fechada (ou pronta) a lista, as ações rápidas sobem para o lugar dela e o Meu plano vem logo depois. No computador, o mesmo par fica no alto da coluna da direita, antes dos resumos. Quem decide a ordem do par é o `OnboardingChecklist` (prop `acoes`).
   - Atividades recentes: as 3 últimas num cartão só, separadas por fios, com "Ver todas".
 - **Início da profissional (`/profissional/inicio`):** o molde do Painel.
   - Título **Início**, o nome da barra de baixo; sem saudação nem subtítulo.
