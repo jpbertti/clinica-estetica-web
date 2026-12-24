@@ -53,6 +53,10 @@ const TELAS: Record<string, string[]> = {
   'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado'],
+  'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx': ['caixa-fechado'],
+  'src/pages/admin/dashboard/AdminDashboardPage.tsx': [
+    'calendario-agendar', 'brilho', 'adicionar-profissional', 'caixa-registradora', 'relatorios', 'configuracoes',
+  ],
   'src/pages/admin/assinatura/AdminEscolherPlanoPage.tsx': ['cartao'],
   'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao', 'copiar'],
   'src/pages/publico/PagarLinkPage.tsx': ['cartao', 'copiar'],
@@ -313,6 +317,38 @@ describe('IconeSistema', () => {
       expect(fonte, id).toMatch(new RegExp(`id: '${id}'( as const)?, label: [^,]+, icon: <${icone} /> }`));
     }
     expect(fonte).not.toMatch(/from 'lucide-react'/);
+  });
+
+  it('Caixa fechado (tela e histórico) com caixa-fechado', () => {
+    const caixa = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
+    const fechado = caixa.slice(caixa.indexOf('function ClosedState'), caixa.indexOf('type DetailKind'));
+    expect(fechado).toMatch(/icon=\{<CaixaFechado \/>\}/);
+    const hist = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx'), 'utf8');
+    expect(hist).toMatch(/\{isFechado \? <CaixaFechado \/> :/);
+  });
+
+  it('Painel: ações rápidas ilustradas e, no celular, indicadores > ações rápidas > plano', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/dashboard/AdminDashboardPage.tsx'), 'utf8');
+    const acoes: [string, string][] = [
+      ['painel.newAppointment', 'CalendarioAgendar'], ['painel.newProcedure', 'Brilho'], ['painel.newProfessional', 'AdicionarProfissional'],
+      ['painel.viewCash', 'CaixaRegistradora'], ['painel.viewReports', 'Relatorios'], ['navegacao.configuracoes', 'Configuracoes'],
+    ];
+    for (const [titulo, icone] of acoes) {
+      expect(fonte, titulo).toMatch(new RegExp(`<ActionTile icon=\\{<${icone} />\\} title=\\{t\\('${titulo.replace('.', '\\.')}'\\)\\}`));
+    }
+    expect(fonte).not.toMatch(/\b(CalendarPlus|UserPlus|BarChart3)\b/);
+    const ordem = (trecho: string) => {
+      const i = fonte.indexOf(trecho);
+      const m = fonte.slice(Math.max(0, i - 200), i).match(/order-(\d)(?![\s\S]*order-\d)/);
+      return Number(m?.[1]);
+    };
+    const indicadores = ordem("t('painel.indicators')");
+    const atalhos = ordem("t('painel.quickActions')");
+    const plano = ordem('<OnboardingChecklist');
+    expect(indicadores).toBeLessThan(atalhos);
+    expect(atalhos).toBeLessThan(plano);
+    // No computador a coluna da direita segue na ordem de sempre (plano em cima).
+    expect(fonte).toMatch(/order-\d lg:order-none empty:hidden">\s*<OnboardingChecklist/);
   });
 
   it('Caixa: Fechar caixa (botão e modal) com caixa-fechado', () => {
