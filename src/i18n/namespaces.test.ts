@@ -18,7 +18,7 @@ const NAMESPACES = [
   'landingNova', 'lembreteAcao', 'lembretes', 'link', 'linhaTempo', 'listaClinicas', 'listaEspera', 'lote', 'mensalidades',
   'metadados', 'modelos', 'naoEncontrado', 'navegacao', 'nfse', 'notificacoes',
   'notificacoesUsuario', 'novoAgendamento', 'opcoesPagamento', 'orientacoes', 'pacoteForm', 'pagar', 'painel',
-  'papel', 'pedidosVinculo', 'periodo', 'periodoTeste', 'plano', 'primeirosPassos',
+  'papel', 'pedidosVinculo', 'presenca', 'periodo', 'periodoTeste', 'plano', 'primeirosPassos',
   'procedimentoForm', 'produtoForm', 'produtos', 'profissionaisAdmin', 'profissional',
   'orcamento', 'profissionalForm', 'promocoes', 'reagendar', 'recursoBloqueado', 'retornos', 'registrarPagamento',
   'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'satisfacao', 'seletorCliente', 'senha',

@@ -121,6 +121,13 @@ const TELAS: Record<string, string[]> = {
     'venda-servico', 'orcamentos', 'desempenho-operacional', 'clientes2', 'faturamento', 'calendario', 'produtos',
     'calendario-confirmado', 'ticket-medio',
   ],
+  // Confirmação inteligente (13.6).
+  'src/features/confirmacao/ContatoCliente.tsx': ['telefone', 'whatsapp'],
+  'src/features/confirmacao/ResumoSemConfirmacao.tsx': ['calendario-horario', 'calendario-confirmado', 'calendario-cancelado'],
+  'src/features/confirmacao/EsperaParaHorarioModal.tsx': ['calendario-cancelado', 'lista-espera', 'calendario-agendar'],
+  'src/components/common/UserNotificationsModal.tsx': ['calendario-confirmado'],
+  'src/pages/usuario/agenda/AgendaPage.tsx': ['calendario-confirmado'],
+  'src/pages/admin/lembretes/AdminLembretesPage.tsx': ['calendario-confirmado'],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
 
