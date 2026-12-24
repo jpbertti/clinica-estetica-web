@@ -17,7 +17,7 @@ const repos = vi.hoisted(() => ({
     getProfessionalBlocksAndLunch: vi.fn(async () => ({ lunch: null, blocks: [] })),
     parseTimeToDate: vi.fn(),
   },
-  packagesRepo: { contratoAtivoOuNovo: vi.fn(async () => 'k1') },
+  packagesRepo: { contratoAtivoOuNovo: vi.fn(async () => 'k1'), getContractById: vi.fn(async (): Promise<unknown> => null) },
   pagamentosRepo: { getConfigPublica: vi.fn(async () => null) },
   notificationsRepo: { create: vi.fn(async () => undefined) },
 }));
@@ -64,7 +64,9 @@ beforeEach(() => {
 describe('confirmação da reserva: limite da cliente', () => {
   it('limite atingido: mostra o aviso e não cria agendamento nem contrato', async () => {
     repos.appointmentsRepo.limiteReserva.mockResolvedValue(AVISO);
-    const user = montar({ pacote: { id: 'pk1', quantidadeSessoes: 5 } });
+    const user = montar({ pacote: { id: 'pk1', quantidadeSessoes: 5, valorTotal: 500 } });
+    // Primeira sessão do pacote pago na clínica: antes, o aceite (24/12).
+    await user.click(screen.getByRole('checkbox', { name: /pago direto na clínica/ }));
     await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
     expect(await screen.findByText(AVISO)).toBeInTheDocument();
     expect(repos.appointmentsRepo.limiteReserva).toHaveBeenCalledWith('c1');
@@ -83,7 +85,9 @@ describe('confirmação da reserva: limite da cliente', () => {
   it('política de faltas: cliente bloqueada vê o aviso e nada é criado (nem o contrato)', async () => {
     repos.appointmentsRepo.limiteReserva.mockResolvedValue(null);
     sb.responder({ 'rpc:minha_situacao_faltas': { data: { faltas: 3, bloqueada: true } } });
-    const user = montar({ pacote: { id: 'pk1', quantidadeSessoes: 5 } });
+    const user = montar({ pacote: { id: 'pk1', quantidadeSessoes: 5, valorTotal: 500 } });
+    // Primeira sessão do pacote pago na clínica: antes, o aceite (24/12).
+    await user.click(screen.getByRole('checkbox', { name: /pago direto na clínica/ }));
     await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
     expect(await screen.findByText('Para agendar, fale com a clínica')).toBeInTheDocument();
     expect(repos.packagesRepo.contratoAtivoOuNovo).not.toHaveBeenCalled();
@@ -193,5 +197,46 @@ describe('confirmação da reserva: pagamento escolhido antes', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
     expect(await screen.findByText('outra tela')).toBeInTheDocument();
     expect(repos.appointmentsRepo.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('pacote: primeira sessão paga na clínica (24/12)', () => {
+  const sessao = (extra: Record<string, unknown> = {}) =>
+    montar({ pacoteNome: 'Glow', price: 'Incluso no pacote', priceValue: 0, contratoId: 'k1', sessaoNumero: 1, ...extra });
+  const contrato = (extra: Record<string, unknown>) =>
+    repos.packagesRepo.getContractById.mockResolvedValue({ id: 'k1', valorPago: 600, pago: false, pagoOnline: false, pagamentoEscolha: 'clinica', ...extra });
+
+  it('sem pagamento online: mostra o valor do pacote e só confirma depois do aceite', async () => {
+    contrato({});
+    const user = sessao();
+    expect(await screen.findByText('Total do pacote (pago na clínica)')).toBeInTheDocument();
+    expect(screen.getByText(/600,00/)).toBeInTheDocument();
+    expect(screen.queryByText('Incluso no pacote')).not.toBeInTheDocument();
+    const confirmar = screen.getByRole('button', { name: 'Confirmar agendamento' });
+    expect(confirmar).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: /pago direto na clínica/ }));
+    expect(confirmar).toBeEnabled();
+  });
+
+  it('pago (ou escolhido) online: segue "Incluso no pacote", sem aceite', async () => {
+    contrato({ pagamentoEscolha: 'online' });
+    sessao();
+    expect(await screen.findByText('Incluso no pacote')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar agendamento' })).toBeEnabled());
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('da segunda sessão em diante: "Incluso no pacote", sem aceite', async () => {
+    contrato({});
+    sessao({ sessaoNumero: 2 });
+    await waitFor(() => expect(repos.packagesRepo.getContractById).toHaveBeenCalled());
+    expect(await screen.findByText('Incluso no pacote')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('a equipe agendando para uma cliente: nada muda', () => {
+    sessao({ clientId: 'cli9' });
+    expect(repos.packagesRepo.getContractById).not.toHaveBeenCalled();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 });
