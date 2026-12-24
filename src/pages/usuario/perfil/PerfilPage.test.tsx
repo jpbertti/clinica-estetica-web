@@ -65,6 +65,21 @@ describe('perfil da cliente', () => {
     expect(screen.getByText(/Cliente desde/)).toBeInTheDocument();
   });
 
+  it('"Cliente desde" em cima e a data por extenso embaixo, numa linha só (24/12)', () => {
+    abrir();
+    const rotulo = screen.getByText('Cliente desde');
+    const data = rotulo.nextElementSibling as HTMLElement;
+    expect(rotulo).toHaveClass('block');
+    expect(data).toHaveClass('block', 'whitespace-nowrap');
+    expect(data.textContent).toMatch(/^\d{1,2} de [a-zç]+ de \d{4}$/);
+  });
+
+  it('"Editar dados" com o lápis ilustrado (24/12)', () => {
+    abrir();
+    const botao = screen.getByRole('button', { name: /Editar dados/ });
+    expect(botao.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema')).toBe('lapis');
+  });
+
   it('informações pessoais: nome, e-mail e telefone, cada um com seu rótulo', () => {
     abrir();
     const dados = screen.getByText('E-mail').closest('dl')!;
