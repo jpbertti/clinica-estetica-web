@@ -241,7 +241,9 @@ export default function ClinicasListPage() {
 
   const handlePick = async (c: ClinicaModel) => {
     await setFromSlug(c.slug);
-    navigate(`/c/${c.slug}`);
+    // Marca que veio da lista: o voltar da clínica volta no histórico e a lista
+    // reaparece onde estava (RestaurarRolagem), em vez de abrir do topo.
+    navigate(`/c/${c.slug}`, { state: { daListaDeClinicas: true } });
   };
 
   const buscar = (e: React.FormEvent) => {

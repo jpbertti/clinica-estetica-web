@@ -1,6 +1,7 @@
 // Aba "Detalhes" da tela de serviços: sobre, comodidades, horários, endereço,
 // pagamento, redes e contato da clínica.
-import type { ComponentType, CSSProperties } from 'react';
+import { Fragment, type ComponentType } from 'react';
+import { cn } from '@/lib/cn';
 import {
   Banknote,
   MapPin,
@@ -41,17 +42,29 @@ const COMODIDADE_META: Record<string, { labelKey: string; icon: ComponentType<{ 
 };
 
 /**
- * Pontos de quebra (hífen invisível) das palavras longas das comodidades: numa
- * coluna estreita a palavra quebra com hífen ("Estacio-namento") em vez de
- * cortar em qualquer letra. O navegador não hifeniza português sozinho.
+ * Cada palavra numa peça que não quebra ("Wi-Fi" e "Estacionamento" ficam inteiros);
+ * o espaço fica fora da peça, para a linha só poder quebrar entre palavras.
  */
-const HIFENS: Record<string, string> = {
-  Estacionamento: 'Estacio\u00ADnamento',
-  Acessibilidade: 'Acessi\u00ADbilidade',
-  Atendimento: 'Atendi\u00ADmento',
-  Accessibility: 'Accessi\u00ADbility',
-};
-const comHifen = (texto: string) => texto.replace(/\p{L}+/gu, (p) => HIFENS[p] ?? p);
+function palavrasInteiras(texto: string) {
+  return texto.split(' ').map((p, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      <span className="whitespace-nowrap">{p}</span>
+    </Fragment>
+  ));
+}
+
+/**
+ * Alinhamento de cada comodidade na linha (pedido do usuário, 24/12): a primeira
+ * começa junto do título "Comodidades", a última termina junto da borda do cartão de
+ * horários e as do meio ficam centradas no espaço entre elas. Abaixo de 360px (2 por
+ * linha) a da esquerda encosta à esquerda e a da direita à direita.
+ */
+function alinhamentoComodidade(i: number, total: number) {
+  const linha = i === 0 ? 'items-start text-left' : i === total - 1 ? 'items-end text-right' : 'items-center text-center';
+  const pequena = i % 2 === 0 ? 'max-[359px]:items-start max-[359px]:text-left' : 'max-[359px]:items-end max-[359px]:text-right';
+  return `${linha} ${pequena}`;
+}
 
 const PAGAMENTO_META: Record<string, { labelKey: string; icon: ComponentType<{ className?: string }> }> = {
   pix: { labelKey: 'appCliente.help.payPix', icon: PixIcon },
@@ -143,34 +156,33 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
       {comodidadesAtivas.length > 0 && (
         <section>
           <DetalhesSectionTitle>{t('detalhesClinica.amenities')}</DetalhesSectionTitle>
-          {/* Uma linha só, em colunas iguais que ocupam toda a largura (alinhadas e
-              margeadas); só em tela muito pequena (abaixo de 360px) ficam 2 por linha. */}
+          {/* Uma linha só, de ponta a ponta: sem fundo atrás do ícone e cada palavra inteira
+              (nunca "Estacio-namento"); só abaixo de 360px ficam 2 por linha. */}
           <div
             data-testid="comodidades"
-            className="grid grid-cols-[repeat(var(--colunas),minmax(0,1fr))] gap-2 max-[359px]:grid-cols-[repeat(var(--colunas-pequena),minmax(0,1fr))] max-[359px]:gap-y-4"
-            style={{ '--colunas': comodidadesAtivas.length, '--colunas-pequena': Math.min(comodidadesAtivas.length, 2) } as CSSProperties}
+            className="flex justify-between gap-3 max-[359px]:grid max-[359px]:grid-cols-2 max-[359px]:gap-y-4"
           >
-            {comodidadesAtivas.map((k) => {
+            {comodidadesAtivas.map((k, i) => {
               const meta = COMODIDADE_META[k];
               const Icon = meta.icon;
               const estacionamentoPago = k === 'estacionamento' && !!comodidades?.estacionamento_pago;
               return (
-                <div key={k} className="flex min-w-0 flex-col items-center gap-2 text-center">
-                  <span
-                    className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-bg-card shadow-card text-primary border border-accent/20"
-                  >
-                    <Icon className="h-6 w-6" />
+                <div key={k} className={cn('flex min-w-0 flex-col gap-2', alinhamentoComodidade(i, comodidadesAtivas.length))}>
+                  <span className="relative inline-flex shrink-0">
+                    <Icon />
                     {estacionamentoPago && (
                       <span
-                        className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full text-white shadow-sm bg-accent"
+                        className="absolute -bottom-1 -right-2 flex h-4 w-4 items-center justify-center rounded-full text-white shadow-sm bg-accent"
                         title={t('appCliente.svcs.paidParking')}
                       >
-                        <Banknote className="h-3 w-3" />
+                        <Banknote className="h-2.5 w-2.5" />
                       </span>
                     )}
                   </span>
-                  <span className="w-full break-words text-xs font-semibold leading-tight text-primary">
-                    {comHifen(t(meta.labelKey))}
+                  {/* Largura da palavra mais longa no celular (o espaço livre se divide igual
+                      entre as comodidades); cada palavra inteira, sem quebrar no meio. */}
+                  <span className="w-min text-xs font-semibold leading-tight text-primary sm:w-auto">
+                    {palavrasInteiras(t(meta.labelKey))}
                     {estacionamentoPago && (
                       <span className="block text-xs font-normal text-accent">
                         {t('appCliente.pkg.paid')}
