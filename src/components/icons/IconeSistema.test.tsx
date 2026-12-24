@@ -22,6 +22,7 @@ const TELAS: Record<string, string[]> = {
   ],
   'src/components/common/AtalhoMeuPlano.tsx': ['cartao'],
   'src/components/layouts/ProfissionalShell.tsx': ['adicionar'],
+  'src/pages/admin/profissionais/AdminProfissionaisPage.tsx': ['adicionar', 'lapis', 'brilho', 'vazio-pacotes'],
   'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
     'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
     'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
@@ -412,6 +413,34 @@ describe('IconeSistema', () => {
     expect(comAdicionar).toBeGreaterThanOrEqual(30);
     const fab = readFileSync(path.join(RAIZ, 'src/components/layouts/ProfissionalShell.tsx'), 'utf8');
     expect(fab).toMatch(/<Adicionar \/>/);
+  });
+
+  it('o + fica sempre sobre fundo verde: botões de adicionar no estilo principal e o botão redondo verde', () => {
+    const arquivos = arquivosDo(path.join(RAIZ, 'src')).filter((f) => f.endsWith('.tsx') && !/\.test\./.test(f));
+    for (const f of arquivos) {
+      const rel = path.relative(RAIZ, f).split(path.sep).join('/');
+      const fonte = readFileSync(f, 'utf8');
+      if (!fonte.includes('<Adicionar />')) continue;
+      // cada <Button ...> que leva o adicionar não pode ter variante clara
+      for (const m of fonte.matchAll(/<Button\b([^>]|=>)*?leftIcon=\{<Adicionar \/>\}([^>]|=>)*?>/g)) {
+        expect(m[0], rel).not.toMatch(/variant="(outline|text|ghost|cancel|danger)"/);
+      }
+      // nada de + solto em link de texto
+      expect(fonte.match(/<Adicionar \/>/g)?.length, rel).toBe(
+        (fonte.match(/leftIcon=\{<Adicionar \/>\}/g)?.length ?? 0) + (rel.endsWith('ProfissionalShell.tsx') ? 1 : 0),
+      );
+    }
+    const fab = readFileSync(path.join(RAIZ, 'src/components/layouts/ProfissionalShell.tsx'), 'utf8');
+    expect(fab).toMatch(/rounded-full bg-primary/);
+  });
+
+  it('Detalhes da clínica: Endereço e contato abre os Dados já no endereço, e o voltar retorna aos Detalhes', () => {
+    const detalhes = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminDetalhesPage.tsx'), 'utf8');
+    expect(detalhes).toMatch(/navigate\('\/admin\/configuracoes\/dados', \{ state: \{ voltar: '\/admin\/configuracoes\/detalhes', foco: 'endereco' \} \}\)/);
+    const dados = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminDadosClinicaPage.tsx'), 'utf8');
+    expect(dados).toMatch(/<section id="endereco" ref=\{enderecoRef\}/);
+    expect(dados).toMatch(/foco === 'endereco'/);
+    expect(dados).toMatch(/scrollIntoView/);
   });
 
   it('Painel: ações rápidas ilustradas e, no celular, indicadores > ações rápidas > plano', () => {
