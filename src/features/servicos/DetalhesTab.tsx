@@ -130,8 +130,8 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
       {comodidadesAtivas.length > 0 && (
         <section>
           <DetalhesSectionTitle>{t('detalhesClinica.amenities')}</DetalhesSectionTitle>
-          {/* Sempre numa linha só: cada coluna tem a largura da palavra mais longa e só encolhe (quebrando a palavra) em tela muito estreita. */}
-          <div data-testid="comodidades" className="grid auto-cols-[minmax(0,min-content)] grid-flow-col justify-start gap-3 sm:auto-cols-[minmax(5rem,min-content)] sm:gap-5">
+          {/* Sempre numa linha só: cada coluna tem a largura da palavra mais longa e só encolhe (quebrando a palavra) em tela estreita, abaixo de 375px. */}
+          <div data-testid="comodidades" className="grid auto-cols-[minmax(0,min-content)] grid-flow-col justify-start gap-2 sm:auto-cols-[minmax(5rem,min-content)] sm:gap-5">
             {comodidadesAtivas.map((k) => {
               const meta = COMODIDADE_META[k];
               const Icon = meta.icon;
@@ -151,7 +151,7 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
                       </span>
                     )}
                   </span>
-                  <span className="w-full break-words text-[11px] font-semibold leading-tight text-primary sm:text-xs">
+                  <span className="w-full break-words text-xs font-semibold leading-tight text-primary">
                     {t(meta.labelKey)}
                     {estacionamentoPago && (
                       <span className="block text-xs font-normal text-accent">
