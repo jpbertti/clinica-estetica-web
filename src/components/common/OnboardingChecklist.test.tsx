@@ -44,10 +44,13 @@ function abrir() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return abrirTela(
     <QueryClientProvider client={qc}>
-      <OnboardingChecklist clinicaId="c1" />
+      <OnboardingChecklist clinicaId="c1" acoes={<section aria-label="Ações rápidas">atalhos</section>} />
     </QueryClientProvider>,
   );
 }
+
+/** true se `a` vem antes de `b` na página. */
+const antes = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe('primeiros passos e atalho Meu plano', () => {
   it('com passos faltando: mostra a lista e não o atalho', async () => {
@@ -75,6 +78,22 @@ describe('primeiros passos e atalho Meu plano', () => {
     expect(await screen.findByText('Meu plano')).toBeInTheDocument();
     expect(await screen.findByText(`Próxima cobrança em ${fmtData('2027-02-10T12:00:00Z')}`)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Fechar lista' })).toBeNull();
+  });
+
+  it('ações rápidas: logo abaixo da lista aberta; com a lista fechada, em primeiro e o Meu plano depois', async () => {
+    const t = abrir();
+    const lista = await screen.findByText('Primeiros passos', { selector: 'h2' });
+    const acoes = screen.getByRole('region', { name: 'Ações rápidas' });
+    expect(antes(lista, acoes)).toBe(true);
+    await t.user.click(screen.getByRole('button', { name: 'Fechar lista' }));
+    const plano = await screen.findByText('Meu plano');
+    expect(antes(screen.getByRole('region', { name: 'Ações rápidas' }), plano)).toBe(true);
+  });
+
+  it('ações rápidas aparecem enquanto os passos ainda carregam', () => {
+    onb.getStatus.mockReturnValue(new Promise(() => {}));
+    abrir();
+    expect(screen.getByRole('region', { name: 'Ações rápidas' })).toBeInTheDocument();
   });
 
   it('lista já fechada antes e clínica sem assinatura: o atalho com o texto geral', async () => {

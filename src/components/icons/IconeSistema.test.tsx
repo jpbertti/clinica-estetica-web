@@ -525,7 +525,7 @@ describe('IconeSistema', () => {
     expect(dados).toMatch(/scrollIntoView/);
   });
 
-  it('Painel: ações rápidas ilustradas e, no celular, indicadores > ações rápidas > plano', () => {
+  it('Painel: ações rápidas ilustradas e, no celular, indicadores > primeiros passos com as ações rápidas', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/dashboard/AdminDashboardPage.tsx'), 'utf8');
     const acoes: [string, string][] = [
       ['painel.newAppointment', 'CalendarioAgendar'], ['painel.newProcedure', 'Brilho'], ['painel.newProfessional', 'AdicionarProfissional'],
@@ -540,13 +540,14 @@ describe('IconeSistema', () => {
       const m = fonte.slice(Math.max(0, i - 200), i).match(/order-(\d)(?![\s\S]*order-\d)/);
       return Number(m?.[1]);
     };
+    // Celular: faturamento, indicadores e, logo depois, primeiros passos com as ações rápidas
+    // (a ordem entre os dois fica com o OnboardingChecklist: lista e ações, ou ações e Meu plano).
     const indicadores = ordem("t('painel.indicators')");
-    const atalhos = ordem("t('painel.quickActions')");
-    const plano = ordem('<OnboardingChecklist');
-    expect(indicadores).toBeLessThan(atalhos);
-    expect(atalhos).toBeLessThan(plano);
-    // No computador a coluna da direita segue na ordem de sempre (plano em cima).
-    expect(fonte).toMatch(/order-\d lg:order-none empty:hidden">\s*<OnboardingChecklist/);
+    const passos = ordem('<OnboardingChecklist');
+    expect(indicadores).toBeLessThan(passos);
+    expect(fonte).toMatch(/<OnboardingChecklist clinicaId=\{clinicaAtivaId\} acoes=\{acoesRapidas\} \/>/);
+    // No computador, no alto da coluna da direita.
+    expect(fonte).toMatch(/<aside className="contents lg:flex lg:flex-col lg:gap-8">\s*\{\/\*[^*]*\*\/\}\s*<div className="order-3 lg:order-none flex flex-col gap-8">/);
   });
 
   it('Caixa: Fechar caixa (botão e modal) com caixa-fechado', () => {
