@@ -295,7 +295,7 @@ export default function AdminLinkPagamentoFormPage() {
                   {t('link.addAgendamento')}
                 </Button>
               )}
-              <Button variant="outline" leftIcon={<Adicionar />} onClick={() => setModal('produto')}>
+              <Button leftIcon={<Adicionar />} onClick={() => setModal('produto')}>
                 {t('link.addProduto')}
               </Button>
               <Button

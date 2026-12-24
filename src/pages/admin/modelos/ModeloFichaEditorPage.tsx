@@ -192,7 +192,7 @@ export default function ModeloFichaEditorPage() {
                   onMove={(dir) => moveSection(i, dir)}
                 />
               ))}
-              <Button variant="outline" leftIcon={<Adicionar />} onClick={addSection} className="w-full">
+              <Button leftIcon={<Adicionar />} onClick={addSection} className="w-full">
                 {t('modelos.addSection')}
               </Button>
             </div>

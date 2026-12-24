@@ -116,7 +116,6 @@ export function ReceitaInsumos({
               })}
               <div>
                 <Button
-                  variant="outline"
                   size="sm"
                   leftIcon={<Adicionar />}
                   onClick={() => onChange([...itens, { insumoId: '', quantidade: '' }])}

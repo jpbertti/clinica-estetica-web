@@ -237,10 +237,10 @@ export default function AdminFidelidadePage() {
           apoio={t('fidelidade.rewardsHint')}
           acao={
             <>
-              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addReward} className="sm:hidden" aria-label={novaLabel}>
+              <Button size="sm" leftIcon={<Adicionar />} onClick={addReward} className="sm:hidden" aria-label={novaLabel}>
                 <span className="sr-only">{novaLabel}</span>
               </Button>
-              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addReward} className="hidden sm:inline-flex">
+              <Button size="sm" leftIcon={<Adicionar />} onClick={addReward} className="hidden sm:inline-flex">
                 {novaLabel}
               </Button>
             </>

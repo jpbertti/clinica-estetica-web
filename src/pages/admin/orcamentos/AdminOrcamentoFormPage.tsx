@@ -270,10 +270,10 @@ export default function AdminOrcamentoFormPage() {
               <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t(tituloItens(itens))}</h2>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" leftIcon={<Adicionar />} onClick={() => setCatalogo('procedimentos')}>
+              <Button leftIcon={<Adicionar />} onClick={() => setCatalogo('procedimentos')}>
                 {t('orcamento.adicionarItem')}
               </Button>
-              <Button variant="outline" leftIcon={<Adicionar />} onClick={() => setCatalogo('produtos')}>
+              <Button leftIcon={<Adicionar />} onClick={() => setCatalogo('produtos')}>
                 {t('orcamento.adicionarProdutos')}
               </Button>
             </div>

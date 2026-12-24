@@ -68,7 +68,7 @@ export function ProfissionalShell() {
         pathname.startsWith('/profissional/agenda') ? (
           <button type="button"
             onClick={() => navigate('/profissional/novo-agendamento')}
-            className="press fixed bottom-[calc(var(--bottom-nav-h,0px)+1.5rem)] right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-elev hover:opacity-90"
+            className="press fixed bottom-[calc(var(--bottom-nav-h,0px)+1.5rem)] right-6 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-elev hover:opacity-90"
             title={t('profissional.novoAgendamento')}
             aria-label={t('profissional.novoAgendamento')}
           >
