@@ -20,7 +20,7 @@ const TELAS: Record<string, string[]> = {
     'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento',
     'financeiro', 'relatorios', 'planos-cobrancas', 'configuracao2', 'mais', 'sair', 'insumos',
   ],
-  'src/components/common/AtalhoMeuPlano.tsx': ['cartao'],
+  'src/pages/admin/assinatura/IconeFormaPagamento.tsx': ['cartao'],
   'src/components/layouts/ProfissionalShell.tsx': ['adicionar'],
   'src/pages/admin/profissionais/AdminProfissionaisPage.tsx': ['adicionar', 'lapis', 'brilho', 'vazio-pacotes', 'horario-trabalho', 'horario-almoco'],
   'src/pages/admin/profissionais/AdminEditProfissionalPage.tsx': ['brilho', 'vazio-pacotes', 'horario-almoco'],
@@ -271,9 +271,10 @@ describe('IconeSistema', () => {
     expect(fonte).not.toMatch(/from 'lucide-react'/);
   });
 
-  it('Assinatura do admin: o círculo da forma de pagamento usa o cartão ilustrado; Pix e boleto seguem como estão', () => {
+  it('Assinatura do admin: a forma de pagamento atual no resumo e em cada cobrança', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/assinatura/AdminAssinaturaPage.tsx'), 'utf8');
-    expect(fonte).toMatch(/<PixIcon \/> : assinatura\?\.formaPagamento === 'boleto' \? <FileText \/> : <Cartao \/>/);
+    expect(fonte).toContain('<IconeFormaPagamento forma={assinatura?.formaPagamento} />');
+    expect(fonte).toContain('<IconeFormaPagamento forma={f.formaPagamento} />');
     expect(fonte).not.toMatch(/<CreditCard \/>/);
   });
 
@@ -507,9 +508,9 @@ describe('IconeSistema', () => {
     expect(script).toMatch(/versoes\.mjs/);
   });
 
-  it('Meu plano do Painel com o cartão; Configurações do menu lateral com configuracao2', () => {
+  it('Meu plano do Painel com a forma de pagamento atual; Configurações do menu lateral com configuracao2', () => {
     const atalho = readFileSync(path.join(RAIZ, 'src/components/common/AtalhoMeuPlano.tsx'), 'utf8');
-    expect(atalho).toMatch(/icone=\{<Cartao \/>\}/);
+    expect(atalho).toContain('icone={<IconeFormaPagamento forma={assinatura?.formaPagamento} />}');
     expect(atalho).not.toMatch(/lucide-react/);
     const shell = readFileSync(path.join(RAIZ, 'src/components/layouts/AdminShell.tsx'), 'utf8');
     expect(shell).toMatch(/config: iconeSistema\('configuracao2'\)/);
