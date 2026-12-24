@@ -22,7 +22,16 @@ const TELAS: Record<string, string[]> = {
   ],
   'src/components/common/AtalhoMeuPlano.tsx': ['cartao'],
   'src/components/layouts/ProfissionalShell.tsx': ['adicionar'],
-  'src/pages/admin/profissionais/AdminProfissionaisPage.tsx': ['adicionar', 'lapis', 'brilho', 'vazio-pacotes'],
+  'src/pages/admin/profissionais/AdminProfissionaisPage.tsx': ['adicionar', 'lapis', 'brilho', 'vazio-pacotes', 'horario-trabalho', 'horario-almoco'],
+  'src/components/admin/PendingAppointmentsCard.tsx': ['vazio-agenda'],
+  'src/components/agenda/NovoAgendamentoForm.tsx': ['vazio-clientes'],
+  'src/features/clientes/ListasCliente.tsx': ['vazio-sacola'],
+  'src/features/insumos/RelatorioMargemView.tsx': ['vazio-relatorio'],
+  'src/features/termos/components/TermosList.tsx': ['vazio-termos'],
+  'src/pages/admin/servicos/AdminServicosPage.tsx': ['vazio-categorias'],
+  'src/pages/cliente/ClinicasListPage.tsx': ['favorito'],
+  'src/pages/usuario/agenda/AgendamentoPage.tsx': ['sem-profissional', 'profissional'],
+  'src/pages/usuario/perfil/MinhasFichasPage.tsx': ['vazio-fichas-cliente'],
   'src/pages/admin/configuracoes/AdminConfiguracoesPage.tsx': [
     'informacoes', 'relogio', 'ficha-anamnese', 'vazio-fichas-admin', 'antes-depois-fotos', 'orientacao-pos-atendimento',
     'planos-cobrancas', 'duas-etapas', 'trocar-senha', 'nfe', 'procedimentos-2', 'clinicas', 'financeiro',
@@ -196,7 +205,7 @@ describe('IconeSistema', () => {
   it('cada tela trocada usa os ícones combinados com o usuário, e todo ícone usado está numa tela', () => {
     for (const [arquivo, nomes] of Object.entries(TELAS)) {
       const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
-      for (const nome of nomes) expect(fonte, `${arquivo}: ${nome}`).toContain(`iconeSistema('${nome}')`);
+      for (const nome of nomes) expect(fonte, `${arquivo}: ${nome}`).toContain(`iconeSistema('${nome}'`);
     }
     const emAlgumaTela = new Set(Object.values(TELAS).flat());
     for (const nome of ICONES_SISTEMA_USADOS) expect(emAlgumaTela.has(nome), nome).toBe(true);
