@@ -1,6 +1,10 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarRange, Clock, Sparkles, Wallet, SearchX } from 'lucide-react';
+import { CalendarRange, Sparkles, SearchX } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Dinheiro = iconeSistema('dinheiro');
+const Relogio = iconeSistema('relogio');
 import { isServicePromo } from '@/types/models';
 import { moeda, dataBR } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -108,7 +112,7 @@ export default function ServicoDetalhesPage() {
                 {/* Detail cards */}
                 <div className="mt-6 flex flex-col gap-3">
                   <DetailCard
-                    icon={<Wallet className="h-5 w-5 text-primary" />}
+                    icon={<Dinheiro />}
                     label={t('appCliente.svc.investment')}
                     value={
                       promo
@@ -125,7 +129,7 @@ export default function ServicoDetalhesPage() {
                     />
                   )}
                   <DetailCard
-                    icon={<Clock className="h-5 w-5 text-primary" />}
+                    icon={<Relogio />}
                     label={t('appCliente.svc.duration')}
                     value={`${service.duracaoMinutos} ${t('appCliente.svc.minutes')}`}
                   />

@@ -3162,6 +3162,8 @@ const ptBRResto: Dict = {
   'confirmacao.dateLabel': 'Data',
   'confirmacao.timeLabel': 'Horário',
   'confirmacao.totalService': 'Total do serviço',
+  'confirmacao.totalPackageClinic': 'Total do pacote (pago na clínica)',
+  'confirmacao.pacoteNaClinicaAceite': 'Estou ciente de que o pacote é pago direto na clínica e de que a forma de pagamento e o parcelamento são combinados com a própria clínica.',
   'confirmacao.confirmBtn': 'Confirmar agendamento',
   'confirmacao.paymentLabel': 'Pagamento',
   'confirmacao.payOnline': 'Online, logo após confirmar',

@@ -7,7 +7,8 @@
 // A parte visual (VisualCupom) é a mesma do campo da confirmação.
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { TicketPercent, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { cuponsClinicaRepo, type CupomNoAgendamento } from '@/repositories/cuponsClinica';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -16,6 +17,10 @@ import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { useEvento } from '@/hooks/useEvento';
 import { CODIGO_MAX, CODIGO_MIN, normalizarCodigo } from './cupons';
+
+/** O cupom ilustrado no tamanho do de traço que estava aqui: 16px no botão, 20px no aviso de aplicado. */
+const CupomBotao = iconeSistema('cupom', { tamanho: 'linha' });
+const CupomAplicado = iconeSistema('cupom', { tamanho: 'menu' });
 
 export function CampoCupom({
   agendamentoId,
@@ -156,7 +161,7 @@ export function VisualCupom({
     return (
       <div className={className}>
         <div className="flex items-center gap-3 rounded-2xl bg-soft-green p-4" role="status">
-          <TicketPercent className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+          <CupomAplicado className="shrink-0" />
           <p className="min-w-0 flex-1 text-sm text-ink">
             {t('cupomClinica.noAgendamento', { codigo: aplicado.codigo })}{' '}
             <span className="num whitespace-nowrap font-semibold text-primary">-{moeda(aplicado.desconto)}</span>
@@ -172,7 +177,7 @@ export function VisualCupom({
   if (!aberto) {
     return (
       <div className={className}>
-        <Button variant="text" leftIcon={<TicketPercent className="h-4 w-4" />} onClick={onAbrir}>
+        <Button variant="text" leftIcon={<CupomBotao />} onClick={onAbrir}>
           {t('cupomClinica.tenho')}
         </Button>
       </div>

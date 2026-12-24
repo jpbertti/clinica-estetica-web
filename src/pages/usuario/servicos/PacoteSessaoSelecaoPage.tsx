@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarCheck, CalendarPlus, CheckCircle2, ChevronRight, Lock, PackageX, Sparkles } from 'lucide-react';
+import { CalendarCheck, CalendarPlus, CheckCircle2, ChevronRight, Lock, PackageX } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useClinicSelection } from '@/stores/clinicSelection';
@@ -23,6 +23,9 @@ import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
 import { humanizeError } from '@/lib/errors';
 import { horaMin } from '@/utils/format';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Brilho = iconeSistema('brilho');
 
 interface ServicoItem {
   servicoId: string;
@@ -175,7 +178,7 @@ export default function PacoteSessaoSelecaoPage() {
                 />
               ) : (
                 <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-bright">
-                  <Sparkles className="h-6 w-6" />
+                  <Brilho />
                 </span>
               )}
               <div className="min-w-0 flex-1">

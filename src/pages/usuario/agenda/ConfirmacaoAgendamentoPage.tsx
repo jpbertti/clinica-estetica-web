@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Building2, CalendarDays, Clock, CreditCard, Sparkles, User } from 'lucide-react';
+import { Building2, CreditCard, User } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { professionalsRepo } from '@/repositories/professionals';
 import { packagesRepo } from '@/repositories/packages';
+import type { PacoteContratadoModel } from '@/types/models';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
 import { pacotePrecoVigente } from '@/features/atendimentos/packagePayment';
@@ -31,6 +33,10 @@ import { SITUACAO_VAZIA } from '@/features/faltas/faltas';
 import { taxaDaReserva } from '@/features/faltas/cliente';
 import { useFaltasNaReserva } from '@/features/faltas/useFaltasNaReserva';
 import { AvisoSinalExigido, PoliticaFaltasLinhas, ReservaBloqueadaModal } from '@/features/faltas/AvisosReserva';
+
+const Brilho = iconeSistema('brilho');
+const Calendario = iconeSistema('calendario');
+const Relogio = iconeSistema('relogio');
 
 export default function ConfirmacaoAgendamentoPage() {
   const navigate = useNavigate();
@@ -92,6 +98,24 @@ export default function ConfirmacaoAgendamentoPage() {
     paraOutroCliente: !!data?.clientId,
   });
 
+  // Pacote: o contrato diz se ele foi (ou vai ser) pago online. Só a própria cliente.
+  const contratoId: string | undefined = data?.contratoId ?? undefined;
+  const buscaContrato = !!contratoId && !data?.clientId;
+  // undefined = ainda carregando; null = sem contrato (ou falhou ao ler).
+  const [contratoLido, setContratoLido] = useState<PacoteContratadoModel | null | undefined>(buscaContrato ? undefined : null);
+  useEffect(() => {
+    if (!buscaContrato || !contratoId) return;
+    let vivo = true;
+    packagesRepo
+      .getContractById(contratoId)
+      .catch(() => null)
+      .then((c) => vivo && setContratoLido(c));
+    return () => {
+      vivo = false;
+    };
+  }, [buscaContrato, contratoId]);
+  const [aceitePacoteNaClinica, setAceitePacoteNaClinica] = useState(false);
+
   if (!data) {
     return (
       <div className="p-6">
@@ -118,6 +142,25 @@ export default function ConfirmacaoAgendamentoPage() {
   const pacoteNome = data.pacoteNome;
   const procedimentoNome = data.procedimentoNome;
   const sessaoNumero = data.sessaoNumero;
+  // Primeira sessão de um pacote que não foi pago online: o total mostra o valor do
+  // pacote (não "Incluso no pacote") e a cliente confirma que paga direto na clínica.
+  // Pago ou escolhido online, segue "Incluso no pacote".
+  const contrato = contratoLido ?? null;
+  const pacoteOnline = contrato?.pagamentoEscolha === 'online' || !!contrato?.pagoOnline;
+  const esperandoContrato = buscaContrato && contratoLido === undefined;
+  const pacoteNaClinica =
+    !data.clientId &&
+    (!!data.pacote || !!contratoId) &&
+    (sessaoNumero ?? 1) === 1 &&
+    !esperandoContrato &&
+    !pacoteOnline &&
+    !contrato?.pago;
+  const valorPacote = contrato?.valorPago != null
+    ? Number(contrato.valorPago)
+    : data.pacote
+      ? pacotePrecoVigente(data.pacote)
+      : null;
+  const mostraValorDoPacote = pacoteNaClinica && valorPacote != null;
   // O campo do cupom: a própria cliente, serviço avulso com preço.
   const aceitaCupom = !data.clientId && !data.pacote && !data.contratoId && !!data.serviceId && priceValue > 0;
   // A taxa vale só na reserva avulsa da própria cliente, com valor (igual ao banco).
@@ -341,7 +384,7 @@ export default function ConfirmacaoAgendamentoPage() {
               <img loading="lazy" decoding="async" src={serviceImage} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             ) : (
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-accent/10">
-                <Sparkles className="h-6 w-6 text-accent-bright" />
+                <Brilho />
               </span>
             )}
             <div className="min-w-0">
@@ -359,10 +402,10 @@ export default function ConfirmacaoAgendamentoPage() {
           </div>
 
           <dl className="divide-y divide-divider border-t border-divider">
-            <Linha icon={<CalendarDays className="h-4 w-4" />} label={t('confirmacao.dateLabel')}>
+            <Linha icon={<Calendario />} label={t('confirmacao.dateLabel')}>
               {capitalizar(dataLonga(date, lang))}
             </Linha>
-            <Linha icon={<Clock className="h-4 w-4" />} label={t('confirmacao.timeLabel')}>
+            <Linha icon={<Relogio />} label={t('confirmacao.timeLabel')}>
               <span className="num">
                 {horaMin(start)} – {horaMin(end)}
               </span>
@@ -382,18 +425,32 @@ export default function ConfirmacaoAgendamentoPage() {
 
           <div className="flex items-center justify-between border-t border-divider bg-bg-card px-5 py-4">
             <span className="text-sm font-semibold text-ink">
-              {forma && podePagarOnline
-                ? t(forma === 'online' ? 'confirmacao.totalOnline' : 'confirmacao.totalClinic')
-                : t('confirmacao.totalService')}
+              {mostraValorDoPacote
+                ? t('confirmacao.totalPackageClinic')
+                : forma && podePagarOnline
+                  ? t(forma === 'online' ? 'confirmacao.totalOnline' : 'confirmacao.totalClinic')
+                  : t('confirmacao.totalService')}
             </span>
             <span className="flex flex-col items-end">
               {cupom && <span className="num text-sm text-ink-muted line-through">{moeda(cupom.valorOriginal)}</span>}
               <span key={cupom?.total ?? 'cheio'} className="anim-swap num text-xl font-bold text-primary">
-                {cupom ? moeda(cupom.total) : servicePrice}
+                {mostraValorDoPacote ? moeda(valorPacote) : cupom ? moeda(cupom.total) : servicePrice}
               </span>
             </span>
           </div>
         </section>
+
+        {pacoteNaClinica && (
+          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-bg-card p-5 shadow-card">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+              checked={aceitePacoteNaClinica}
+              onChange={(e) => setAceitePacoteNaClinica(e.target.checked)}
+            />
+            <span className="text-sm leading-relaxed text-ink">{t('confirmacao.pacoteNaClinicaAceite')}</span>
+          </label>
+        )}
 
         {aceitaCupom && clinicaId && data.serviceId && (
           <CupomNaConfirmacao
@@ -425,7 +482,13 @@ export default function ConfirmacaoAgendamentoPage() {
 
       <StickyActionBar stack>
         <p className="text-center text-xs leading-relaxed text-ink-muted">{t('confirmacao.finePrint', { h: prazoHoras })}</p>
-        <Button size="lg" className="w-full" loading={loading} onClick={submit}>
+        <Button
+          size="lg"
+          className="w-full"
+          loading={loading}
+          disabled={esperandoContrato || (pacoteNaClinica && !aceitePacoteNaClinica)}
+          onClick={submit}
+        >
           {forma === 'online' && podePagarOnline ? t('confirmacao.confirmAndPay') : t('confirmacao.confirmBtn')}
         </Button>
       </StickyActionBar>
