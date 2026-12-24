@@ -25,6 +25,12 @@ import { captureError } from '@/lib/monitoring';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { esquecerCupomDoLink, lerCupomDoLink, type ResultadoCupom } from '@/features/cuponsClinica/cupons';
 import { CupomNaConfirmacao } from '@/features/cuponsClinica/CupomNaConfirmacao';
+import { useAppConfig } from '@/stores/appConfig';
+import { faltasRepo } from '@/repositories/faltas';
+import { SITUACAO_VAZIA } from '@/features/faltas/faltas';
+import { taxaDaReserva } from '@/features/faltas/cliente';
+import { useFaltasNaReserva } from '@/features/faltas/useFaltasNaReserva';
+import { AvisoSinalExigido, PoliticaFaltasLinhas, ReservaBloqueadaModal } from '@/features/faltas/AvisosReserva';
 
 export default function ConfirmacaoAgendamentoPage() {
   const navigate = useNavigate();
@@ -41,6 +47,11 @@ export default function ConfirmacaoAgendamentoPage() {
   // Cupom da clínica conferido aqui (prévia); é gravado ao confirmar.
   const [cupom, setCupom] = useState<ResultadoCupom | null>(null);
   const [codigoDoLink] = useState(() => lerCupomDoLink(slug));
+  // Política de faltas (13.2): bloqueio, sinal exigido e a taxa, para a própria cliente.
+  const faltas = useFaltasNaReserva(clinicaId, !!data && !data.clientId);
+  const prazoHoras = useAppConfig((s) => s.prazoCancelamentoHoras);
+  const whatsappClinica = useAppConfig((s) => s.whatsapp || s.telefoneFixo);
+  const [avisoBloqueio, setAvisoBloqueio] = useState(false);
 
   // Config pública de pagamento da clínica (define se oferece online). O
   // confirmar espera por ela: sem saber se a clínica cobra online, não dá para
@@ -109,6 +120,9 @@ export default function ConfirmacaoAgendamentoPage() {
   const sessaoNumero = data.sessaoNumero;
   // O campo do cupom: a própria cliente, serviço avulso com preço.
   const aceitaCupom = !data.clientId && !data.pacote && !data.contratoId && !!data.serviceId && priceValue > 0;
+  // A taxa vale só na reserva avulsa da própria cliente, com valor (igual ao banco).
+  const politicaVale = !data.clientId && !data.pacote && !data.contratoId && priceValue > 0;
+  const taxa = politicaVale ? taxaDaReserva(faltas.politica, cupom ? cupom.total : priceValue) : null;
 
   const submit = async () => {
     setError(null);
@@ -140,6 +154,20 @@ export default function ConfirmacaoAgendamentoPage() {
       if (!data.clientId) {
         const limite = await appointmentsRepo.limiteReserva(clinicaId);
         if (limite) throw new Error(limite);
+        // Política de faltas, lida de novo na hora (o banco também recusa e marca o sinal).
+        const sit = await faltasRepo.minhaSituacao(clinicaId).catch((e) => {
+          captureError(e, { onde: 'confirmacao.situacaoFaltas' });
+          return SITUACAO_VAZIA;
+        });
+        if (sit.bloqueada) {
+          setAvisoBloqueio(true);
+          return;
+        }
+        // Com o sinal exigido, "pagar na clínica" não vale: volta para a escolha.
+        if (sit.exigeSinal && online && forma !== 'online') {
+          voltarParaPagamento();
+          return;
+        }
       }
 
       const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate()).toISOString();
@@ -377,15 +405,32 @@ export default function ConfirmacaoAgendamentoPage() {
           />
         )}
 
+        {politicaVale && faltas.situacao.exigeSinal && forma === 'online' && (
+          <AvisoSinalExigido className="mt-4" pct={faltas.situacao.pctSinal} />
+        )}
+
+        {/* A política de faltas antes de confirmar: só se cobra o que foi informado. */}
+        {politicaVale && taxa != null && (
+          <section className="mt-4 rounded-2xl bg-bg-card p-5 shadow-card">
+            <p className="meta-label">{t('faltas.cliente.politicaTitulo')}</p>
+            <PoliticaFaltasLinhas className="mt-2" politica={faltas.politica} prazoHoras={prazoHoras} />
+            <p className="mt-2 text-sm font-semibold text-ink">
+              {t('faltas.cliente.taxaDesteAgendamento', { valor: moeda(taxa) })}
+            </p>
+          </section>
+        )}
+
         {error && <p className="mt-4 text-sm font-semibold text-status-error">{error}</p>}
       </div>
 
       <StickyActionBar stack>
-        <p className="text-center text-xs leading-relaxed text-ink-muted">{t('confirmacao.finePrint')}</p>
+        <p className="text-center text-xs leading-relaxed text-ink-muted">{t('confirmacao.finePrint', { h: prazoHoras })}</p>
         <Button size="lg" className="w-full" loading={loading} onClick={submit}>
           {forma === 'online' && podePagarOnline ? t('confirmacao.confirmAndPay') : t('confirmacao.confirmBtn')}
         </Button>
       </StickyActionBar>
+
+      <ReservaBloqueadaModal open={avisoBloqueio} onClose={() => setAvisoBloqueio(false)} whatsapp={whatsappClinica} />
     </div>
   );
 }

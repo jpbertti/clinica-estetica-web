@@ -12,12 +12,16 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { usePassosReserva } from '@/hooks/usePassosReserva';
 import type { DadosAgendamento, FormaPagamentoReserva } from '@/types/navegacao';
+import { useFaltasNaReserva } from '@/features/faltas/useFaltasNaReserva';
+import { AvisoSinalExigido } from '@/features/faltas/AvisosReserva';
 
 /**
  * Passo 2 da reserva (quando a clínica cobra online): a cliente escolhe entre
  * pagar online ou na clínica. Nada é gravado aqui; a escolha segue para a
  * confirmação, que grava o agendamento e, se for online, leva ao checkout.
  * O cupom da clínica (item 12.8) é digitado na confirmação, no passo seguinte.
+ * Com faltas anteriores (13.2), a clínica pode exigir o sinal: aí não há
+ * "pagar na clínica".
  */
 export default function OpcoesPagamentoPage() {
   const navigate = useNavigate();
@@ -34,6 +38,8 @@ export default function OpcoesPagamentoPage() {
     pacote: !!data?.pacote,
     paraOutroCliente: !!data?.clientId,
   });
+  const faltas = useFaltasNaReserva(clinicaId, !!data && !data.clientId && !data.pacote);
+  const exigeSinal = faltas.situacao.exigeSinal;
 
   const serviceName = data?.serviceName ?? t('comum.procedimento');
   const servicePrice = data?.price ?? t('comum.aConsultar');
@@ -89,6 +95,7 @@ export default function OpcoesPagamentoPage() {
           <section>
             <p className="eyebrow">{t('opcoesPagamento.eyebrow')}</p>
             <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('opcoesPagamento.howPay')}</h2>
+            {exigeSinal && <AvisoSinalExigido className="mt-4" pct={faltas.situacao.pctSinal} />}
             <div className="mt-4 space-y-3">
               <Opcao
                 icone={<CreditCard />}
@@ -96,14 +103,16 @@ export default function OpcoesPagamentoPage() {
                 descricao={t('opcoesPagamento.payOnlineSub')}
                 onClick={pagarOnline}
               />
-              <Opcao
-                icone={<Building2 />}
-                titulo={t('opcoesPagamento.payClinicTitle')}
-                descricao={t('opcoesPagamento.payClinicSub')}
-                onClick={() => seguir('clinica')}
-              />
+              {!faltas.carregando && !exigeSinal && (
+                <Opcao
+                  icone={<Building2 />}
+                  titulo={t('opcoesPagamento.payClinicTitle')}
+                  descricao={t('opcoesPagamento.payClinicSub')}
+                  onClick={() => seguir('clinica')}
+                />
+              )}
             </div>
-            <p className="mt-4 text-sm text-ink-muted">{t('opcoesPagamento.note')}</p>
+            {!exigeSinal && <p className="mt-4 text-sm text-ink-muted">{t('opcoesPagamento.note')}</p>}
           </section>
         </div>
       </div>

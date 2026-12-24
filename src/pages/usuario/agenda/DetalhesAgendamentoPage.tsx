@@ -47,6 +47,8 @@ import { Avatar } from '@/components/common/Avatar';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import type { EstadoAgendamento } from '@/types/navegacao';
 import { useEvento } from '@/hooks/useEvento';
+import { faltasRepo } from '@/repositories/faltas';
+import { caminhoCancelamento } from '@/features/faltas/cliente';
 
 
 function toBeginningOfSentenceCase(s: string): string {
@@ -72,6 +74,7 @@ export default function DetalhesAgendamentoPage() {
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
   const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
   const [showCpf, setShowCpf] = useState(false);
+  const [conferindoCancelamento, setConferindoCancelamento] = useState(false);
   const userId = useAuth((s) => s.userId);
   const [payCfg, setPayCfg] = useState<PagamentoConfigPublico | null>(null);
 
@@ -211,12 +214,19 @@ export default function DetalhesAgendamentoPage() {
 
   const isRestricted = (dt.getTime() - Date.now()) / (1000 * 60 * 60) < 24;
 
-  const handleCancel = () => {
-    if (isRestricted) {
-      setShowReschedule(true);
-    } else {
-      navigate('/cancelar-agendamento', { state: { appointment } });
-    }
+  // O banco diz o caminho (política de faltas, 13.2): no prazo, o cancelamento
+  // de sempre; fora dele, com a taxa da reserva; sem taxa, falar com a clínica.
+  // Sem resposta, vale a regra antiga das 24 h.
+  const handleCancel = async () => {
+    setConferindoCancelamento(true);
+    const previa = await faltasRepo.previaCancelamento(appointment.id).catch((e) => {
+      captureError(e, { onde: 'agendamento.previaCancelamento' });
+      return undefined;
+    });
+    setConferindoCancelamento(false);
+    const caminho = previa === undefined ? (isRestricted ? 'falar_com_clinica' : 'normal') : caminhoCancelamento(previa);
+    if (caminho === 'falar_com_clinica') setShowReschedule(true);
+    else navigate('/cancelar-agendamento', { state: { appointment } });
   };
 
   const hasEvaluation = !!appointment.evaluation;
@@ -323,7 +333,9 @@ export default function DetalhesAgendamentoPage() {
         <button
           type="button"
           onClick={handleCancel}
-          className="h-11 w-full rounded-xl text-sm font-semibold text-status-error transition-colors hover:bg-status-error-light"
+          disabled={conferindoCancelamento}
+          aria-busy={conferindoCancelamento}
+          className="h-11 w-full rounded-xl text-sm font-semibold text-status-error transition-colors hover:bg-status-error-light disabled:opacity-60"
         >
           {t('cancelarAgendamento.title')}
         </button>

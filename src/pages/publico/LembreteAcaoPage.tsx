@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { remindersRepo, type AgendamentoPublico, type AcaoLembrete } from '@/repositories/reminders';
 import { useT, useI18n } from '@/i18n';
-import { capitalizar } from '@/utils/format';
+import { capitalizar, moeda } from '@/utils/format';
+import { faltasRepo } from '@/repositories/faltas';
+import { caminhoCancelamento, type CaminhoCancelamento, type PreviaCancelamento } from '@/features/faltas/cliente';
+import { ResumoTaxaCancelamento } from '@/features/faltas/AvisosReserva';
 import { Spinner as UiSpinner } from '@/components/ui/Spinner';
 import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
@@ -28,6 +31,8 @@ export default function LembreteAcaoPage() {
   const t = useT();
   const [estado, setEstado] = useState<Estado>({ fase: 'carregando' });
   const [enviando, setEnviando] = useState<AcaoLembrete | null>(null);
+  // Política de faltas (13.2): o que o cancelamento faz agora (prazo e taxa).
+  const [previa, setPrevia] = useState<PreviaCancelamento | null>(null);
 
   useEffect(() => {
     if (!token) {
@@ -44,6 +49,11 @@ export default function LembreteAcaoPage() {
           return;
         }
         setEstado({ fase: 'pronto', appt });
+        // Sem a prévia, o cancelamento segue como antes e o banco decide.
+        faltasRepo
+          .previaCancelamentoToken(token)
+          .then((p) => !cancel && setPrevia(p))
+          .catch(() => !cancel && setPrevia(null));
       })
       .catch(() => {
         if (!cancel) setEstado({ fase: 'erro', msg: t('lembreteAcao.loadError') });
@@ -61,10 +71,12 @@ export default function LembreteAcaoPage() {
       if (res.ok) {
         setEstado({ fase: 'feito', appt: estado.appt, acao });
       } else {
+        // O cancelamento fora do prazo devolve o texto do banco (ex.: prazo passou).
+        const textoDoBanco = typeof res.erro === 'string' && res.erro.includes(' ') ? res.erro : null;
         const msg =
           res.erro === 'status_invalido'
             ? t('lembreteAcao.cannotChange')
-            : t('lembreteAcao.tryAgain');
+            : (textoDoBanco ?? t('lembreteAcao.tryAgain'));
         setEstado({ fase: 'erro', msg });
       }
     } catch {
@@ -95,7 +107,7 @@ export default function LembreteAcaoPage() {
           {estado.fase === 'carregando' && <Carregando />}
           {estado.fase === 'erro' && <Erro msg={estado.msg} />}
           {estado.fase === 'pronto' && (
-            <Pronto appt={estado.appt} enviando={enviando} onAgir={agir} />
+            <Pronto appt={estado.appt} enviando={enviando} onAgir={agir} previa={previa} />
           )}
           {estado.fase === 'feito' && <Feito appt={estado.appt} acao={estado.acao} />}
         </div>
@@ -138,14 +150,20 @@ function Pronto({
   appt,
   enviando,
   onAgir,
+  previa,
 }: {
   appt: AgendamentoPublico;
   enviando: AcaoLembrete | null;
   onAgir: (a: AcaoLembrete) => void;
+  previa: PreviaCancelamento | null;
 }) {
   const t = useT();
   const jaConfirmado = appt.status === 'confirmado';
   const whatsappLink = waLink(appt.clinicaWhatsapp);
+  const caminho: CaminhoCancelamento = caminhoCancelamento(previa);
+  // Com taxa, o primeiro toque mostra o valor; o segundo cancela.
+  const [conferindoTaxa, setConferindoTaxa] = useState(false);
+  const cancelando = enviando === 'cancelar' || enviando === 'cancelar_com_taxa';
 
   return (
     <>
@@ -178,14 +196,29 @@ function Pronto({
           </a>
         )}
 
-        <button type="button"
-          onClick={() => onAgir('cancelar')}
-          disabled={!!enviando}
-          className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition-colors hover:bg-accent/10 disabled:opacity-60 text-accent"
-        >
-          {enviando === 'cancelar' ? <Spinner accent /> : <XCircle className="h-4 w-4" />}
-          {t('lembreteAcao.cancelAppt')}
-        </button>
+        {caminho === 'falar_com_clinica' ? (
+          <p className="pt-2 text-center text-sm text-ink-muted">{t('faltas.cliente.prazoPassou')}</p>
+        ) : (
+          <>
+            {caminho === 'com_taxa' && previa && conferindoTaxa && <ResumoTaxaCancelamento previa={previa} />}
+            <button type="button"
+              onClick={() => {
+                if (caminho !== 'com_taxa') return onAgir('cancelar');
+                if (!conferindoTaxa) return setConferindoTaxa(true);
+                onAgir('cancelar_com_taxa');
+              }}
+              disabled={!!enviando}
+              className="flex w-full items-center justify-center gap-2 rounded-xl h-12 text-base font-semibold transition-colors hover:bg-accent/10 disabled:opacity-60 text-accent"
+            >
+              {cancelando ? <Spinner accent /> : <XCircle className="h-4 w-4" />}
+              {caminho === 'com_taxa' && previa
+                ? conferindoTaxa
+                  ? t('faltas.cliente.confirmarCancelamentoTaxa')
+                  : t('faltas.cliente.cancelarComTaxa', { valor: moeda(previa.taxa) })
+                : t('lembreteAcao.cancelAppt')}
+            </button>
+          </>
+        )}
       </div>
     </>
   );

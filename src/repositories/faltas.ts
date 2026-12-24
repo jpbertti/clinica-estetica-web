@@ -13,6 +13,7 @@ import {
   type StatusTaxa,
   type TipoOcorrencia,
 } from '@/features/faltas/faltas';
+import { lerPrevia, type PreviaCancelamento } from '@/features/faltas/cliente';
 
 const OCORRENCIA = `
   id, agendamento_id, tipo, data_hora, taxa_valor, taxa_abatida, devolver, taxa_status, taxa_forma,
@@ -112,6 +113,38 @@ export const faltasRepo = {
   /** Recebe no caixa aberto; devolve a conta criada. */
   async receberTaxa(ocorrenciaId: string, forma: FormaTaxa): Promise<string> {
     return String(await unwrap(supabase.rpc('receber_taxa_falta', { p_ocorrencia: ocorrenciaId, p_forma: forma })));
+  },
+
+  // ── Cliente (PR C) ──────────────────────────────────────────────────────
+  /** Situação da cliente logada nesta clínica (bloqueio e sinal exigido). */
+  async minhaSituacao(clinicaId: string): Promise<SituacaoFaltas> {
+    return lerSituacao(await unwrap(supabase.rpc('minha_situacao_faltas', { p_clinica: clinicaId })));
+  },
+
+  /** O que acontece se a cliente cancelar agora (prazo, taxa, a devolver). */
+  async previaCancelamento(agendamentoId: string): Promise<PreviaCancelamento | null> {
+    return lerPrevia(await unwrap(supabase.rpc('previa_cancelamento', { p_agendamento: agendamentoId })));
+  },
+
+  /** A mesma prévia pelo link do lembrete (sem login). */
+  async previaCancelamentoToken(token: string): Promise<PreviaCancelamento | null> {
+    return lerPrevia(await unwrap(supabase.rpc('previa_cancelamento_token', { p_token: token })));
+  },
+
+  /** Cancela fora do prazo com a taxa que a reserva aceitou. */
+  async cancelarComTaxa(agendamentoId: string): Promise<{ aPagar: number; devolver: number }> {
+    const r = (await unwrap(supabase.rpc('cliente_cancelar_com_taxa', { p_agendamento: agendamentoId }))) as
+      | { a_pagar?: unknown; devolver?: unknown }
+      | null;
+    return { aPagar: n(r?.a_pagar), devolver: n(r?.devolver) };
+  },
+
+  /** Até quando a reserva espera o sinal exigido (null = não exige). */
+  async sinalExigidoAte(agendamentoId: string): Promise<string | null> {
+    const r = await unwrap(
+      supabase.from('agendamentos').select('sinal_exigido_ate').eq('id', agendamentoId).maybeSingle(),
+    );
+    return r?.sinal_exigido_ate ?? null;
   },
 
   async taxaNoLink(ocorrenciaId: string, cobrancaId: string): Promise<void> {

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Sparkles, CalendarX } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, clientApptErrorKey } from '@/repositories/appointments';
 import { cn } from '@/lib/cn';
-import { capitalizar, horaMin } from '@/utils/format';
+import { capitalizar, horaMin, moeda } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -13,6 +13,10 @@ import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { humanizeError } from '@/lib/errors';
 import type { EstadoAgendamento } from '@/types/navegacao';
+import { faltasRepo } from '@/repositories/faltas';
+import { captureError } from '@/lib/monitoring';
+import { caminhoCancelamento, type PreviaCancelamento } from '@/features/faltas/cliente';
+import { ResumoTaxaCancelamento } from '@/features/faltas/AvisosReserva';
 
 export default function CancelarAgendamentoPage() {
   const navigate = useNavigate();
@@ -24,6 +28,24 @@ export default function CancelarAgendamentoPage() {
   const [comment, setComment] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Política de faltas (13.2): fora do prazo, a taxa que a reserva aceitou.
+  const [previa, setPrevia] = useState<PreviaCancelamento | null>(null);
+  const agendamentoId = appointment?.id;
+  useEffect(() => {
+    if (!agendamentoId) return;
+    let vivo = true;
+    faltasRepo
+      .previaCancelamento(agendamentoId)
+      .catch((e) => {
+        captureError(e, { onde: 'cancelar.previa' });
+        return null;
+      })
+      .then((p) => vivo && setPrevia(p));
+    return () => {
+      vivo = false;
+    };
+  }, [agendamentoId]);
+  const comTaxa = caminhoCancelamento(previa) === 'com_taxa';
 
   if (!appointment) {
     return (
@@ -47,8 +69,14 @@ export default function CancelarAgendamentoPage() {
     setError(null);
     setLoading(true);
     try {
-      const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id);
-      if (reembolsoPendente) toast(t('cancelarAgendamento.refundPending'));
+      if (comTaxa) {
+        const r = await faltasRepo.cancelarComTaxa(appointment.id);
+        if (r.devolver > 0) toast(t('faltas.cliente.canceladoDevolver', { valor: moeda(r.devolver) }));
+        if (r.aPagar > 0) toast(t('faltas.cliente.canceladoAPagar', { valor: moeda(r.aPagar) }));
+      } else {
+        const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id);
+        if (reembolsoPendente) toast(t('cancelarAgendamento.refundPending'));
+      }
       // Os admins da clínica são avisados pelo banco (trg_notificar_evento_cliente).
       navigate('/sucesso-cancelamento');
     } catch (e) {
@@ -95,6 +123,7 @@ export default function CancelarAgendamentoPage() {
                 </p>
               </div>
             </div>
+            {comTaxa && previa && <ResumoTaxaCancelamento className="mt-4" previa={previa} />}
           </section>
 
           {/* Motivo */}
@@ -151,7 +180,7 @@ export default function CancelarAgendamentoPage() {
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 md:px-6 lg:px-8">
           {!reason && <p className="text-center text-sm text-ink-muted">{t('cancelarAgendamento.pickReason')}</p>}
           <Button variant="danger" size="lg" className="w-full" disabled={!reason} loading={loading} onClick={handleCancel}>
-            {t('cancelarAgendamento.confirmBtn')}
+            {comTaxa && previa ? t('faltas.cliente.cancelarComTaxa', { valor: moeda(previa.taxa) }) : t('cancelarAgendamento.confirmBtn')}
           </Button>
           <Button
             variant="outline"

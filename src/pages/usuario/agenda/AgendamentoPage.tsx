@@ -33,6 +33,9 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { useAppConfig } from '@/stores/appConfig';
+import { useFaltasNaReserva } from '@/features/faltas/useFaltasNaReserva';
+import { ReservaBloqueadaModal } from '@/features/faltas/AvisosReserva';
 
 interface NavState {
   service?: ServiceModel;
@@ -66,6 +69,10 @@ export default function AgendamentoPage() {
   const clinicaId = useClinicSelection((s) => s.id);
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
+  // Política de faltas (13.2): a cliente bloqueada vê os horários, mas reserva falando com a clínica.
+  const faltas = useFaltasNaReserva(clinicaId, isAuthenticated && !state.clientId);
+  const whatsappClinica = useAppConfig((s) => s.whatsapp || s.telefoneFixo);
+  const [avisoBloqueio, setAvisoBloqueio] = useState(false);
 
   const [professionals, setProfessionals] = useState<ProfessionalModel[]>([]);
   const [selectedProf, setSelectedProf] = useState<ProfessionalModel | null>(null);
@@ -411,6 +418,10 @@ export default function AgendamentoPage() {
     if (!isAuthenticated) {
       toast(t('reserva.loginToFinish'));
       navigate('/login', { state: { from: location.pathname, fromState: state } });
+      return;
+    }
+    if (faltas.situacao.bloqueada && !state.clientId) {
+      setAvisoBloqueio(true);
       return;
     }
     // Em pacote, a sessão/serviço normalmente vêm da tela de seleção de sessões.
@@ -781,6 +792,8 @@ export default function AgendamentoPage() {
           {t('reserva.continue')}
         </Button>
       </StickyActionBar>
+
+      <ReservaBloqueadaModal open={avisoBloqueio} onClose={() => setAvisoBloqueio(false)} whatsapp={whatsappClinica} />
     </div>
   );
 }
