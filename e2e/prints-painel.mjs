@@ -104,6 +104,54 @@ try {
   console.log(`faltas puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
 }
 
+// Política de faltas, telas da cliente (13.2, PR C). A Mariana tem duas faltas:
+// a reserva dela pede sinal. Um atendimento nas próximas horas reservado pelo
+// app com a taxa de 30% (cancelar fora do prazo), uma reserva que espera o
+// sinal e o aviso de reserva cancelada sem o sinal.
+let agTaxa = '';
+let tokenTaxa = '';
+let agSinal = '';
+const reservaDaMariana = (quando, colunas, valores) => {
+  for (const sp of servicos) {
+    const [s0, p0] = sp.split('|');
+    try {
+      return sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status, criado_pela_cliente${colunas})
+         SELECT ${lit(clinica)}, ${lit(cliente)}, ${lit(p0)}, s.id, ${quando}, now(), s.preco, 'confirmado', true${valores}
+           FROM public.servicos s WHERE s.id = ${lit(s0)} RETURNING id || '|' || acao_token`);
+    } catch {
+      // horário ocupado: tenta o próximo serviço
+    }
+  }
+  return '';
+};
+try {
+  for (let h = 3; h <= 22 && !agTaxa; h += 1) {
+    [agTaxa, tokenTaxa] = reservaDaMariana(
+      `date_trunc('hour', now()) + interval '${h} hours'`,
+      ', politica_taxa',
+      `, '{"tipo": "percentual", "valor": 30, "na_falta": true}'::jsonb`,
+    ).split('|');
+  }
+  for (const hora of ['10:00', '13:00', '17:00'] ) {
+    agSinal = reservaDaMariana(
+      `((now() AT TIME ZONE '${FUSO}')::date + 5 + time ${lit(hora)}) AT TIME ZONE '${FUSO}'`,
+      ', sinal_exigido_ate',
+      `, now() + interval '3 hours'`,
+    ).split('|')[0];
+    if (agSinal) break;
+  }
+  if (agSinal) sql(`UPDATE public.agendamentos SET status = 'pendente' WHERE id = ${lit(agSinal)}`);
+  sql(`INSERT INTO public.notificacoes (user_id, clinica_id, titulo, mensagem, tipo, metadata)
+       VALUES (${lit(cliente)}, ${lit(clinica)}, 'Reserva cancelada',
+               'Sua reserva de Limpeza de pele em 28/12 às 10:00 foi cancelada porque o sinal não foi pago a tempo.',
+               'reserva_sem_sinal',
+               jsonb_build_object('url', '/c/${SLUG}', 'link', '/c/${SLUG}',
+                 'i18n', jsonb_build_object('titleKey', 'notificacoes.semSinal.title', 'msgKey', 'notificacoes.semSinal.msg',
+                   'params', jsonb_build_object('servico', 'Limpeza de pele', 'quando', '28/12 10:00'))))`);
+} catch (e) {
+  console.log(`faltas da cliente puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Agenda em tela cheia: amanhã é um dia cheio, com atendimentos de até cinco
 // profissionais em horários e status variados (gatilhos desligados só aqui, para
 // a regra de conflito não recusar os encaixes).
@@ -647,6 +695,18 @@ const reserva = JSON.parse(
          'date', (now() + interval '9 days')::date::text || 'T12:00:00.000Z', 'time', '15:00', 'formaPagamento', 'clinica')
          FROM public.servicos s, public.perfis p WHERE s.id = ${lit(servicoReserva)} AND p.id = ${lit(profReserva)}`),
 );
+// Abre uma tela que lê o state da navegação (como o passo anterior faz) e
+// espera um texto dela aparecer.
+const abrirComState = async (page, caminho, usr, espera) => {
+  await page.evaluate(
+    ([c, u]) => {
+      window.history.pushState({ usr: u, key: 'prints', idx: 1 }, '', c);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    },
+    [caminho, usr],
+  );
+  await page.getByText(espera).first().waitFor();
+};
 // Abre a confirmação da reserva com o state, como o passo anterior faz.
 const abrirConfirmacao = async (page) => {
   await page.evaluate(
@@ -1183,6 +1243,48 @@ const CLIENTE = [
     },
   ],
   ['cliente-clinica', `/c/${SLUG}`],
+  // Política de faltas (13.2, PR C): a política na página da clínica, o sinal
+  // exigido no pagamento e no checkout, a reserva bloqueada e o cancelamento
+  // fora do prazo com a taxa.
+  ['cliente-clinica-detalhes', `/c/${SLUG}`, (page) => page.getByRole('button', { name: 'Detalhes', exact: true }).click()],
+  ['cliente-reserva-pagamento-sinal', `/c/${SLUG}`, (page) => abrirComState(page, `/c/${SLUG}/opcoes-pagamento`, { bookingData: { ...reserva, formaPagamento: undefined } }, 'Pagar online')],
+  [
+    'cliente-reserva-bloqueada',
+    `/c/${SLUG}`,
+    async (page) => {
+      // Só neste print: o bloqueio vale a partir de 2 faltas.
+      sql(`UPDATE public.politica_faltas SET sinal_faltas = 1, bloqueio_faltas = 2 WHERE clinica_id = ${lit(clinica)}`);
+      await abrirConfirmacao(page);
+      await page.getByRole('button', { name: 'Confirmar agendamento' }).click();
+      await page.getByText('Para agendar, fale com a clínica').waitFor();
+    },
+    { depois: () => sql(`UPDATE public.politica_faltas SET sinal_faltas = 2, bloqueio_faltas = 3 WHERE clinica_id = ${lit(clinica)}`) },
+  ],
+  ...(agTaxa
+    ? [['cliente-cancelar-taxa', '/agenda', (page) => abrirComState(page, '/cancelar-agendamento', {
+        appointment: JSON.parse(sql(`SELECT json_build_object('id', a.id, 'dataHora', a.data_hora, 'servicoNome', s.nome)
+          FROM public.agendamentos a JOIN public.servicos s ON s.id = a.servico_id WHERE a.id = ${lit(agTaxa)}`)),
+      }, 'Cancelar com taxa')]]
+    : []),
+  ...(agSinal
+    ? [[
+        'cliente-checkout-sinal',
+        `/c/${SLUG}`,
+        (page) => abrirComState(page, `/c/${SLUG}/checkout`, {
+          appointmentId: agSinal,
+          clinicaId: clinica,
+          bookingData: { ...reserva, formaPagamento: 'online' },
+        }, 'Esta reserva pede um sinal'),
+      ]]
+    : []),
+  [
+    'cliente-notificacao-sem-sinal',
+    '/agenda',
+    async (page) => {
+      await page.getByRole('button', { name: /^Notificações/ }).locator('visible=true').first().click();
+      await page.getByText('Reserva cancelada').first().click();
+    },
+  ],
   // A aba de avaliações abre com um toque, depois de carregar.
   ['cliente-clinica-avaliacoes', `/c/${SLUG}`, (page) => page.getByRole('button', { name: 'Avaliações', exact: true }).click()],
 ];
@@ -1190,6 +1292,13 @@ const PUBLICO = [
   ['publico-cadastro', '/cadastro'],
   ['publico-cadastro-clinica', '/cadastro-clinica'],
   ...(tokenRetorno ? [['publico-retorno-parar', `/retorno/parar/${tokenRetorno}`]] : []),
+  // Link do lembrete fora do prazo: o valor da taxa antes de cancelar (13.2).
+  ...(tokenTaxa
+    ? [['publico-lembrete-taxa', `/lembrete/${tokenTaxa}`, async (page) => {
+        await page.getByRole('button', { name: /Cancelar com taxa/ }).click();
+        await page.getByRole('button', { name: 'Confirmar o cancelamento com taxa' }).waitFor();
+      }]]
+    : []),
   ...(tokenOrcamento ? [['publico-orcamento', `/orcamento/${tokenOrcamento}`]] : []),
   ...(tokenPagar ? [['publico-orcamento-pagar', `/orcamento/${tokenPagar}`]] : []),
   ...(tokenLink ? [['publico-link-pagar', `/pagar/${tokenLink}`]] : []),
