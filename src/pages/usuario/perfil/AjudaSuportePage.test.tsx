@@ -26,4 +26,16 @@ describe('ajuda e suporte', () => {
     expect(within(modal).queryByText(/Horário de funcionamento/)).not.toBeInTheDocument();
     expect(within(modal).queryByText(/Seg:/)).not.toBeInTheDocument();
   });
+
+  it('ícones ilustrados no tour, nos assuntos e no e-mail (24/12)', () => {
+    abrirTela(<AjudaSuportePage />);
+    const icone = (nome: RegExp) =>
+      screen.getByRole('button', { name: nome }).querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema');
+    expect(icone(/Tour guiado/)).toBe('bussula');
+    expect(icone(/Sobre o app/)).toBe('informacoes');
+    expect(icone(/Agendamentos/)).toBe('calendario');
+    expect(icone(/Pagamentos/)).toBe('planos-cobrancas');
+    expect(icone(/Pacotes e procedimentos/)).toBe('venda-servico');
+    expect(icone(/Enviar e-mail/)).toBe('email');
+  });
 });

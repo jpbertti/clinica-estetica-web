@@ -19,6 +19,7 @@ export const VERSAO_ICONE_SISTEMA: Record<string, string> = {
   'calendario-horario': 'e7fa9beb',
   'calendario-reagendamento': '29df4a83',
   'calendario': '6d7dcdd2',
+  'cancelar': '4831e8f1',
   'carro': '7afb87d3',
   'cartao': 'eeb620bb',
   'cashback': 'ec2afeef',

@@ -131,7 +131,10 @@ const TELAS: Record<string, string[]> = {
   // Cliente › menu de baixo e lateral (24/12).
   'src/components/layouts/UsuarioShell.tsx': ['clinicas', 'calendario-agendar', 'user'],
   // Cliente › Perfil (24/12).
-  'src/pages/usuario/perfil/PerfilPage.tsx': ['sair', 'excluir', 'download', 'duas-etapas', 'trocar-senha', 'clinicas', 'suporte', 'vazio-avaliacoes', 'orcamentos', 'orientacao-pos-atendimento', 'minha-evolucao', 'antes-depois-fotos', 'termo-consentimento', 'vazio-fichas-cliente', 'vazio-fidelidade', 'vazio-pacotes', 'venda-produtos', 'user', 'email', 'telefone', 'aniversario', 'documento', 'calendario-confirmado'],
+  // Cliente (24/12, segunda lista)
+  'src/pages/usuario/perfil/MeusPacotesPage.tsx': ['vazio-pacotes', 'cartao', 'cancelar'],
+  'src/pages/usuario/perfil/AjudaSuportePage.tsx': ['bussula', 'informacoes', 'calendario', 'planos-cobrancas', 'venda-servico', 'email'],
+  'src/pages/usuario/perfil/PerfilPage.tsx': ['lapis', 'sair', 'excluir', 'download', 'duas-etapas', 'trocar-senha', 'clinicas', 'suporte', 'vazio-avaliacoes', 'orcamentos', 'orientacao-pos-atendimento', 'minha-evolucao', 'antes-depois-fotos', 'termo-consentimento', 'vazio-fichas-cliente', 'vazio-fidelidade', 'vazio-pacotes', 'venda-produtos', 'user', 'email', 'telefone', 'aniversario', 'documento', 'calendario-confirmado'],
   // Prints de 24/12: ícones de tela que já tinham desenho.
   'src/features/biblioteca/EscolherFotoBiblioteca.tsx': ['antes-depois-fotos', 'vazio-fotos'],
   'src/pages/admin/servicos/AdminAddEditPacotePage.tsx': ['vazio-pacotes'],

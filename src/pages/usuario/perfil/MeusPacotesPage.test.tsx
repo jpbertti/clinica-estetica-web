@@ -53,6 +53,16 @@ describe('meus pacotes: selo do pagamento', () => {
     expect(screen.getAllByRole('button', { name: 'Pagar agora' })).toHaveLength(1);
   });
 
+  it('"Pagar agora" com o cartão e "Cancelar pacote" com o cancelar ilustrados (24/12)', async () => {
+    repos.listContractedByClient.mockResolvedValue([
+      pacote('k3', 'Glow aberto', { pago: false, pagoOnline: false, pagamentoEscolha: 'online' }),
+    ]);
+    abrir();
+    const icone = (b: HTMLElement) => b.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema');
+    expect(icone(await screen.findByRole('button', { name: 'Pagar agora' }))).toBe('cartao');
+    expect(icone(screen.getByRole('button', { name: 'Cancelar pacote' }))).toBe('cancelar');
+  });
+
   it('"Pagar agora" leva ao pagamento do contrato, e volta para Meus pacotes', async () => {
     repos.listContractedByClient.mockResolvedValue([
       pacote('k3', 'Glow aberto', { pago: false, pagoOnline: false, pagamentoEscolha: 'online' }),
