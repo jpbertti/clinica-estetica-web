@@ -126,7 +126,7 @@ const TELAS: Record<string, string[]> = {
   'src/features/confirmacao/ResumoSemConfirmacao.tsx': ['calendario-horario', 'calendario-confirmado', 'calendario-cancelado'],
   'src/features/confirmacao/EsperaParaHorarioModal.tsx': ['calendario-cancelado', 'lista-espera', 'calendario-agendar'],
   'src/components/common/UserNotificationsModal.tsx': ['calendario-confirmado'],
-  'src/pages/usuario/agenda/AgendaPage.tsx': ['calendario-confirmado'],
+  'src/pages/usuario/agenda/AgendaPage.tsx': ['calendario-confirmado', 'clinicas', 'profissional'],
   'src/pages/admin/lembretes/AdminLembretesPage.tsx': ['calendario-confirmado', 'informacoes'],
   // Cliente › menu de baixo e lateral (24/12).
   'src/components/layouts/UsuarioShell.tsx': ['clinicas', 'calendario-agendar', 'user'],
