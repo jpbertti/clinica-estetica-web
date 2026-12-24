@@ -1,5 +1,5 @@
 // Diálogos da ficha: resumo da avaliação, detalhe da compra e sessões do pacote.
-import { Layers, MessageSquare, ShoppingBag, Star } from 'lucide-react';
+import { MessageSquare, Star } from 'lucide-react';
 import type { CompraCliente } from '@/repositories/products';
 import type { AppointmentModel, EvaluationModel, PacoteContratadoModel } from '@/types/models';
 import { Badge } from '@/components/ui/Badge';
@@ -12,6 +12,10 @@ import { moeda, dataBR, dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { formaLabel, statusLabel } from './fichaCliente';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Pacotes = iconeSistema('vazio-pacotes');
+const VendaProdutos = iconeSistema('venda-produtos');
 
 export function EvaluationDetailModal({
   evaluation,
@@ -71,7 +75,7 @@ export function ProductDetailModal({ product, onClose }: { product: CompraClient
       open={!!product}
       onClose={onClose}
       title={t('clienteDetalhe.purchaseDetails')}
-      icon={<ShoppingBag className="h-5 w-5" />}
+      icon={<VendaProdutos />}
       size="sm"
     >
       {product && (
@@ -123,7 +127,7 @@ export function PackageDetailModal({
       onClose={onClose}
       title={pkg?.template?.titulo ?? t('clienteDetalhe.pkgFallback')}
       subtitle={pkg ? `${pkg.sessoesRealizadas ?? 0}/${pkg.sessoesTotais} ${t('clienteDetalhe.sessionsDone')}` : undefined}
-      icon={<Layers className="h-5 w-5" />}
+      icon={<Pacotes />}
       size="lg"
     >
       {pkg && (

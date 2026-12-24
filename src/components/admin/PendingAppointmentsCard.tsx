@@ -25,6 +25,7 @@ import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
+const CalendarioHorario = iconeSistema('calendario-horario');
 
 const EMPTY: AppointmentModel[] = [];
 const MENU_WIDTH = 208; // w-52
@@ -164,7 +165,7 @@ export function PendingAppointmentsCard({
         onClose={() => { setOpen(false); setMenu(null); }}
         title={t('painel.pending.title')}
         subtitle={t('painel.pending.subtitle')}
-        icon={<CalendarClock className="h-5 w-5" />}
+        icon={<CalendarioHorario />}
         size="lg"
         disableBackdropClose
       >

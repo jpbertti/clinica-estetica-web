@@ -4,7 +4,7 @@
 // Pelo app: o servidor já manda a notificação e o e-mail.
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { Gift, PartyPopper, Send } from 'lucide-react';
+import { Gift, Send } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +22,9 @@ import {
   type CanalParabens,
   type ConfigAniversario,
 } from './aniversarios';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Aniversario = iconeSistema('aniversario');
 
 export function ParabensModal({
   clinicaId,
@@ -124,7 +127,7 @@ export function ParabensModal({
       onClose={onFechar}
       title={t('aniversarios.mandar')}
       subtitle={cliente.nome}
-      icon={<PartyPopper className="h-5 w-5" />}
+      icon={<Aniversario />}
       footer={
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="cancel" onClick={onFechar}>

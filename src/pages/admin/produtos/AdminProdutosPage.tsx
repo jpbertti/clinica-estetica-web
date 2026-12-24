@@ -2,19 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import {
-  AlertTriangle,
-  CalendarDays,
-  History,
-  Lock,
-  Minus,
-  Package,
-  Plus,
-  Search,
-  ShoppingBag,
-  Trash2,
-  UserRound,
-} from 'lucide-react';
+import { AlertTriangle, CalendarDays, History, Minus, Package, Plus, Search, ShoppingBag, Trash2, UserRound } from 'lucide-react';
 import { productsRepo } from '@/repositories/products';
 import { caixaRepo } from '@/repositories/caixa';
 import { professionalsRepo } from '@/repositories/professionals';
@@ -44,6 +32,8 @@ import { iconeSistema } from '@/components/icons/IconeSistema';
 const Adicionar = iconeSistema('adicionar');
 const VazioMovimentos = iconeSistema('vazio-movimentos');
 const VazioProdutos = iconeSistema('vazio-produtos');
+const CaixaFechado = iconeSistema('caixa-fechado');
+const VendaProdutos = iconeSistema('venda-produtos');
 
 type Tab = 'estoque' | 'historico';
 
@@ -319,7 +309,7 @@ export default function AdminProdutosPage() {
         onClose={() => { setPickProductOpen(false); setPickSearch(''); }}
         title={t('produtos.registerSale')}
         subtitle={t('produtos.chooseProduct')}
-        icon={<ShoppingBag className="h-5 w-5" />}
+        icon={<VendaProdutos />}
         size="md"
       >
         <div className="space-y-3">
@@ -380,7 +370,7 @@ export default function AdminProdutosPage() {
         open={closedCaixaOpen}
         onClose={() => setClosedCaixaOpen(false)}
         title={t('agenda.caixaClosedTitle')}
-        icon={<Lock className="h-5 w-5" />}
+        icon={<CaixaFechado />}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
@@ -552,7 +542,7 @@ function SellProductModal({
       onClose={onClose}
       title={t('produtos.sellTitle')}
       subtitle={product.nome}
-      icon={<ShoppingBag className="h-5 w-5" />}
+      icon={<VendaProdutos />}
       size="md"
       disableBackdropClose
       footer={

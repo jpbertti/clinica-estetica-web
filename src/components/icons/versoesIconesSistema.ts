@@ -30,6 +30,7 @@ export const VERSAO_ICONE_SISTEMA: Record<string, string> = {
   'configuracoes': '24b57a93',
   'copiar-link': 'b19dcdd2',
   'copiar': '5346ccdc',
+  'correto': 'f1061e48',
   'cupom': 'e8669d7e',
   'dashboard': '53710c58',
   'desconto': '376d41c3',

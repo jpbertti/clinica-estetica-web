@@ -24,7 +24,7 @@ const TELAS: Record<string, string[]> = {
   'src/components/layouts/ProfissionalShell.tsx': ['adicionar'],
   'src/pages/admin/profissionais/AdminProfissionaisPage.tsx': ['adicionar', 'lapis', 'brilho', 'vazio-pacotes', 'horario-trabalho', 'horario-almoco'],
   'src/pages/admin/profissionais/AdminEditProfissionalPage.tsx': ['brilho', 'vazio-pacotes', 'horario-almoco'],
-  'src/components/admin/PendingAppointmentsCard.tsx': ['vazio-agenda'],
+  'src/components/admin/PendingAppointmentsCard.tsx': ['vazio-agenda', 'calendario-horario'],
   'src/components/agenda/NovoAgendamentoForm.tsx': ['vazio-clientes'],
   'src/features/clientes/ListasCliente.tsx': ['vazio-sacola'],
   'src/features/insumos/RelatorioMargemView.tsx': ['vazio-relatorio'],
@@ -61,13 +61,23 @@ const TELAS: Record<string, string[]> = {
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
   'src/features/clientes/iconesAbasFicha.tsx': [
-    'informacoes', 'calendario', 'produtos', 'vazio-pacotes', 'orcamentos', 'link-pagamento', 'vazio-avaliacoes', 'linha-tempo',
+    'informacoes', 'calendario', 'produtos', 'vazio-pacotes', 'orcamentos', 'link-pagamento', 'vazio-avaliacoes', 'historico',
     'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
   ],
+  'src/features/clientes/ObservacoesCliente.tsx': ['lapis'],
+  'src/components/common/OnboardingChecklist.tsx': ['vazio-procedimentos', 'adicionar-profissional', 'relogio', 'clinicas', 'planos-cobrancas', 'bussula', 'correto'],
+  'src/components/admin/CategoriaFormModal.tsx': ['vazio-categorias'],
+  'src/pages/admin/BoasVindasPage.tsx': ['brilho'],
+  'src/pages/admin/clientes/AdminAddClientePage.tsx': ['email'],
+  'src/features/clientes/ModaisCliente.tsx': ['vazio-pacotes', 'venda-produtos'],
+  'src/features/aniversarios/ParabensModal.tsx': ['aniversario'],
+  'src/features/agenda/DialogosAgenda.tsx': ['caixa-fechado'],
+  'src/components/dialogs/SwitchProfessionalDialog.tsx': ['equipe'],
+  'src/components/dialogs/PaymentDialog.tsx': ['venda'],
   'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
   'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
   'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
-  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado', 'caixa-aberto', 'historico'],
+  'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado', 'caixa-aberto', 'historico', 'caixa-registradora'],
   'src/components/common/ActivityTypeIcon.tsx': [
     'calendario', 'calendario-confirmado', 'calendario-cancelado', 'calendario-reagendamento', 'calendario-horario',
     'lapis', 'venda', 'configuracao2', 'brilho', 'caixa-registradora', 'vazio-profissionais', 'user',
@@ -78,7 +88,7 @@ const TELAS: Record<string, string[]> = {
     'link-pagamento', 'aniversario', 'presente', 'orientacao-pos-atendimento', 'insumos', 'vazio-notificacoes',
   ],
   'src/components/common/NotificationCenter.tsx': ['vazio-notificacoes'],
-  'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx': ['caixa-fechado', 'caixa-aberto'],
+  'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx': ['caixa-fechado', 'caixa-aberto', 'historico'],
   'src/pages/admin/dashboard/AdminDashboardPage.tsx': [
     'calendario-agendar', 'brilho', 'adicionar-profissional', 'caixa-registradora', 'relatorios', 'configuracoes',
   ],
@@ -97,7 +107,7 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/cupons/AdminCuponsPage.tsx': ['copiar'],
   'src/features/clientes/InfoCliente.tsx': ['copiar', 'whatsapp', 'email', 'calendario'],
   'src/features/aniversarios/NascimentoCliente.tsx': ['aniversario'],
-  'src/pages/admin/produtos/AdminProdutosPage.tsx': ['adicionar', 'vazio-movimentos', 'vazio-produtos'],
+  'src/pages/admin/produtos/AdminProdutosPage.tsx': ['adicionar', 'vazio-movimentos', 'vazio-produtos', 'caixa-fechado', 'venda-produtos'],
   'src/pages/usuario/perfil/MeusProdutosPage.tsx': ['vazio-produtos'],
   'src/features/modelos/ListaModelosUI.tsx': ['copiar'],
   'src/pages/admin/assinatura/PagamentoCampos.tsx': ['copiar'],
@@ -345,6 +355,48 @@ describe('IconeSistema', () => {
       expect(fonte, id).toMatch(new RegExp(`id: '${id}'( as const)?, label: [^,]+, icon: <${icone} /> }`));
     }
     expect(fonte).not.toMatch(/from 'lucide-react'/);
+  });
+
+  it('Ficha › Informações: editar as observações da clínica com o lapis; aba Linha do tempo com historico', () => {
+    const obs = readFileSync(path.join(RAIZ, 'src/features/clientes/ObservacoesCliente.tsx'), 'utf8');
+    expect(obs).toMatch(/leftIcon=\{<Lapis \/>\} onClick=\{abrir\}/);
+    expect(obs).not.toMatch(/Pencil/);
+    const abas = readFileSync(path.join(RAIZ, 'src/features/clientes/iconesAbasFicha.tsx'), 'utf8');
+    expect(abas).toContain("export const LinhaTempo = iconeSistema('historico');");
+  });
+
+  it('Janelas: o ícone do título ilustrado (aprovados em 24/12)', () => {
+    const casos: [string, string, string][] = [
+      ["src/components/dialogs/PaymentDialog.tsx", "icon={<Venda />}", "icon={<Receipt className=\"h-6 w-6\" />}"],
+      ["src/components/dialogs/SwitchProfessionalDialog.tsx", "icon={<Equipe />}", "icon={<Users className=\"h-6 w-6\" />}"],
+      ["src/features/agenda/DialogosAgenda.tsx", "icon={<CaixaFechado />}", "icon={<Lock className=\"h-5 w-5\" />}"],
+      ["src/features/aniversarios/ParabensModal.tsx", "icon={<Aniversario />}", "icon={<PartyPopper className=\"h-5 w-5\" />}"],
+      ["src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx", "icon={<Historico />}", "icon={<History className=\"h-5 w-5\" />}"],
+      ["src/pages/admin/financeiro/AdminCaixaPage.tsx", "icon={icon ?? <CaixaRegistradora />}", "icon={icon ?? <Wallet className=\"h-5 w-5\" />}"],
+      ["src/features/clientes/ModaisCliente.tsx", "icon={<Pacotes />}", "icon={<Layers className=\"h-5 w-5\" />}"],
+      ["src/features/clientes/ModaisCliente.tsx", "icon={<VendaProdutos />}", "icon={<ShoppingBag className=\"h-5 w-5\" />}"],
+      ["src/pages/admin/clientes/AdminAddClientePage.tsx", "icon={<Email />}", "icon={<MailCheck className=\"h-6 w-6\" />}"],
+      ["src/components/admin/PendingAppointmentsCard.tsx", "icon={<CalendarioHorario />}", "icon={<CalendarClock className=\"h-5 w-5\" />}"],
+      ["src/pages/admin/BoasVindasPage.tsx", "icon={<Brilho />}", "icon={<Sparkles />}"],
+      ["src/pages/admin/produtos/AdminProdutosPage.tsx", "icon={<CaixaFechado />}", "icon={<Lock className=\"h-5 w-5\" />}"],
+      ["src/pages/admin/produtos/AdminProdutosPage.tsx", "icon={<VendaProdutos />}", "icon={<ShoppingBag className=\"h-5 w-5\" />}"],
+      ["src/components/admin/CategoriaFormModal.tsx", "icon={<VazioCategorias />}", "icon={<Folder className=\"h-5 w-5\" />}"],
+    ];
+    for (const [arquivo, novo, antigo] of casos) {
+      const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
+      expect(fonte, arquivo).toContain(novo);
+      expect(fonte, arquivo).not.toContain(antigo);
+    }
+  });
+
+  it('Primeiros passos: cada passo com o ícone ilustrado e o feito com correto', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/components/common/OnboardingChecklist.tsx'), 'utf8');
+    const passos: [string, string][] = [
+      ['service', 'Servicos'], ['prof', 'Equipe'], ['hours', 'Horarios'], ['identity', 'Clinica'], ['pay', 'Pagamento'], ['guide', 'Guia'],
+    ];
+    for (const [id, icone] of passos) expect(fonte, id).toMatch(new RegExp(`id: '${id}',[^}]*Icon: ${icone} }`));
+    expect(fonte).toContain('icone={p.feito ? <Correto /> : <p.Icon />}');
+    expect(fonte).toMatch(/import \{ X \} from 'lucide-react';/);
   });
 
   it('Caixa fechado (tela e histórico) com caixa-fechado', () => {

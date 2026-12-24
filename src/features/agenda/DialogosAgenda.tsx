@@ -1,7 +1,7 @@
 // Diálogos da agenda: pagamento, reagendar, trocar profissional, "não pago",
 // caixa fechado, mudar status e o recibo para imprimir.
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, Clock, Lock, UserX, XCircle } from 'lucide-react';
+import { CheckCircle, Clock, UserX, XCircle } from 'lucide-react';
 import { PaymentDialog } from '@/components/dialogs/PaymentDialog';
 import { AdminRescheduleModal } from '@/components/agenda/AdminRescheduleModal';
 import { SwitchProfessionalDialog } from '@/components/dialogs/SwitchProfessionalDialog';
@@ -15,6 +15,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import type { EscopoAgenda } from './useAgenda';
 import type { useAcoesAgenda } from './useAcoesAgenda';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const CaixaFechado = iconeSistema('caixa-fechado');
 
 /** Opções de "Alterar status" (todas as transições possíveis). */
 const STATUS_OPCOES: { value: AppointmentStatus; labelKey: string; icon: typeof CheckCircle; color: string }[] = [
@@ -98,7 +101,7 @@ export function DialogosAgenda({
         open={caixaFechado}
         onClose={() => fechar('caixaFechado')}
         title={tr('agenda.caixaClosedTitle')}
-        icon={<Lock className="h-5 w-5" />}
+        icon={<CaixaFechado />}
         size="sm"
         footer={
           ehAdmin ? (

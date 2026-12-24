@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { Users } from 'lucide-react';
 import { Modal } from './Modal';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +13,7 @@ import { useEvento } from '@/hooks/useEvento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const VazioProfissionais = iconeSistema('vazio-profissionais');
+const Equipe = iconeSistema('equipe');
 
 interface Props {
   open: boolean;
@@ -94,7 +94,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
         open={open}
         onClose={onClose}
         title={t('trocarProfissional.confirmTitle')}
-        icon={<Users className="h-6 w-6" />}
+        icon={<Equipe />}
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
@@ -119,7 +119,7 @@ export function SwitchProfessionalDialog({ open, appointment, onClose, onSwitche
       open={open}
       onClose={onClose}
       title={t('agendaVisao.switchProf')}
-      icon={<Users className="h-6 w-6" />}
+      icon={<Equipe />}
       size="md"
     >
       {loading ? (

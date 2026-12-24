@@ -1,7 +1,7 @@
 // Observações da clínica sobre a cliente (07/12/2026). Ficam por clínica em
 // clinica_cliente_notas: só a equipe desta clínica lê e grava, a cliente não vê.
 import { useEffect, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { clientsRepo } from '@/repositories/clients';
 import { Modal } from '@/components/dialogs/Modal';
@@ -11,6 +11,8 @@ import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
 
 /** Limite do banco (clinica_cliente_notas.observacoes). */
+const Lapis = iconeSistema('lapis');
+
 export const OBS_MAX = 5000;
 
 export function ObservacoesCliente({ clinicaId, clienteId }: { clinicaId: string; clienteId: string }) {
@@ -56,7 +58,7 @@ export function ObservacoesCliente({ clinicaId, clienteId }: { clinicaId: string
       <p className="eyebrow">{t('clienteDetalhe.notesEyebrow')}</p>
       <div className="mb-4 flex items-end justify-between gap-3">
         <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('comum.observacoes')}</h2>
-        <Button variant="outline" size="sm" leftIcon={<Pencil className="h-4 w-4" />} onClick={abrir} disabled={texto === null}>
+        <Button variant="outline" size="sm" leftIcon={<Lapis />} onClick={abrir} disabled={texto === null}>
           {t('comum.editar')}
         </Button>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Check, Clock, Compass, CreditCard, Sparkles, UserCog, X } from 'lucide-react';
+import { X } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { onboardingRepo, type OnboardingStatus } from '@/repositories/onboarding';
 import { guiaKey } from '@/lib/guia';
 import { MenuItem, MenuList } from '@/components/ui/MenuList';
@@ -10,6 +11,14 @@ import { useT } from '@/i18n';
 import { gravarLocal, lerLocal } from '@/lib/armazenamento';
 import { AtalhoMeuPlano } from './AtalhoMeuPlano';
 
+const Servicos = iconeSistema('vazio-procedimentos');
+const Equipe = iconeSistema('adicionar-profissional');
+const Horarios = iconeSistema('relogio');
+const Clinica = iconeSistema('clinicas');
+const Pagamento = iconeSistema('planos-cobrancas');
+const Guia = iconeSistema('bussula');
+const Correto = iconeSistema('correto');
+
 /** Marca de "fechado" por clínica: a lista some até tudo ficar pronto. */
 const dismissKey = (clinicaId: string) => `onboarding_dismissed_${clinicaId}`;
 
@@ -17,7 +26,7 @@ type Passo = {
   id: string;
   feito: boolean;
   to: string;
-  Icon: typeof Sparkles;
+  Icon: ReturnType<typeof iconeSistema>;
 };
 
 function lerGuiaFeito(userId: string | null): boolean {
@@ -61,12 +70,12 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
   if (fechado) return <AtalhoMeuPlano clinicaId={clinicaId} />;
 
   const passos: Passo[] = [
-    { id: 'service', feito: status.temServico, to: '/admin/servicos/novo', Icon: Sparkles },
-    { id: 'prof', feito: status.temProfissional, to: '/admin/profissionais/novo', Icon: UserCog },
-    { id: 'hours', feito: status.temHorario, to: '/admin/horarios', Icon: Clock },
-    { id: 'identity', feito: status.temIdentidade, to: '/admin/configuracoes/dados', Icon: Building2 },
-    { id: 'pay', feito: status.temPagamento, to: '/admin/configuracoes/pagamentos', Icon: CreditCard },
-    { id: 'guide', feito: lerGuiaFeito(userId), to: '/admin?guia=1', Icon: Compass },
+    { id: 'service', feito: status.temServico, to: '/admin/servicos/novo', Icon: Servicos },
+    { id: 'prof', feito: status.temProfissional, to: '/admin/profissionais/novo', Icon: Equipe },
+    { id: 'hours', feito: status.temHorario, to: '/admin/horarios', Icon: Horarios },
+    { id: 'identity', feito: status.temIdentidade, to: '/admin/configuracoes/dados', Icon: Clinica },
+    { id: 'pay', feito: status.temPagamento, to: '/admin/configuracoes/pagamentos', Icon: Pagamento },
+    { id: 'guide', feito: lerGuiaFeito(userId), to: '/admin?guia=1', Icon: Guia },
   ];
   const feitos = passos.filter((p) => p.feito).length;
   if (feitos === passos.length) return <AtalhoMeuPlano clinicaId={clinicaId} />;
@@ -101,7 +110,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
         {passos.map((p) => (
           <MenuItem
             key={p.id}
-            icone={p.feito ? <Check /> : <p.Icon />}
+            icone={p.feito ? <Correto /> : <p.Icon />}
             titulo={t(`primeirosPassos.${p.id}.title`)}
             descricao={p.feito ? t('primeirosPassos.done') : t(`primeirosPassos.${p.id}.desc`)}
             onClick={() => ir(p)}
