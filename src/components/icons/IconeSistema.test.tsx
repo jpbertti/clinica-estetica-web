@@ -65,7 +65,7 @@ const TELAS: Record<string, string[]> = {
     'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
   ],
   'src/features/clientes/ObservacoesCliente.tsx': ['lapis'],
-  'src/components/common/OnboardingChecklist.tsx': ['vazio-procedimentos', 'adicionar-profissional', 'relogio', 'clinicas', 'planos-cobrancas', 'bussula'],
+  'src/components/common/OnboardingChecklist.tsx': ['vazio-procedimentos', 'adicionar-profissional', 'relogio', 'clinicas', 'planos-cobrancas', 'bussula', 'correto'],
   'src/components/admin/CategoriaFormModal.tsx': ['vazio-categorias'],
   'src/pages/admin/BoasVindasPage.tsx': ['brilho'],
   'src/pages/admin/clientes/AdminAddClientePage.tsx': ['email'],
@@ -389,13 +389,14 @@ describe('IconeSistema', () => {
     }
   });
 
-  it('Primeiros passos: cada passo com o ícone ilustrado (o feito segue com o ✓)', () => {
+  it('Primeiros passos: cada passo com o ícone ilustrado e o feito com correto', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/components/common/OnboardingChecklist.tsx'), 'utf8');
     const passos: [string, string][] = [
       ['service', 'Servicos'], ['prof', 'Equipe'], ['hours', 'Horarios'], ['identity', 'Clinica'], ['pay', 'Pagamento'], ['guide', 'Guia'],
     ];
     for (const [id, icone] of passos) expect(fonte, id).toMatch(new RegExp(`id: '${id}',[^}]*Icon: ${icone} }`));
-    expect(fonte).toMatch(/import \{ Check, X \} from 'lucide-react';/);
+    expect(fonte).toContain('icone={p.feito ? <Correto /> : <p.Icon />}');
+    expect(fonte).toMatch(/import \{ X \} from 'lucide-react';/);
   });
 
   it('Caixa fechado (tela e histórico) com caixa-fechado', () => {
