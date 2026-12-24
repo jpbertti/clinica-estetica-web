@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Clock, Plus, Trash2, UserRound } from 'lucide-react';
+import { Clock, Trash2, UserRound } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
@@ -29,6 +29,7 @@ import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 
 const CalendarioAgendar = iconeSistema('calendario-agendar');
+const Adicionar = iconeSistema('adicionar');
 
 /** Dias da semana (0=Dom … 6=Sáb), na ordem natural da semana. */
 const DIAS = [0, 1, 2, 3, 4, 5, 6];
@@ -271,10 +272,10 @@ export default function AdminListaEsperaPage() {
         title={t('listaEspera.title')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={adicionar} className="sm:hidden" aria-label={t('comum.adicionar')}>
+            <Button leftIcon={<Adicionar />} onClick={adicionar} className="sm:hidden" aria-label={t('comum.adicionar')}>
               <span className="sr-only">{t('comum.adicionar')}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={adicionar} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={adicionar} className="hidden sm:inline-flex">
               {t('comum.adicionar')}
             </Button>
           </>
@@ -340,7 +341,7 @@ export default function AdminListaEsperaPage() {
           description={itens.length === 0 ? t('listaEspera.emptyDesc') : t('listaEspera.noResultsDesc')}
           action={
             itens.length === 0 ? (
-              <Button leftIcon={<Plus className="h-4 w-4" />} onClick={adicionar}>
+              <Button leftIcon={<Adicionar />} onClick={adicionar}>
                 {t('comum.adicionar')}
               </Button>
             ) : undefined

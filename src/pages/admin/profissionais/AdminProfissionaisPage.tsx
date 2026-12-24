@@ -9,7 +9,6 @@ import {
   Layers,
   MoreVertical,
   Pencil,
-  Plus,
   Sparkles,
   UserCog,
   Utensils,
@@ -29,6 +28,9 @@ import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/I
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
 
@@ -77,10 +79,10 @@ export default function AdminProfissionaisPage() {
         title={t('navegacao.profissionais')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('profissionaisAdmin.new')}>
+            <Button leftIcon={<Adicionar />} onClick={novo} className="sm:hidden" aria-label={t('profissionaisAdmin.new')}>
               <span className="sr-only">{t('profissionaisAdmin.new')}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={novo} className="hidden sm:inline-flex">
               {t('profissionaisAdmin.new')}
             </Button>
           </>
@@ -104,7 +106,7 @@ export default function AdminProfissionaisPage() {
           icon={<UserCog className="h-10 w-10" />}
           title={t('profissionaisAdmin.none')}
           action={
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
+            <Button leftIcon={<Adicionar />} onClick={novo}>
               {t('appCliente.register')}
             </Button>
           }

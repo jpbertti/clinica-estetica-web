@@ -250,8 +250,8 @@ describe('IconeSistema', () => {
 
   it('Detalhes da clínica: comodidades, formas de pagamento, redes e atalhos ilustrados', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/configuracoes/AdminDetalhesPage.tsx'), 'utf8');
-    // Do lucide ficam só o @ (rede sem ícone), o + e a lixeira; o Pix de traço sai.
-    expect(fonte).toMatch(/import \{ AtSign, Plus, Trash2 \} from 'lucide-react';/);
+    // Do lucide ficam só o @ (rede sem ícone) e a lixeira; o + é o adicionar e o Pix de traço sai.
+    expect(fonte).toMatch(/import \{ AtSign, Trash2 \} from 'lucide-react';/);
     expect(fonte).not.toMatch(/PixIcon|MarcaIcons/);
   });
 

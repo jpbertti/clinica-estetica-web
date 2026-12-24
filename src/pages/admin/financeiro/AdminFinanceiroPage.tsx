@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ChevronLeft, ChevronRight, Paperclip, Plus, Repeat, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Paperclip, Repeat, Wallet } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { caixaRepo } from '@/repositories/caixa';
 import { despesasRepo } from '@/repositories/despesas';
@@ -32,6 +32,9 @@ import { FluxoCaixa } from '@/features/financeiro/FluxoCaixa';
 import { ResultadoMes } from '@/features/financeiro/ResultadoMes';
 import { ComissoesFechamento } from '@/features/financeiro/ComissoesFechamento';
 import { Tabs } from '@/components/ui/Tabs';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 const COR_SITUACAO: Record<SituacaoDespesa, string> = {
   paga: 'bg-status-success-light text-status-success',
@@ -148,10 +151,10 @@ export default function AdminFinanceiroPage() {
           aba === 'pagar' && (
           <>
             {/* Celular: só ícone, para caber na linha do título */}
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={nova} className="sm:hidden" aria-label={t('financeiro.nova')}>
+            <Button leftIcon={<Adicionar />} onClick={nova} className="sm:hidden" aria-label={t('financeiro.nova')}>
               <span className="sr-only">{t('financeiro.nova')}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={nova} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={nova} className="hidden sm:inline-flex">
               {t('financeiro.nova')}
             </Button>
           </>
@@ -208,7 +211,7 @@ export default function AdminFinanceiroPage() {
           icon={<Wallet className="h-6 w-6" />}
           title={t('financeiro.vazioTitulo')}
           description={t('financeiro.vazioTexto')}
-          action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={nova}>{t('financeiro.nova')}</Button>}
+          action={<Button leftIcon={<Adicionar />} onClick={nova}>{t('financeiro.nova')}</Button>}
         />
       ) : (
         <div className="flex flex-col gap-8">

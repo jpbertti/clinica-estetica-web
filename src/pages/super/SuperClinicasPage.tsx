@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Building2, ChevronRight, Plus, Power } from 'lucide-react';
+import { Building2, ChevronRight, Power } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
 import type { ClinicaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -17,6 +17,9 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 type Filtro = 'todas' | 'ativas' | 'inativas';
 type Tom = 'success' | 'warning' | 'error' | 'info' | 'neutral';
@@ -81,10 +84,10 @@ export default function SuperClinicasPage() {
         subtitle={`${list.length} ${list.length === 1 ? t('superClinicas.registeredSingular') : t('superClinicas.registeredPlural')}`}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novaClinica} className="sm:hidden" aria-label={t('superClinicas.newClinic')}>
+            <Button leftIcon={<Adicionar />} onClick={novaClinica} className="sm:hidden" aria-label={t('superClinicas.newClinic')}>
               <span className="sr-only">{t('superClinicas.newClinic')}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novaClinica} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={novaClinica} className="hidden sm:inline-flex">
               {t('superClinicas.newClinic')}
             </Button>
           </>

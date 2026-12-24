@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Image as ImageIcon,
   Link2,
-  Plus,
   Tag,
   Trash2,
   X,
@@ -38,6 +37,7 @@ import { atualizarTelas } from '@/lib/queryClient';
 
 const Brilho = iconeSistema('brilho');
 const Pacotes = iconeSistema('vazio-pacotes');
+const Adicionar = iconeSistema('adicionar');
 
 interface EditState {
   id?: string;
@@ -204,10 +204,10 @@ export default function AdminGerenciadorPromocoesPage() {
         subtitle={t('promocoes.subtitle')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo} className="sm:hidden" aria-label={novoLabel}>
+            <Button leftIcon={<Adicionar />} onClick={addPromo} className="sm:hidden" aria-label={novoLabel}>
               <span className="sr-only">{novoLabel}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={addPromo} className="hidden sm:inline-flex">
               {novoLabel}
             </Button>
           </>
@@ -220,7 +220,7 @@ export default function AdminGerenciadorPromocoesPage() {
           title={t('promocoes.none')}
           description={t('promocoes.noneDesc')}
           action={
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={addPromo}>
+            <Button leftIcon={<Adicionar />} onClick={addPromo}>
               {novoLabel}
             </Button>
           }

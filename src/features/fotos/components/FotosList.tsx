@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Columns2, Images, Plus, Trash2 } from 'lucide-react';
+import { Columns2, Images, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { FotoSessaoModel } from '@/types/models';
 import { fotosAntesDepoisRepo } from '@/repositories';
@@ -12,6 +12,9 @@ import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
 import { fotosComparaveis } from '@/features/linhaTempo/linhaTempo';
 import { CompararFotos } from './CompararFotos';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 interface Props {
   fotos: FotoSessaoModel[];
@@ -64,7 +67,7 @@ export function FotosList({ fotos, canDelete, autoNew, onOpen, onNew, onChanged 
               {t('foto.comparar')}
             </Button>
           )}
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>
+          <Button leftIcon={<Adicionar />} onClick={onNew}>
             Nova sessão
           </Button>
         </div>

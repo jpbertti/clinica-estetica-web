@@ -5,7 +5,7 @@
 // sobre o preço. Grava depois do serviço salvo (salvar_receita_servico).
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { insumosRepo } from '@/repositories/insumos';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,9 @@ import { SecaoForm } from '@/components/common/SecaoForm';
 import { moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { custoDaReceita, custoUnitario, itensDaReceita, lerNumero, margem, type ItemReceita } from './insumos';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 export function ReceitaInsumos({
   itens,
@@ -115,7 +118,7 @@ export function ReceitaInsumos({
                 <Button
                   variant="outline"
                   size="sm"
-                  leftIcon={<Plus className="h-4 w-4" />}
+                  leftIcon={<Adicionar />}
                   onClick={() => onChange([...itens, { insumoId: '', quantidade: '' }])}
                 >
                   {t('insumos.receita.adicionar')}

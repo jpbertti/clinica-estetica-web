@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, TicketPercent } from 'lucide-react';
+import { TicketPercent } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo, type Cupom } from '@/repositories/cuponsClinica';
@@ -32,6 +32,7 @@ import { useI18n, useT } from '@/i18n';
 import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
+const Adicionar = iconeSistema('adicionar');
 
 const VAZIO: Cupom[] = [];
 
@@ -81,7 +82,7 @@ export default function AdminCuponsPage() {
         title={t('cupomClinica.titulo')}
         subtitle={t('cupomClinica.subtitulo')}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/cupons/novo`)} aria-label={t('cupomClinica.novo')}>
+          <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/cupons/novo`)} aria-label={t('cupomClinica.novo')}>
             <span className="hidden sm:inline">{t('cupomClinica.novo')}</span>
           </Button>
         }

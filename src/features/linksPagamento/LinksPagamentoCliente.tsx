@@ -3,7 +3,7 @@
 // já leva a cliente escolhida. Só aparece para quem tem Financeiro.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Link2, Plus } from 'lucide-react';
+import { Link2 } from 'lucide-react';
 import { linksPagamentoRepo, type LinkResumo } from '@/repositories/linksPagamento';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
@@ -14,6 +14,9 @@ import { hojeLocal } from '@/features/financeiro/despesas';
 import { dataBR, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { TOM_STATUS_LINK, statusEfetivo } from './linksPagamento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 export { Link2 as IconeLinks };
 
@@ -45,7 +48,7 @@ export function LinksPagamentoCliente({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
-        <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
+        <Button leftIcon={<Adicionar />} onClick={novo}>
           {t('link.novo')}
         </Button>
       </div>

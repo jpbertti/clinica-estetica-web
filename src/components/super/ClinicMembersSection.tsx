@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
-  Plus,
   Search,
   ShieldOff,
   Trash2,
@@ -25,6 +24,9 @@ import { SecaoForm } from '@/components/common/SecaoForm';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 type Member = Awaited<ReturnType<typeof clinicasRepo.listMembersOf>>[number];
 
@@ -103,7 +105,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         titulo={`${t('superClinicas.members')} · ${members.length}`}
         apoio={t('superClinicas.membersHint')}
         acao={
-          <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setAdding(true)}>
+          <Button variant="outline" size="sm" leftIcon={<Adicionar />} onClick={() => setAdding(true)}>
             {t('superClinicas.add')}
           </Button>
         }

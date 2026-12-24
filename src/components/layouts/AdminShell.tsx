@@ -34,7 +34,7 @@ const IC = {
   financeiro: iconeSistema('financeiro'),
   relatorios: iconeSistema('relatorios'),
   plano: iconeSistema('planos-cobrancas'),
-  config: iconeSistema('configuracoes'),
+  config: iconeSistema('configuracao2'),
   mais: iconeSistema('mais'),
   sair: iconeSistema('sair'),
 };

@@ -1,10 +1,13 @@
 // A lista "Para usar em casa" (o receituário, 14.4): cada linha tem o produto
 // e como usar. O produto vem do catálogo da clínica ou é escrito à mão.
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
 import { LIMITES, type ProdutoCasa } from './orientacoes';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 export function ProdutosCasaEditor({
   produtos,
@@ -56,7 +59,7 @@ export function ProdutosCasaEditor({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
-          leftIcon={<Plus className="h-4 w-4" />}
+          leftIcon={<Adicionar />}
           disabled={cheio}
           onClick={() => onChange([...produtos, { nome: '', uso: '' }])}
         >

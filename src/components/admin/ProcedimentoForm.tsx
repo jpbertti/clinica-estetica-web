@@ -3,7 +3,7 @@
  * Stand-alone — apenas controla state, salvamento é do parent.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Plus, Sparkles } from 'lucide-react';
+import { Camera, Sparkles } from 'lucide-react';
 import { ToggleTrack } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
@@ -17,6 +17,9 @@ import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblioteca';
 import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { CategoriaFormModal } from './CategoriaFormModal';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 type TFn = (k: string) => string;
 
@@ -180,7 +183,7 @@ export function ProcedimentoForm({
                 onClick={() => setNovaCategoria(true)}
                 className="flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
               >
-                <Plus className="h-4 w-4" aria-hidden />
+                <Adicionar />
                 {t('servicos.newCategory')}
               </button>
             </div>

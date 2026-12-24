@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Eye, Pencil, Plus } from 'lucide-react';
+import { Eye, Pencil } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo } from '@/repositories';
@@ -22,6 +22,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
 const Equipe = iconeSistema('equipe');
+const Adicionar = iconeSistema('adicionar');
 
 type Aba = 'editar' | 'previa';
 
@@ -191,7 +192,7 @@ export default function ModeloFichaEditorPage() {
                   onMove={(dir) => moveSection(i, dir)}
                 />
               ))}
-              <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addSection} className="w-full">
+              <Button variant="outline" leftIcon={<Adicionar />} onClick={addSection} className="w-full">
                 {t('modelos.addSection')}
               </Button>
             </div>

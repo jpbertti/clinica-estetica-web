@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, Images, Lock, Plus, Save, Trash2 } from 'lucide-react';
+import { ChevronRight, Images, Lock, Save, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, evolucoesRepo, fotosAntesDepoisRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -40,6 +40,9 @@ import { LeituraEvolucao } from '@/features/evolucao/LeituraEvolucao';
 import { insumosRepo, type LoteInsumo } from '@/repositories/insumos';
 import { EstoqueDoProduto } from '@/features/insumos/EstoqueDoProduto';
 import type { InsumoResumo } from '@/features/insumos/insumos';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 interface Form {
   procedimento: string;
@@ -415,7 +418,7 @@ function FormularioEvolucao({
           );
         })}
         {form.produtos.length < LIMITES.produtos && (
-          <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => muda('produtos', [...form.produtos, produtoVazio()])}>
+          <Button variant="outline" leftIcon={<Adicionar />} onClick={() => muda('produtos', [...form.produtos, produtoVazio()])}>
             {t('evolucao.addProduto')}
           </Button>
         )}
@@ -457,7 +460,7 @@ function FormularioEvolucao({
           </div>
         ))}
         {form.parametros.length < LIMITES.parametros && (
-          <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => muda('parametros', [...form.parametros, parametroVazio()])}>
+          <Button variant="outline" leftIcon={<Adicionar />} onClick={() => muda('parametros', [...form.parametros, parametroVazio()])}>
             {t('evolucao.addParametro')}
           </Button>
         )}

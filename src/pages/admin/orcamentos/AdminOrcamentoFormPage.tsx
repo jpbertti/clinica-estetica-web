@@ -47,6 +47,9 @@ import { humanizeError } from '@/lib/errors';
 import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 let seq = 0;
 const novaChave = () => `i${++seq}`;
@@ -267,10 +270,10 @@ export default function AdminOrcamentoFormPage() {
               <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t(tituloItens(itens))}</h2>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatalogo('procedimentos')}>
+              <Button variant="outline" leftIcon={<Adicionar />} onClick={() => setCatalogo('procedimentos')}>
                 {t('orcamento.adicionarItem')}
               </Button>
-              <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setCatalogo('produtos')}>
+              <Button variant="outline" leftIcon={<Adicionar />} onClick={() => setCatalogo('produtos')}>
                 {t('orcamento.adicionarProdutos')}
               </Button>
             </div>

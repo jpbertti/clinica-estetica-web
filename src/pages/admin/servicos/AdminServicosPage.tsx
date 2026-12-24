@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 import {
   Folder,
   Layers,
-  Plus,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -28,6 +27,9 @@ import { Tabs } from '@/components/ui/Tabs';
 import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { CategoriaFormModal, type Categoria } from '@/components/admin/CategoriaFormModal';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -139,10 +141,10 @@ export default function AdminServicosPage() {
         title={t('navegacao.servicos')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={novoLabel}>
+            <Button leftIcon={<Adicionar />} onClick={novo} className="sm:hidden" aria-label={novoLabel}>
               <span className="sr-only">{novoLabel}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={novo} className="hidden sm:inline-flex">
               {novoLabel}
             </Button>
           </>
@@ -316,7 +318,7 @@ function CategoriasList({
         icon={<Folder />}
         title={t('servicos.noCategories')}
         description={t('servicos.noCategoriesDesc')}
-        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('servicos.newCategory')}</Button>}
+        action={<Button leftIcon={<Adicionar />} onClick={onNew}>{t('servicos.newCategory')}</Button>}
       />
     );
   return (
@@ -368,7 +370,7 @@ function ProcedimentosList({
       <EmptyState
         icon={<Sparkles />}
         title={t('servicos.noProcedures')}
-        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('servicos.newProcedure')}</Button>}
+        action={<Button leftIcon={<Adicionar />} onClick={onNew}>{t('servicos.newProcedure')}</Button>}
       />
     );
   const catName = (id?: string | null) => categorias.find((c) => c.id === id)?.nome ?? t('comum.semCategoria');
@@ -435,7 +437,7 @@ function PacotesList({
       <EmptyState
         icon={<Layers />}
         title={t('servicos.noPackages')}
-        action={<Button leftIcon={<Plus className="h-4 w-4" />} onClick={onNew}>{t('servicos.newPackage')}</Button>}
+        action={<Button leftIcon={<Adicionar />} onClick={onNew}>{t('servicos.newPackage')}</Button>}
       />
     );
   return (

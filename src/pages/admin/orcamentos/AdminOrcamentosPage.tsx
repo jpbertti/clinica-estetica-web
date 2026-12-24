@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Plus } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { orcamentosRepo, type OrcamentoResumo } from '@/repositories/orcamentos';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -34,6 +34,9 @@ import {
   type AbaOrcamentos,
 } from '@/features/orcamentos/orcamentos';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 const VAZIO: OrcamentoResumo[] = [];
 
@@ -146,7 +149,7 @@ export default function AdminOrcamentosPage() {
         subtitle={t('orcamento.subtitulo')}
         actions={
           podeCriar ? (
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/orcamentos/novo`)} aria-label={t('orcamento.novo')}>
+            <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/orcamentos/novo`)} aria-label={t('orcamento.novo')}>
               <span className="hidden sm:inline">{t('orcamento.novo')}</span>
             </Button>
           ) : undefined

@@ -6,7 +6,6 @@
 import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { insumosRepo } from '@/repositories/insumos';
@@ -24,6 +23,7 @@ import { dataBR } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 
 const Insumos = iconeSistema('insumos');
+const Adicionar = iconeSistema('adicionar');
 const VAZIO: InsumoResumo[] = [];
 type Aba = 'ativos' | 'inativos';
 
@@ -60,7 +60,7 @@ export default function AdminInsumosPage() {
         title={t('insumos.titulo')}
         subtitle={t('insumos.subtitulo')}
         actions={
-          <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => navigate(`${base}/insumos/novo`)} aria-label={t('insumos.novo')}>
+          <Button leftIcon={<Adicionar />} onClick={() => navigate(`${base}/insumos/novo`)} aria-label={t('insumos.novo')}>
             <span className="hidden sm:inline">{t('insumos.novo')}</span>
           </Button>
         }

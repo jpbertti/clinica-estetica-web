@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { AtSign, Plus, Trash2 } from 'lucide-react';
+import { AtSign, Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { useAppConfig, type Comodidades, type FormasPagamento, type RedeSocial } from '@/stores/appConfig';
@@ -36,6 +36,7 @@ const Youtube = iconeSistema('youtube');
 const Linkedin = iconeSistema('linkedin');
 const Relogio = iconeSistema('relogio');
 const Localizacao = iconeSistema('localizacao');
+const Adicionar = iconeSistema('adicionar');
 
 const COMODIDADES: Array<{ key: keyof Comodidades; labelKey: string; icon: ComponentType<{ className?: string }> }> = [
   { key: 'wifi', labelKey: 'Wi-Fi', icon: Wifi },
@@ -205,10 +206,10 @@ export default function AdminDetalhesPage() {
           titulo={t('detalhesClinica.social')}
           acao={
             <>
-              <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addRede} className="sm:hidden" aria-label={novaRede}>
+              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addRede} className="sm:hidden" aria-label={novaRede}>
                 <span className="sr-only">{novaRede}</span>
               </Button>
-              <Button size="sm" variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={addRede} className="hidden sm:inline-flex">
+              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addRede} className="hidden sm:inline-flex">
                 {novaRede}
               </Button>
             </>

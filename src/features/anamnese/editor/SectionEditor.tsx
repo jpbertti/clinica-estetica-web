@@ -1,11 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Stethoscope, Trash2, User } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Stethoscope, Trash2, User } from 'lucide-react';
 import type { FichaAudience, FieldDef, SectionDef } from '../schema/types';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { FieldEditor } from './FieldEditor';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 interface Props {
   section: SectionDef;
@@ -109,7 +112,7 @@ export function SectionEditor({ section, index, count, onChange, onRemove, onMov
           )}
 
           <div>
-            <Button variant="outline" size="sm" leftIcon={<Plus className="h-4 w-4" />} onClick={addField}>
+            <Button variant="outline" size="sm" leftIcon={<Adicionar />} onClick={addField}>
               Adicionar pergunta
             </Button>
           </div>

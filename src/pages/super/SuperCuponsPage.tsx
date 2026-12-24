@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Check, MoreVertical, Pencil, Plus, Power, Ticket, Trash2 } from 'lucide-react';
+import { Check, MoreVertical, Pencil, Power, Ticket, Trash2 } from 'lucide-react';
 import { couponsRepo, type CupomInput } from '@/repositories/coupons';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import type { CicloCobranca, CupomModel, CupomTipo, PlanoModel } from '@/types/models';
@@ -22,6 +22,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 type Filtro = 'todos' | 'ativos' | 'inativos';
 type Duracao = 'primeira' | 'n' | 'todas';
@@ -162,10 +165,10 @@ export default function SuperCuponsPage() {
         subtitle={t('superCupons.subtitle')}
         actions={
           <>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('superCupons.new')}>
+            <Button leftIcon={<Adicionar />} onClick={novo} className="sm:hidden" aria-label={t('superCupons.new')}>
               <span className="sr-only">{t('superCupons.new')}</span>
             </Button>
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+            <Button leftIcon={<Adicionar />} onClick={novo} className="hidden sm:inline-flex">
               {t('superCupons.new')}
             </Button>
           </>
@@ -189,7 +192,7 @@ export default function SuperCuponsPage() {
           icon={<Ticket className="h-10 w-10" />}
           title={t('superCupons.empty')}
           action={
-            <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
+            <Button leftIcon={<Adicionar />} onClick={novo}>
               {t('superCupons.new')}
             </Button>
           }

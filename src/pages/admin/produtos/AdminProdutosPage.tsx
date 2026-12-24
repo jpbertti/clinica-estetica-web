@@ -40,6 +40,9 @@ import { humanizeError } from '@/lib/errors';
 import type { MovimentoProduto } from '@/repositories/products';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Adicionar = iconeSistema('adicionar');
 
 type Tab = 'estoque' | 'historico';
 
@@ -158,10 +161,10 @@ export default function AdminProdutosPage() {
             </Button>
             {!isProf && (
               <>
-                <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="sm:hidden" aria-label={t('produtos.new')}>
+                <Button leftIcon={<Adicionar />} onClick={novo} className="sm:hidden" aria-label={t('produtos.new')}>
                   <span className="sr-only">{t('produtos.new')}</span>
                 </Button>
-                <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo} className="hidden sm:inline-flex">
+                <Button leftIcon={<Adicionar />} onClick={novo} className="hidden sm:inline-flex">
                   {t('produtos.new')}
                 </Button>
               </>
@@ -212,7 +215,7 @@ export default function AdminProdutosPage() {
               title={t('produtos.none')}
               action={
                 isProf ? undefined : (
-                  <Button leftIcon={<Plus className="h-4 w-4" />} onClick={novo}>
+                  <Button leftIcon={<Adicionar />} onClick={novo}>
                     {t('appCliente.register')}
                   </Button>
                 )
