@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useLocation } from 'react-router-dom';
 import { Clock, Trash2, UserRound } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
-import { notificationsRepo, professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
+import { professionalsRepo, servicesRepo, waitlistRepo } from '@/repositories';
+import { useEncaixar } from '@/features/listaEspera/useEncaixar';
 import { useAuth } from '@/stores/auth';
 import type { ProfessionalModel, ProfileModel, ServiceModel, WaitlistModel } from '@/types/models';
 
@@ -86,10 +86,8 @@ function DayChips({
 }
 
 export default function AdminListaEsperaPage() {
-  const navigate = useNavigate();
   const t = useT();
   const profBack = useProfBack();
-  const isProf = useLocation().pathname.startsWith('/profissional');
   const { userId, clinicaAtivaId } = useAuth();
 
   const [busy, setBusy] = useState(false);
@@ -176,35 +174,11 @@ export default function AdminListaEsperaPage() {
 
   // Encaixar: marca como encaixado, avisa o cliente e leva para criar o
   // agendamento já com cliente/serviço/profissional pré-selecionados.
+  const encaixarItem = useEncaixar();
   const encaixar = async (item: WaitlistModel) => {
     setBusy(true);
     try {
-      await waitlistRepo.updateStatus(item.id, 'encaixado');
-      if (clinicaAtivaId) {
-        notificationsRepo
-          .create({
-            userId: item.clienteId,
-            clinicaId: clinicaAtivaId,
-            titulo: t('listaEspera.slotTitle'),
-            mensagem: `${t('listaEspera.slotMsgA')}${item.servicoNome ? ` ${t('listaEspera.slotMsgFor')} ${item.servicoNome}` : ''}${t('listaEspera.slotMsgB')}`,
-            tipo: 'agendamento',
-            metadata: { listaEsperaId: item.id },
-          })
-          .catch(() => { /* best-effort */ });
-      }
-      toast.success(t('listaEspera.fitted'));
-      navigate(isProf ? '/profissional/novo-agendamento' : '/admin/agendamentos/novo', {
-        state: {
-          waitlist: {
-            clienteId: item.clienteId,
-            clienteNome: item.clienteNome,
-            servicoId: item.servicoId,
-            profissionalId: item.profissionalId,
-          },
-        },
-      });
-    } catch (e) {
-      toast.error(humanizeError(e, t('listaEspera.fitError')));
+      await encaixarItem(item);
     } finally {
       setBusy(false);
     }

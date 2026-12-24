@@ -293,6 +293,12 @@ export type Database = {
           reembolso_pendente: boolean
           politica_taxa: Json | null
           sinal_exigido_ate: string | null
+          presenca_confirmada_em: string | null
+          presenca_confirmada_por: string | null
+          presenca_aviso_em: string | null
+          remarcado_em: string | null
+          liberado_em: string | null
+          liberado_por: string | null
           servico_id: string
           sessao_numero: number | null
           sessao_pacote_consumida: boolean
@@ -330,6 +336,12 @@ export type Database = {
           reembolso_pendente?: boolean
           politica_taxa?: Json | null
           sinal_exigido_ate?: string | null
+          presenca_confirmada_em?: string | null
+          presenca_confirmada_por?: string | null
+          presenca_aviso_em?: string | null
+          remarcado_em?: string | null
+          liberado_em?: string | null
+          liberado_por?: string | null
           servico_id: string
           sessao_numero?: number | null
           sessao_pacote_consumida?: boolean
@@ -366,6 +378,12 @@ export type Database = {
           reembolso_pendente?: boolean
           politica_taxa?: Json | null
           sinal_exigido_ate?: string | null
+          presenca_confirmada_em?: string | null
+          presenca_confirmada_por?: string | null
+          presenca_aviso_em?: string | null
+          remarcado_em?: string | null
+          liberado_em?: string | null
+          liberado_por?: string | null
           servico_id?: string
           sessao_numero?: number | null
           sessao_pacote_consumida?: boolean
@@ -2990,6 +3008,8 @@ export type Database = {
           ativo: boolean
           atualizado_em: string
           clinica_id: string
+          confirmacao_ativa: boolean
+          confirmacao_prazo_horas: number
           criado_em: string
           id: string
           template_mensagem: string
@@ -2999,6 +3019,8 @@ export type Database = {
           antecedencia_horas?: number
           ativo?: boolean
           atualizado_em?: string
+          confirmacao_ativa?: boolean
+          confirmacao_prazo_horas?: number
           clinica_id: string
           criado_em?: string
           id?: string
@@ -3008,6 +3030,8 @@ export type Database = {
           antecedencia_horas?: number
           ativo?: boolean
           atualizado_em?: string
+          confirmacao_ativa?: boolean
+          confirmacao_prazo_horas?: number
           clinica_id?: string
           criado_em?: string
           id?: string
@@ -5520,6 +5544,50 @@ export type Database = {
         }
         Returns: undefined
       }
+      confirmar_presenca: {
+        Args: { p_agendamento: string }
+        Returns: Json
+      }
+      confirmar_presenca_clinica: {
+        Args: { p_agendamento: string }
+        Returns: Json
+      }
+      sem_confirmacao: {
+        Args: { p_clinica: string }
+        Returns: {
+          agendamento_id: string
+          aviso_em: string
+          cliente_id: string
+          cliente_nome: string | null
+          cliente_telefone: string | null
+          data_hora: string
+          lembrete_em: string | null
+          profissional_id: string
+          profissional_nome: string | null
+          servico_id: string
+          servico_nome: string | null
+          status: string
+        }[]
+      }
+      liberar_horario: {
+        Args: { p_agendamento: string }
+        Returns: Json
+      }
+      lista_espera_para_horario: {
+        Args: { p_agendamento: string }
+        Returns: {
+          cliente_id: string
+          cliente_nome: string | null
+          cliente_telefone: string | null
+          criado_em: string
+          espera_id: string
+          mesma_profissional: boolean
+          mesmo_servico: boolean
+          preferencia: string | null
+          profissional_nome: string | null
+          servico_nome: string | null
+        }[]
+      }
       minha_situacao_faltas: {
         Args: { p_clinica: string }
         Returns: Json
@@ -6068,6 +6136,12 @@ export type Database = {
           reembolso_pendente: boolean
           politica_taxa: Json | null
           sinal_exigido_ate: string | null
+          presenca_confirmada_em: string | null
+          presenca_confirmada_por: string | null
+          presenca_aviso_em: string | null
+          remarcado_em: string | null
+          liberado_em: string | null
+          liberado_por: string | null
           servico_id: string
           sessao_numero: number | null
           sessao_pacote_consumida: boolean

@@ -32,8 +32,11 @@ import { horaMin } from '@/utils/format';
 import { seloAgendamento } from '@/utils/seloPagamento';
 import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { confirmacaoRepo } from '@/repositories/confirmacao';
+import { podeConfirmarPresenca } from '@/features/confirmacao/confirmacao';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
+const CalendarioConfirmado = iconeSistema('calendario-confirmado');
 
 const EMPTY_APPTS: AppointmentModel[] = [];
 const EMPTY_PROMOS: PromotionModel[] = [];
@@ -144,6 +147,19 @@ export default function AgendaPage() {
     }
   };
 
+  const confirmarPresenca = async (id: string) => {
+    setUpdating(id);
+    try {
+      await confirmacaoRepo.confirmarPresenca(id);
+      toast.success(t('presenca.confirmadaToast'));
+      await refetch();
+    } catch (e) {
+      toast.error(humanizeError(e, t('presenca.erroConfirmar')));
+    } finally {
+      setUpdating(null);
+    }
+  };
+
   const gruposProximos = useMemo(() => agruparPorDia(upcoming, t, lang), [upcoming, t, lang]);
   const gruposHistorico = useMemo(() => agruparPorDia(history, t, lang), [history, t, lang]);
   const grupos = tab === 'proximos' ? gruposProximos : gruposHistorico;
@@ -187,6 +203,7 @@ export default function AgendaPage() {
                       updating={updating === a.id}
                       onAbrir={() => navigate('/detalhes-agendamento', { state: { appointment: a } })}
                       onStatus={(s) => updateStatus(a.id, s)}
+                      onConfirmar={() => confirmarPresenca(a.id)}
                       onVerAvaliacao={setAvaliacao}
                     />
                   ))}
@@ -250,6 +267,7 @@ function LinhaAgendamento({
   updating,
   onAbrir,
   onStatus,
+  onConfirmar,
   onVerAvaliacao,
 }: {
   a: Appt;
@@ -257,6 +275,7 @@ function LinhaAgendamento({
   updating: boolean;
   onAbrir: () => void;
   onStatus: (s: 'concluido' | 'ausente') => void;
+  onConfirmar: () => void;
   onVerAvaliacao: (e: EvaluationModel) => void;
 }) {
   const t = useT();
@@ -297,6 +316,12 @@ function LinhaAgendamento({
         </Button>
       </div>
     );
+  } else if (!isStaff && podeConfirmarPresenca(a)) {
+    acao = (
+      <Button size="sm" variant="outline" leftIcon={<CalendarioConfirmado />} loading={updating} onClick={onConfirmar}>
+        {t('presenca.confirmar')}
+      </Button>
+    );
   } else if (cancelado) {
     acao = (
       <button type="button" onClick={() => navigate('/clinicas')} className="link-action text-sm">
@@ -326,6 +351,9 @@ function LinhaAgendamento({
           {a.pacoteNome && <LinhaInfo icone={<Package />} texto={a.pacoteNome} />}
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Selo className={CLASSES_TOM[tomStatusAgendamento(status)]}>{rotuloStatus(status, t)}</Selo>
+            {!cancelado && !concluido && a.presencaConfirmadaEm && (
+              <Selo className="bg-primary/10 text-primary">{t('presenca.confirmada')}</Selo>
+            )}
             {selo && (
               <Selo className={selo.tipo === 'parcial' ? 'bg-soft-gold text-accent' : 'bg-primary/10 text-primary'}>
                 <BadgeCheck />

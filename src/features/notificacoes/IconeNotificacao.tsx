@@ -45,6 +45,8 @@ const ILUSTRADO: Record<string, Icone> = {
   aniversario: Aniversario,
   orientacoes: Orientacoes,
   insumos_alerta: Insumos,
+  sem_confirmacao: CalendarioHorario,
+  horario_liberado: CalendarioCancelado,
 };
 
 /** Ainda sem desenho combinado: seguem de traço. Os demais (o antigo sino) usam vazio-notificacoes. */

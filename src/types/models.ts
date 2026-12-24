@@ -315,6 +315,11 @@ export interface AppointmentModel {
   valorComissao?: number | null;
   /** Cliente cancelou depois de pagar: a clínica precisa reembolsar. */
   reembolsoPendente?: boolean;
+  /** Presença confirmada (item 13.6): quando e por quem; só o servidor grava. */
+  presencaConfirmadaEm?: string | null;
+  presencaConfirmadaPor?: 'cliente' | 'clinica' | null;
+  /** Quando a clínica foi avisada de que a cliente não confirmou o lembrete. */
+  presencaAvisoEm?: string | null;
   /** Quanto entrou pelo pagamento online (só o servidor grava). */
   valorPagoOnline?: number | null;
   /** Sessão de um pacote pago online. */
@@ -814,6 +819,10 @@ export interface LembretesConfigModel {
   antecedenciaHoras: number;
   /** Texto com placeholders: {{cliente}} {{clinica}} {{servico}} {{profissional}} {{data}} {{hora}} */
   templateMensagem: string;
+  /** Confirmação inteligente (item 13.6): avisa a clínica quando a cliente não confirma. */
+  confirmacaoAtiva: boolean;
+  /** Horas para a cliente responder ao lembrete (1 a 48). */
+  confirmacaoPrazoHoras: number;
 }
 
 /** Registro de um lembrete (tentativa de) enviado — histórico/auditoria. */

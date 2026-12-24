@@ -122,6 +122,8 @@ export const ICONES_SISTEMA_USADOS = [
   'vazio-fichas-cliente',
   'horario-trabalho',
   'horario-almoco',
+  'telefone',
+  'lista-espera',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];
