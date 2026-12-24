@@ -23,6 +23,7 @@ const TELAS: Record<string, string[]> = {
   'src/components/common/AtalhoMeuPlano.tsx': ['cartao'],
   'src/components/layouts/ProfissionalShell.tsx': ['adicionar'],
   'src/pages/admin/profissionais/AdminProfissionaisPage.tsx': ['adicionar', 'lapis', 'brilho', 'vazio-pacotes', 'horario-trabalho', 'horario-almoco'],
+  'src/pages/admin/profissionais/AdminEditProfissionalPage.tsx': ['brilho', 'vazio-pacotes', 'horario-almoco'],
   'src/components/admin/PendingAppointmentsCard.tsx': ['vazio-agenda'],
   'src/components/agenda/NovoAgendamentoForm.tsx': ['vazio-clientes'],
   'src/features/clientes/ListasCliente.tsx': ['vazio-sacola'],

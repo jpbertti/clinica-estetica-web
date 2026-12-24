@@ -56,3 +56,11 @@ describe('Profissionais: menu dos 3 pontos', () => {
     expect(cls).not.toContain('h-10');
   });
 });
+
+describe('Editar dados do profissional: atalhos ilustrados', () => {
+  it('vincular serviços brilho, vincular pacotes vazio-pacotes, horário de almoço horario-almoco', () => {
+    const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/profissionais/AdminEditProfissionalPage.tsx'), 'utf8');
+    for (const nome of ['brilho', 'vazio-pacotes', 'horario-almoco']) expect(fonte, nome).toContain(`iconeSistema('${nome}')`);
+    expect(fonte).not.toMatch(/\b(Sparkles|Layers|Utensils)\b/);
+  });
+});
