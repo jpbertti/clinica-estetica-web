@@ -79,6 +79,31 @@ clientes.forEach((c, i) => {
   }
 });
 
+// Política de faltas (13.2): ligada na clínica demo, e a primeira cliente com
+// duas faltas (uma com taxa pendente) e um cancelamento fora do prazo com valor
+// a devolver. Ocorrências gravadas direto, como o gatilho gravaria.
+try {
+  sql(`INSERT INTO public.politica_faltas (clinica_id, sinal_ativo, sinal_faltas, bloqueio_ativo, bloqueio_faltas, taxa_ativa, taxa_tipo, taxa_valor, taxa_na_falta)
+       VALUES (${lit(clinica)}, true, 2, true, 3, true, 'percentual', 30, true) ON CONFLICT (clinica_id) DO NOTHING`);
+  const [s, p] = servicos[0].split('|');
+  for (const [dia, status, tipo, taxa, abatida, devolver, taxaStatus] of [
+    [-20, 'no_show', 'falta', 45, 0, 0, 'pendente'],
+    [-45, 'no_show', 'falta', null, 0, 0, null],
+    [-30, 'cancelado', 'cancelamento_tardio', 30, 30, 70, 'quitada'],
+  ]) {
+    const ag = sql(`INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status, reembolso_pendente)
+       SELECT ${lit(clinica)}, ${lit(cliente)}, ${lit(p)}, s.id,
+              (((now() AT TIME ZONE '${FUSO}')::date + ${dia}) + time '11:00') AT TIME ZONE '${FUSO}',
+              (((now() AT TIME ZONE '${FUSO}')::date + ${dia - 3}) AT TIME ZONE '${FUSO}'), s.preco, ${lit(status)}, ${devolver > 0}
+         FROM public.servicos s WHERE s.id = ${lit(s)} RETURNING id`);
+    sql(`INSERT INTO public.faltas_ocorrencias (clinica_id, cliente_id, agendamento_id, tipo, data_hora, taxa_valor, taxa_abatida, devolver, taxa_status)
+       SELECT clinica_id, cliente_id, id, ${lit(tipo)}, data_hora, ${taxa ?? 'NULL'}, ${abatida}, ${devolver}, ${taxaStatus ? lit(taxaStatus) : 'NULL'}
+         FROM public.agendamentos WHERE id = ${lit(ag)}`);
+  }
+} catch (e) {
+  console.log(`faltas puladas: ${String(e.stderr ?? e.message).split('\n')[0]}`);
+}
+
 // Agenda em tela cheia: amanhã é um dia cheio, com atendimentos de até cinco
 // profissionais em horários e status variados (gatilhos desligados só aqui, para
 // a regra de conflito não recusar os encaixes).
@@ -797,6 +822,7 @@ const ADMIN = [
   ...(cliente ? [['admin-cliente-detalhe', `/admin/clientes/${cliente}`]] : []),
   ...(agEvolucaoFechada ? [['admin-cliente-evolucoes', `/admin/clientes/${cliente}?tab=evolucoes`]] : []),
   ...(cliente ? [['admin-cliente-linha', `/admin/clientes/${cliente}?tab=linha`]] : []),
+  ...(cliente ? [['admin-cliente-faltas', `/admin/clientes/${cliente}?tab=faltas`]] : []),
   ...(orientacaoLer ? [['admin-cliente-orientacoes', `/admin/clientes/${cliente}?tab=orientacoes`]] : []),
   ...(orientacaoLer ? [['admin-orientacoes-atendimento', `/admin/clientes/${cliente}/orientacoes/${agEvolucaoAberta}`]] : []),
   ...(modeloOrientacao ? [['admin-modelos-orientacao', '/admin/modelos-orientacao']] : []),
@@ -997,6 +1023,7 @@ const ADMIN = [
   ['admin-configuracoes', '/admin/configuracoes'],
   ['admin-config-dados', '/admin/configuracoes/dados'],
   ['admin-config-pagamentos', '/admin/configuracoes/pagamentos'],
+  ['admin-config-taxas', '/admin/configuracoes/taxas'],
   ['admin-horarios', '/admin/horarios'],
   ['admin-promocoes', '/admin/promocoes'],
   ['admin-fidelidade', '/admin/fidelidade'],

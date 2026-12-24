@@ -327,6 +327,8 @@ export interface AppointmentModel {
 
   /** Concluído e ainda sem evolução registrada (item 11.3; só a agenda preenche). */
   evolucaoPendente?: boolean;
+  /** Faltas da cliente nos últimos 12 meses (item 13.2; só a agenda preenche). */
+  faltasCliente?: number;
 }
 
 export interface ServiceModel {

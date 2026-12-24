@@ -8,6 +8,7 @@ import { professionalsRepo } from '@/repositories/professionals';
 import { caixaRepo } from '@/repositories/caixa';
 import { evolucoesRepo } from '@/repositories/evolucoes';
 import { evolucaoPendente } from '@/features/evolucao/evolucao';
+import { faltasRepo } from '@/repositories/faltas';
 import type { AppointmentModel, AppointmentStatus, ProfessionalModel } from '@/types/models';
 import { groupByDay, type AgendaBlock, type LunchTime } from '@/components/agenda/AgendaViews';
 import { humanizeError } from '@/lib/errors';
@@ -173,6 +174,9 @@ export function useAgenda({
         const com = await evolucoesRepo.agendamentosComEvolucao(concluidos).catch(() => null);
         if (com) appointments = appointments.map((a) => ({ ...a, evolucaoPendente: evolucaoPendente(a, com, a.id) }));
       }
+      // Clientes com faltas ganham o selo (item 13.2). Falhou: segue sem o selo.
+      const faltas = await faltasRepo.porCliente(cId, appointments.map((a) => a.clienteId).filter(Boolean)).catch(() => null);
+      if (faltas?.size) appointments = appointments.map((a) => ({ ...a, faltasCliente: faltas.get(a.clienteId) ?? 0 }));
       return { activeCaixaId: caixaId, lunch, agendaBlocks, lunchByProf, blocksByProf, openHour, closeHour, appointments };
     },
   });

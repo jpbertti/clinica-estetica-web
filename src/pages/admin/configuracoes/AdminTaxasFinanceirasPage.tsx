@@ -15,6 +15,11 @@ import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { faltasRepo } from '@/repositories/faltas';
+import { pagamentosRepo } from '@/repositories/pagamentos';
+import { PoliticaFaltasSecao } from '@/features/faltas/PoliticaFaltasSecao';
+import { validarPolitica, type PoliticaFaltas } from '@/features/faltas/faltas';
 
 const CalendarioCancelado = iconeSistema('calendario-cancelado');
 
@@ -35,6 +40,21 @@ export default function AdminTaxasFinanceirasPage() {
   const [taxaPix, setTaxaPix] = useState(config.taxaPix);
   const [descontoMaximo, setDescontoMaximo] = useState(config.descontoMaximoPercentual);
   const [prazoCancelamento, setPrazoCancelamento] = useState(config.prazoCancelamentoHoras);
+  const qc = useQueryClient();
+  // Política de faltas (13.2): rascunho só depois de mexer; até lá vale a salva.
+  const [politicaEditada, setPoliticaEditada] = useState<PoliticaFaltas | null>(null);
+  const { data: politicaSalva, isLoading: carregandoPolitica } = useQuery({
+    queryKey: ['politicaFaltas', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => faltasRepo.politica(clinicaAtivaId as string),
+  });
+  const { data: cfgPagamento } = useQuery({
+    queryKey: ['pagamentosConfig', clinicaAtivaId],
+    enabled: !!clinicaAtivaId,
+    queryFn: () => pagamentosRepo.getConfig(clinicaAtivaId as string),
+  });
+  const politica = politicaEditada ?? politicaSalva;
+  const pagamentoOnline = !!cfgPagamento && cfgPagamento.ativo && cfgPagamento.provedor === 'asaas';
 
   const carregarConfig = useEvento(() => {
     if (config.loaded) return;
@@ -63,6 +83,11 @@ export default function AdminTaxasFinanceirasPage() {
       toast.error(t('taxa.cancelRange'));
       return;
     }
+    const erroPolitica = politicaEditada ? validarPolitica(politicaEditada) : null;
+    if (erroPolitica) {
+      toast.error(t(erroPolitica));
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -78,6 +103,11 @@ export default function AdminTaxasFinanceirasPage() {
         return;
       }
       await configuracoesRepo.atualizar(config.id, payload);
+      if (politicaEditada && clinicaAtivaId) {
+        await faltasRepo.salvarPolitica(clinicaAtivaId, politicaEditada);
+        await qc.invalidateQueries({ queryKey: ['politicaFaltas', clinicaAtivaId] });
+        setPoliticaEditada(null);
+      }
       await config.loadConfig(clinicaAtivaId);
       toast.success(t('taxa.saved'));
     } catch (e) {
@@ -87,7 +117,7 @@ export default function AdminTaxasFinanceirasPage() {
     }
   };
 
-  if (loading) return <Loading variant="formulario" linhas={4} />;
+  if (loading || carregandoPolitica) return <Loading variant="formulario" linhas={4} />;
 
   const lista = 'divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card';
 
@@ -148,6 +178,15 @@ export default function AdminTaxasFinanceirasPage() {
             />
           </div>
         </SecaoForm>
+
+        {politica && (
+          <PoliticaFaltasSecao
+            valor={politica}
+            onChange={setPoliticaEditada}
+            prazoHoras={prazoCancelamento}
+            pagamentoOnline={pagamentoOnline}
+          />
+        )}
       </div>
 
       <StickyActionBar>
