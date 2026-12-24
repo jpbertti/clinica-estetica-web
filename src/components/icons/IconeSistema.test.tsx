@@ -56,7 +56,7 @@ const TELAS: Record<string, string[]> = {
   'src/pages/admin/configuracoes/AdminFidelidadePage.tsx': [
     'vazio-fidelidade', 'vazio-movimentos', 'calendario-confirmado', 'produtos', 'vazio-pacotes',
   ],
-  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao'],
+  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao', 'correto'],
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
   'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
@@ -65,6 +65,9 @@ const TELAS: Record<string, string[]> = {
     'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
   ],
   'src/features/clientes/ObservacoesCliente.tsx': ['lapis'],
+  'src/features/financeiro/ComissoesFechamento.tsx': ['correto'],
+  'src/features/financeiro/PagarDespesaModal.tsx': ['correto'],
+  'src/features/satisfacao/ParaRetornar.tsx': ['correto'],
   'src/components/common/OnboardingChecklist.tsx': ['vazio-procedimentos', 'adicionar-profissional', 'relogio', 'clinicas', 'planos-cobrancas', 'bussula', 'correto'],
   'src/components/admin/CategoriaFormModal.tsx': ['vazio-categorias'],
   'src/pages/admin/BoasVindasPage.tsx': ['brilho'],
@@ -397,6 +400,20 @@ describe('IconeSistema', () => {
     for (const [id, icone] of passos) expect(fonte, id).toMatch(new RegExp(`id: '${id}',[^}]*Icon: ${icone} }`));
     expect(fonte).toContain('icone={p.feito ? <Correto /> : <p.Icon />}');
     expect(fonte).toMatch(/import \{ X \} from 'lucide-react';/);
+  });
+
+  it('Concluído com correto: fechar comissão, pagar despesa, resolver retorno e chave do pagamento online', () => {
+    const casos: [string, string[]][] = [
+      ['src/features/financeiro/ComissoesFechamento.tsx', ['leftIcon={<Correto />} onClick={() => setFechando(true)}', 'icon={<Correto />}']],
+      ['src/features/financeiro/PagarDespesaModal.tsx', ['icon={<Correto />}']],
+      ['src/features/satisfacao/ParaRetornar.tsx', ['leftIcon={<Correto />} onClick={() => setResolvendo(l)}', 'icon={<Correto />}']],
+      ['src/pages/admin/configuracoes/AdminPagamentosPage.tsx', ['<Correto />']],
+    ];
+    for (const [arquivo, trechos] of casos) {
+      const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
+      for (const trecho of trechos) expect(fonte, arquivo).toContain(trecho);
+      expect(fonte, arquivo).not.toMatch(/CheckCircle2/);
+    }
   });
 
   it('Caixa fechado (tela e histórico) com caixa-fechado', () => {
