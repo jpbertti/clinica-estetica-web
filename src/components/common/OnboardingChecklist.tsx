@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
@@ -42,8 +42,11 @@ function lerGuiaFeito(userId: string | null): boolean {
  * Primeiros passos no Painel: o que vale configurar logo no começo. Tudo é opcional;
  * a lista mostra o que já foi feito (consulta o banco) e pode ser fechada no X.
  * Some sozinha quando todos os passos estão prontos; no lugar dela fica o atalho Meu plano.
+ *
+ * `acoes` (as Ações rápidas do Painel) entram na ordem combinada com o usuário: com a lista
+ * aberta, logo abaixo dela; com a lista fechada ou pronta, em primeiro e o Meu plano depois.
  */
-export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
+export function OnboardingChecklist({ clinicaId, acoes }: { clinicaId: string; acoes?: ReactNode }) {
   const navigate = useNavigate();
   const t = useT();
   const userId = useAuth((s) => s.userId);
@@ -66,8 +69,14 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
     };
   }, [clinicaId]);
 
-  if (!status) return null;
-  if (fechado) return <AtalhoMeuPlano clinicaId={clinicaId} />;
+  const comPlano = (
+    <>
+      {acoes}
+      <AtalhoMeuPlano clinicaId={clinicaId} />
+    </>
+  );
+  if (!status) return <>{acoes}</>;
+  if (fechado) return comPlano;
 
   const passos: Passo[] = [
     { id: 'service', feito: status.temServico, to: '/admin/servicos/novo', Icon: Servicos },
@@ -78,7 +87,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
     { id: 'guide', feito: lerGuiaFeito(userId), to: '/admin?guia=1', Icon: Guia },
   ];
   const feitos = passos.filter((p) => p.feito).length;
-  if (feitos === passos.length) return <AtalhoMeuPlano clinicaId={clinicaId} />;
+  if (feitos === passos.length) return comPlano;
 
   const fechar = () => {
     gravarLocal(dismissKey(clinicaId), '1'); // sem armazenamento: só não lembra
@@ -92,31 +101,34 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
   };
 
   return (
-    <section>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="eyebrow">{t('primeirosPassos.eyebrow')}</p>
-          <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('primeirosPassos.title')}</h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            {t('primeirosPassos.progress', { feitos, total: passos.length })}
-          </p>
+    <>
+      <section>
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="eyebrow">{t('primeirosPassos.eyebrow')}</p>
+            <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{t('primeirosPassos.title')}</h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              {t('primeirosPassos.progress', { feitos, total: passos.length })}
+            </p>
+          </div>
+          <button type="button" onClick={fechar} className="icon-btn -mr-2 shrink-0" aria-label={t('primeirosPassos.close')} title={t('primeirosPassos.close')}>
+            <X className="h-5 w-5" />
+          </button>
         </div>
-        <button type="button" onClick={fechar} className="icon-btn -mr-2 shrink-0" aria-label={t('primeirosPassos.close')} title={t('primeirosPassos.close')}>
-          <X className="h-5 w-5" />
-        </button>
-      </div>
 
-      <MenuList>
-        {passos.map((p) => (
-          <MenuItem
-            key={p.id}
-            icone={p.feito ? <Correto /> : <p.Icon />}
-            titulo={t(`primeirosPassos.${p.id}.title`)}
-            descricao={p.feito ? t('primeirosPassos.done') : t(`primeirosPassos.${p.id}.desc`)}
-            onClick={() => ir(p)}
-          />
-        ))}
-      </MenuList>
-    </section>
+        <MenuList>
+          {passos.map((p) => (
+            <MenuItem
+              key={p.id}
+              icone={p.feito ? <Correto /> : <p.Icon />}
+              titulo={t(`primeirosPassos.${p.id}.title`)}
+              descricao={p.feito ? t('primeirosPassos.done') : t(`primeirosPassos.${p.id}.desc`)}
+              onClick={() => ir(p)}
+            />
+          ))}
+        </MenuList>
+      </section>
+      {acoes}
+    </>
   );
 }
