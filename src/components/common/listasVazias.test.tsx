@@ -103,7 +103,7 @@ describe('listas vazias ilustradas', () => {
     // nenhuma lista vazia destes arquivos fica sem ícone (a caixa padrão)
     const semIcone = [...fonte.matchAll(/<EmptyState\b(?:[^>]|=>)*?\/?>/g)].filter((b) => !/icon=/.test(b[0]));
     expect(semIcone.map((b) => b[0].slice(0, 80)), arquivo).toEqual(
-      semIcone.filter((b) => /humanizeError|loadError|Erro|erro|naoEncontrad|notFound/.test(b[0])).map((b) => b[0].slice(0, 80)),
+      semIcone.filter((b) => /humanizeError|loadError|erro|naoEncontrad|notFound/i.test(b[0])).map((b) => b[0].slice(0, 80)),
     );
   });
 
