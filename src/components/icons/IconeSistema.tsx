@@ -23,6 +23,7 @@ export const ICONES_SISTEMA_USADOS = [
   'whatsapp',
   'email',
   'bussula',
+  'correto',
   'vazio-lista-espera',
   'vazio-procedimentos',
   'retorno-cliente',

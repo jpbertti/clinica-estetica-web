@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { onboardingRepo, type OnboardingStatus } from '@/repositories/onboarding';
 import { guiaKey } from '@/lib/guia';
@@ -17,6 +17,7 @@ const Horarios = iconeSistema('relogio');
 const Clinica = iconeSistema('clinicas');
 const Pagamento = iconeSistema('planos-cobrancas');
 const Guia = iconeSistema('bussula');
+const Correto = iconeSistema('correto');
 
 /** Marca de "fechado" por clínica: a lista some até tudo ficar pronto. */
 const dismissKey = (clinicaId: string) => `onboarding_dismissed_${clinicaId}`;
@@ -109,7 +110,7 @@ export function OnboardingChecklist({ clinicaId }: { clinicaId: string }) {
         {passos.map((p) => (
           <MenuItem
             key={p.id}
-            icone={p.feito ? <Check /> : <p.Icon />}
+            icone={p.feito ? <Correto /> : <p.Icon />}
             titulo={t(`primeirosPassos.${p.id}.title`)}
             descricao={p.feito ? t('primeirosPassos.done') : t(`primeirosPassos.${p.id}.desc`)}
             onClick={() => ir(p)}
