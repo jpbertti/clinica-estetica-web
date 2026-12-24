@@ -206,10 +206,10 @@ export default function AdminDetalhesPage() {
           titulo={t('detalhesClinica.social')}
           acao={
             <>
-              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addRede} className="sm:hidden" aria-label={novaRede}>
+              <Button size="sm" leftIcon={<Adicionar />} onClick={addRede} className="sm:hidden" aria-label={novaRede}>
                 <span className="sr-only">{novaRede}</span>
               </Button>
-              <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={addRede} className="hidden sm:inline-flex">
+              <Button size="sm" leftIcon={<Adicionar />} onClick={addRede} className="hidden sm:inline-flex">
                 {novaRede}
               </Button>
             </>
@@ -277,7 +277,7 @@ export default function AdminDetalhesPage() {
               icone={<Localizacao />}
               titulo={t('detalhesClinica.addressContact')}
               descricao={t('detalhesClinica.addressContactDesc')}
-              onClick={() => navigate('/admin/configuracoes/dados', { state: { voltar: '/admin/configuracoes/detalhes' } })}
+              onClick={() => navigate('/admin/configuracoes/dados', { state: { voltar: '/admin/configuracoes/detalhes', foco: 'endereco' } })}
             />
           </MenuList>
         </SecaoForm>

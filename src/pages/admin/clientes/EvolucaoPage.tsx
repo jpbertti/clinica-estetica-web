@@ -418,7 +418,7 @@ function FormularioEvolucao({
           );
         })}
         {form.produtos.length < LIMITES.produtos && (
-          <Button variant="outline" leftIcon={<Adicionar />} onClick={() => muda('produtos', [...form.produtos, produtoVazio()])}>
+          <Button leftIcon={<Adicionar />} onClick={() => muda('produtos', [...form.produtos, produtoVazio()])}>
             {t('evolucao.addProduto')}
           </Button>
         )}
@@ -460,7 +460,7 @@ function FormularioEvolucao({
           </div>
         ))}
         {form.parametros.length < LIMITES.parametros && (
-          <Button variant="outline" leftIcon={<Adicionar />} onClick={() => muda('parametros', [...form.parametros, parametroVazio()])}>
+          <Button leftIcon={<Adicionar />} onClick={() => muda('parametros', [...form.parametros, parametroVazio()])}>
             {t('evolucao.addParametro')}
           </Button>
         )}

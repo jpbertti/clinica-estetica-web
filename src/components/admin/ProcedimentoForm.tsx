@@ -18,6 +18,7 @@ import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblio
 import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { CategoriaFormModal } from './CategoriaFormModal';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { Button } from '@/components/ui/Button';
 
 const Adicionar = iconeSistema('adicionar');
 
@@ -178,14 +179,9 @@ export function ProcedimentoForm({
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
               <label className="label mb-0" htmlFor="procf-categoria">{t('procedimentoForm.category')}</label>
-              <button
-                type="button"
-                onClick={() => setNovaCategoria(true)}
-                className="flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                <Adicionar />
+              <Button size="sm" leftIcon={<Adicionar />} onClick={() => setNovaCategoria(true)}>
                 {t('servicos.newCategory')}
-              </button>
+              </Button>
             </div>
             <select
               id="procf-categoria"

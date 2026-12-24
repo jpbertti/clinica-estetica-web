@@ -3,6 +3,7 @@ import type { OptionDef } from '../schema/types';
 import { slugify } from '../schema/validate';
 import { Input } from '@/components/ui/Input';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { Button } from '@/components/ui/Button';
 
 const Adicionar = iconeSistema('adicionar');
 
@@ -46,13 +47,9 @@ export function OptionsEditor({ options, onChange }: Props) {
           </div>
         ))}
       </div>
-      <button
-        type="button"
-        onClick={add}
-        className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline"
-      >
-        <Adicionar /> Adicionar opção
-      </button>
+      <Button size="sm" leftIcon={<Adicionar />} onClick={add} className="mt-2">
+        Adicionar opção
+      </Button>
     </div>
   );
 }

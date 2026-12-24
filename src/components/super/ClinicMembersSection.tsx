@@ -105,7 +105,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
         titulo={`${t('superClinicas.members')} · ${members.length}`}
         apoio={t('superClinicas.membersHint')}
         acao={
-          <Button variant="outline" size="sm" leftIcon={<Adicionar />} onClick={() => setAdding(true)}>
+          <Button size="sm" leftIcon={<Adicionar />} onClick={() => setAdding(true)}>
             {t('superClinicas.add')}
           </Button>
         }

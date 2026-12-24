@@ -174,10 +174,10 @@ export function BotaoNovoBloqueio({ onClick }: { onClick: () => void }) {
   const label = t('profissional.config.newBlock');
   return (
     <>
-      <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={onClick} className="sm:hidden" aria-label={label}>
+      <Button size="sm" leftIcon={<Adicionar />} onClick={onClick} className="sm:hidden" aria-label={label}>
         <span className="sr-only">{label}</span>
       </Button>
-      <Button size="sm" variant="outline" leftIcon={<Adicionar />} onClick={onClick} className="hidden sm:inline-flex">
+      <Button size="sm" leftIcon={<Adicionar />} onClick={onClick} className="hidden sm:inline-flex">
         {label}
       </Button>
     </>

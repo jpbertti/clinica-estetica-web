@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Building2, Camera, Loader2, Mail, MapPin, Phone, Star } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
@@ -34,6 +34,9 @@ const Clinica = iconeSistema('clinicas');
 export default function AdminDadosClinicaPage() {
   const navigate = useNavigate();
   const voltarPara = useVoltarPara('/admin/configuracoes');
+  // Vindo de "Endereço e contato" (Detalhes da clínica), a tela abre já no endereço.
+  const foco = (useLocation().state as { foco?: string } | null)?.foco;
+  const enderecoRef = useRef<HTMLElement>(null);
   const t = useT();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
@@ -220,6 +223,10 @@ export default function AdminDadosClinicaPage() {
     }
   };
 
+  useEffect(() => {
+    if (!loading && foco === 'endereco') enderecoRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [loading, foco]);
+
   if (loading) return <Loading />;
 
   return (
@@ -289,7 +296,7 @@ export default function AdminDadosClinicaPage() {
           </div>
         </section>
 
-        <section>
+        <section id="endereco" ref={enderecoRef} className="scroll-mt-24">
           <p className="eyebrow">{t('configuracoes.addressEyebrow')}</p>
           <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('configuracoes.address')}</h2>
           <div className="flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card">

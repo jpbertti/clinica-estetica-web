@@ -112,7 +112,7 @@ export function SectionEditor({ section, index, count, onChange, onRemove, onMov
           )}
 
           <div>
-            <Button variant="outline" size="sm" leftIcon={<Adicionar />} onClick={addField}>
+            <Button size="sm" leftIcon={<Adicionar />} onClick={addField}>
               Adicionar pergunta
             </Button>
           </div>

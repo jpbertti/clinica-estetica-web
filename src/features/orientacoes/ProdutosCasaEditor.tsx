@@ -58,7 +58,6 @@ export function ProdutosCasaEditor({
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          variant="outline"
           leftIcon={<Adicionar />}
           disabled={cheio}
           onClick={() => onChange([...produtos, { nome: '', uso: '' }])}

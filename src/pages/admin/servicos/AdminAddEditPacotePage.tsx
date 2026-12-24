@@ -316,14 +316,9 @@ export default function AdminAddEditPacotePage() {
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="label mb-0" htmlFor="pacf-categoria">{t('procedimentoForm.category')}</label>
-                <button
-                  type="button"
-                  onClick={() => setNovaCategoria(true)}
-                  className="flex min-h-10 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  <Adicionar />
+                <Button size="sm" leftIcon={<Adicionar />} onClick={() => setNovaCategoria(true)}>
                   {t('servicos.newCategory')}
-                </button>
+                </Button>
               </div>
               <select
                 id="pacf-categoria"

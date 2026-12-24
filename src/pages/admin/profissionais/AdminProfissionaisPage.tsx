@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -6,10 +6,7 @@ import {
   CalendarClock,
   Check,
   ChevronRight,
-  Layers,
   MoreVertical,
-  Pencil,
-  Sparkles,
   UserCog,
   Utensils,
   X,
@@ -23,14 +20,17 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
-import { cn } from '@/lib/cn';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+import { MenuSuspenso } from '@/components/ui/MenuSuspenso';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
+const Lapis = iconeSistema('lapis');
+const Brilho = iconeSistema('brilho');
+const Pacotes = iconeSistema('vazio-pacotes');
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
 
@@ -139,6 +139,8 @@ function ProfessionalCard({
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
+  const botaoMenuRef = useRef<HTMLButtonElement>(null);
+  const fecharMenu = useCallback(() => setMenuOpen(false), []);
   const isAdmin = prof.tipo === 'admin' || prof.tipo === 'administrador';
   const isActive = prof.ativo !== false;
 
@@ -165,8 +167,9 @@ function ProfessionalCard({
         </>
       }
       menu={
-        <div className={cn('relative', menuOpen && 'z-30')}>
+        <div>
           <button
+            ref={botaoMenuRef}
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
             className="icon-btn"
@@ -175,15 +178,12 @@ function ProfessionalCard({
           >
             <MoreVertical className="h-5 w-5" />
           </button>
-          {menuOpen && (
-            <>
-              <div role="presentation" className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 z-50 mt-1 w-56 rounded-xl border border-divider bg-bg-card py-1 shadow-elev">
-                <MenuItem icon={<Pencil className="h-4 w-4" />} onClick={() => { setMenuOpen(false); editar(); }}>
+          <MenuSuspenso aberto={menuOpen} ancoraRef={botaoMenuRef} onFechar={fecharMenu}>
+                <MenuItem icon={<Lapis />} onClick={() => { setMenuOpen(false); editar(); }}>
                   {t('profissionaisAdmin.editData')}
                 </MenuItem>
                 <MenuItem
-                  icon={<Sparkles className="h-4 w-4" />}
+                  icon={<Brilho />}
                   onClick={() => {
                     setMenuOpen(false);
                     if (blockIfInactive()) return;
@@ -193,7 +193,7 @@ function ProfessionalCard({
                   {t('profissionaisAdmin.linkServices')}
                 </MenuItem>
                 <MenuItem
-                  icon={<Layers className="h-4 w-4" />}
+                  icon={<Pacotes />}
                   onClick={() => {
                     setMenuOpen(false);
                     if (blockIfInactive()) return;
@@ -231,9 +231,7 @@ function ProfessionalCard({
                 >
                   {isActive ? t('profissionaisAdmin.inactivate') : t('profissionaisAdmin.activate')}
                 </MenuItem>
-              </div>
-            </>
-          )}
+          </MenuSuspenso>
         </div>
       }
       rodape={
