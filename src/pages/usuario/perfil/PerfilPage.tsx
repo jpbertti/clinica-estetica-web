@@ -6,38 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { clientsRepo } from '@/repositories/clients';
 import { perfilRepo } from '@/repositories/perfil';
 import { PEDIDOS_VINCULO_KEY } from '@/components/common/PedidosVinculoCard';
-import {
-  Bell,
-  BellOff,
-  Building2,
-  Cake,
-  CalendarCheck,
-  IdCard,
-  Camera,
-  CalendarClock,
-  CalendarDays,
-  ClipboardList,
-  Coins,
-  Download,
-  FileSignature,
-  HeartPulse,
-  HelpCircle,
-  Images,
-  LogOut,
-  Lock,
-  Mail,
-  Megaphone,
-  NotebookPen,
-  ReceiptText,
-  Package,
-  Pencil,
-  Phone,
-  ShieldCheck,
-  ShoppingBag,
-  Star,
-  Trash2,
-  User,
-} from 'lucide-react';
+import { Bell, BellOff, Camera, CalendarClock, CalendarDays, Download, Megaphone, Pencil, ShieldCheck, Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
@@ -49,13 +19,37 @@ import { Spinner } from '@/components/ui/Spinner';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { TopoFolhas } from '@/components/common/TopoFolhas';
 import { Button } from '@/components/ui/Button';
-import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { ConfirmDialog, confirmar } from '@/components/dialogs/ConfirmDialog';
 import toast from 'react-hot-toast';
 import { COLOR_WHITE } from '@/theme/tokens';
 
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
+
+const Sair = iconeSistema('sair');
+const Excluir = iconeSistema('excluir');
+const Baixar = iconeSistema('download');
+const DuasEtapas = iconeSistema('duas-etapas');
+const TrocarSenha = iconeSistema('trocar-senha');
+const Clinicas = iconeSistema('clinicas');
+const Suporte = iconeSistema('suporte');
+const Avaliacoes = iconeSistema('vazio-avaliacoes');
+const Orcamentos = iconeSistema('orcamentos');
+const Orientacao = iconeSistema('orientacao-pos-atendimento');
+const Evolucao = iconeSistema('minha-evolucao');
+const FotosAntesDepois = iconeSistema('antes-depois-fotos');
+const Termo = iconeSistema('termo-consentimento');
+const Fichas = iconeSistema('vazio-fichas-cliente');
+const Fidelidade = iconeSistema('vazio-fidelidade');
+const Pacotes = iconeSistema('vazio-pacotes');
+const VendaProdutos = iconeSistema('venda-produtos');
+const Usuario = iconeSistema('user');
+const Email = iconeSistema('email');
+const Telefone = iconeSistema('telefone');
+const Aniversario = iconeSistema('aniversario');
+const Documento = iconeSistema('documento');
+const Confirmados = iconeSistema('calendario-confirmado');
 
 type Dados = { nome: string; email: string; telefone: string; nascimento: string };
 
@@ -213,13 +207,24 @@ export default function PerfilPage() {
       if (telefone.length < 10) return setEditError(t('appCliente.perfil.invalidPhone'));
       mudou.telefone = telefone;
     }
-    if (form.nascimento !== (userNascimento ?? '')) {
+    // A data de nascimento entra uma vez só: depois de salva, não muda mais.
+    if (!userNascimento && form.nascimento) {
       if (!nascimentoValido(form.nascimento, hojeLocal())) return setEditError(t('appCliente.perfil.invalidBirth'));
-      mudou.dataNascimento = form.nascimento || null;
+      mudou.dataNascimento = form.nascimento;
     }
     if (Object.keys(mudou).length === 0) {
       setEditando(false);
       return;
+    }
+
+    if (mudou.dataNascimento) {
+      const ok = await confirmar({
+        title: t('appCliente.perfil.birthConfirmTitle'),
+        message: t('appCliente.perfil.birthConfirmBody', { data: dataBR(mudou.dataNascimento) }),
+        confirmLabel: t('appCliente.perfil.birthConfirmOk'),
+        cancelLabel: t('comum.voltar'),
+      });
+      if (!ok) return;
     }
 
     setUpdating(true);
@@ -309,34 +314,34 @@ export default function PerfilPage() {
             <div className="mt-4 divide-y divide-divider rounded-2xl bg-bg-card shadow-card">
               <dl className="grid divide-y divide-divider md:grid-cols-3 md:divide-x md:divide-y-0">
                 <InfoCelula
-                  icone={<User />}
+                  icone={<Usuario />}
                   label={t('appCliente.perfil.fullName')}
                   value={userNome ?? t('appCliente.prod.notInformed')}
                 />
                 <InfoCelula
-                  icone={<Mail />}
+                  icone={<Email />}
                   label={t('senha.emailLabel')}
                   value={userEmail ?? t('appCliente.prod.notInformed')}
                 />
                 <InfoCelula
-                  icone={<Phone />}
+                  icone={<Telefone />}
                   label={t('appCliente.perfil.phoneLabel')}
                   value={userTelefone ? mascaraTelefone(userTelefone) : t('appCliente.prod.notInformed')}
                 />
               </dl>
               <dl className="grid divide-y divide-divider md:grid-cols-3 md:divide-x md:divide-y-0">
                 <InfoCelula
-                  icone={<Cake />}
+                  icone={<Aniversario />}
                   label={t('appCliente.perfil.birthLabel')}
                   value={userNascimento ? dataBR(userNascimento) : t('appCliente.prod.notInformed')}
                 />
                 <InfoCelula
-                  icone={<IdCard />}
+                  icone={<Documento />}
                   label={t('appCliente.perfil.cpfLabel')}
                   value={cpf === undefined ? '…' : cpfOculto(cpf) ?? t('appCliente.prod.notInformed')}
                 />
                 <InfoCelula
-                  icone={<CalendarCheck />}
+                  icone={<Confirmados />}
                   label={t('appCliente.perfil.servicesDone')}
                   value={
                     atendimentos === undefined
@@ -358,16 +363,16 @@ export default function PerfilPage() {
             <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('navegacao.configuracoes')}</h2>
             <div className="flex flex-col gap-6">
               <MenuList variante="grade" grupo={t('appCliente.perfil.grpHistory')}>
-                <MenuItem icone={<ShoppingBag />} titulo={t('appCliente.prod.title')} descricao={t('appCliente.perfil.subProducts')} onClick={() => navigate('/meus-produtos')} />
-                <MenuItem icone={<Package />} titulo={t('appCliente.pkg.title')} descricao={t('appCliente.perfil.subPackages')} onClick={() => navigate('/meus-pacotes')} />
-                <MenuItem icone={<Coins />} titulo={t('appCliente.fid.title')} descricao={t('appCliente.fid.subtitle')} onClick={() => navigate('/fidelidade')} />
-                <MenuItem icone={<ClipboardList />} titulo={t('appCliente.fichas.title')} descricao={t('appCliente.perfil.subForms')} onClick={() => navigate('/minhas-fichas')} />
-                <MenuItem icone={<FileSignature />} titulo={t('appCliente.termos.title')} descricao={t('appCliente.perfil.subTerms')} onClick={() => navigate('/meus-termos')} />
-                <MenuItem icone={<Images />} titulo={t('appCliente.fotos.title')} descricao={t('appCliente.perfil.subPhotos')} onClick={() => navigate('/minhas-fotos')} />
-                <MenuItem icone={<NotebookPen />} titulo={t('appCliente.evolucoes.title')} descricao={t('appCliente.perfil.subEvolucoes')} onClick={() => navigate('/minhas-evolucoes')} />
-                <MenuItem icone={<HeartPulse />} titulo={t('orientacoes.minhasTitulo')} descricao={t('orientacoes.menuSubCliente')} onClick={() => navigate('/minhas-orientacoes')} />
-                <MenuItem icone={<ReceiptText />} titulo={t('orcamento.meusTitulo')} descricao={t('appCliente.perfil.subOrcamentos')} onClick={() => navigate('/meus-orcamentos')} />
-                <MenuItem icone={<Star />} titulo={t('appCliente.perfil.reviewHistory')} descricao={t('appCliente.perfil.reviewHistorySub')} onClick={() => navigate('/historico-avaliacoes')} />
+                <MenuItem icone={<VendaProdutos />} titulo={t('appCliente.prod.title')} descricao={t('appCliente.perfil.subProducts')} onClick={() => navigate('/meus-produtos')} />
+                <MenuItem icone={<Pacotes />} titulo={t('appCliente.pkg.title')} descricao={t('appCliente.perfil.subPackages')} onClick={() => navigate('/meus-pacotes')} />
+                <MenuItem icone={<Fidelidade />} titulo={t('appCliente.fid.title')} descricao={t('appCliente.fid.subtitle')} onClick={() => navigate('/fidelidade')} />
+                <MenuItem icone={<Fichas />} titulo={t('appCliente.fichas.title')} descricao={t('appCliente.perfil.subForms')} onClick={() => navigate('/minhas-fichas')} />
+                <MenuItem icone={<Termo />} titulo={t('appCliente.termos.title')} descricao={t('appCliente.perfil.subTerms')} onClick={() => navigate('/meus-termos')} />
+                <MenuItem icone={<FotosAntesDepois />} titulo={t('appCliente.fotos.title')} descricao={t('appCliente.perfil.subPhotos')} onClick={() => navigate('/minhas-fotos')} />
+                <MenuItem icone={<Evolucao />} titulo={t('appCliente.evolucoes.title')} descricao={t('appCliente.perfil.subEvolucoes')} onClick={() => navigate('/minhas-evolucoes')} />
+                <MenuItem icone={<Orientacao />} titulo={t('orientacoes.minhasTitulo')} descricao={t('orientacoes.menuSubCliente')} onClick={() => navigate('/minhas-orientacoes')} />
+                <MenuItem icone={<Orcamentos />} titulo={t('orcamento.meusTitulo')} descricao={t('appCliente.perfil.subOrcamentos')} onClick={() => navigate('/meus-orcamentos')} />
+                <MenuItem icone={<Avaliacoes />} titulo={t('appCliente.perfil.reviewHistory')} descricao={t('appCliente.perfil.reviewHistorySub')} onClick={() => navigate('/historico-avaliacoes')} />
               </MenuList>
 
               <MenuList grupo={t('appCliente.perfil.grpApp')}>
@@ -397,24 +402,24 @@ export default function PerfilPage() {
                     <MenuItem icone={<ShieldCheck />} titulo={t('appCliente.perfil.backPanel')} descricao={t('appCliente.perfil.backPanelSub')} onClick={() => navigate('/admin')} />
                   </>
                 )}
-                <MenuItem icone={<HelpCircle />} titulo={t('appCliente.help.title')} descricao={t('appCliente.perfil.helpSub')} onClick={() => navigate('/ajuda-suporte')} />
+                <MenuItem icone={<Suporte />} titulo={t('appCliente.help.title')} descricao={t('appCliente.perfil.helpSub')} onClick={() => navigate('/ajuda-suporte')} />
               </MenuList>
 
               <MenuList grupo={t('appCliente.perfil.grpAccount')}>
                 <MenuItem
-                  icone={<Building2 />}
+                  icone={<Clinicas />}
                   titulo={t('pedidosVinculo.title')}
                   descricao={pedidosPendentes ? t('pedidosVinculo.menuPending', { n: pedidosPendentes }) : t('pedidosVinculo.menuSub')}
                   onClick={() => navigate('/pedidos-clinicas')}
                 />
-                <MenuItem icone={<Lock />} titulo={t('senha.changeTitle')} descricao={t('appCliente.perfil.changePwdSub')} onClick={() => navigate('/alterar-senha')} />
-                <MenuItem icone={<ShieldCheck />} titulo={t('senha.doisFatores.title')} descricao={t('senha.doisFatores.menuDesc')} onClick={() => navigate('/verificacao-duas-etapas')} />
-                <MenuItem icone={<Download />} titulo={t('appCliente.perfil.downloadData')} descricao={t('appCliente.perfil.downloadDataSub')} onClick={handleBaixarDados} />
+                <MenuItem icone={<TrocarSenha />} titulo={t('senha.changeTitle')} descricao={t('appCliente.perfil.changePwdSub')} onClick={() => navigate('/alterar-senha')} />
+                <MenuItem icone={<DuasEtapas />} titulo={t('senha.doisFatores.title')} descricao={t('senha.doisFatores.menuDesc')} onClick={() => navigate('/verificacao-duas-etapas')} />
+                <MenuItem icone={<Baixar />} titulo={t('appCliente.perfil.downloadData')} descricao={t('appCliente.perfil.downloadDataSub')} onClick={handleBaixarDados} />
               </MenuList>
 
               <MenuList variante="perigo" className="mt-2">
-                <MenuItem perigo icone={<Trash2 />} titulo={t('appCliente.perfil.deleteAccount')} descricao={t('appCliente.perfil.deleteAccountSub')} onClick={abrirExclusao} />
-                <MenuItem perigo icone={<LogOut />} titulo={t('sair.botaoPerfil')} descricao={t('appCliente.perfil.logoutSub')} onClick={() => { void sairDaConta(); }} />
+                <MenuItem perigo icone={<Excluir />} titulo={t('appCliente.perfil.deleteAccount')} descricao={t('appCliente.perfil.deleteAccountSub')} onClick={abrirExclusao} />
+                <MenuItem perigo icone={<Sair />} titulo={t('sair.botaoPerfil')} descricao={t('appCliente.perfil.logoutSub')} onClick={() => { void sairDaConta(); }} />
               </MenuList>
             </div>
           </section>
@@ -453,6 +458,7 @@ export default function PerfilPage() {
           onChange={setForm}
           onCancel={() => setEditando(false)}
           onSave={salvarEdicao}
+          nascimentoTravado={!!userNascimento}
           error={editError}
           saving={updating}
         />
@@ -480,6 +486,7 @@ function EditDialog({
   onChange,
   onCancel,
   onSave,
+  nascimentoTravado,
   error,
   saving,
 }: {
@@ -487,6 +494,8 @@ function EditDialog({
   onChange: (v: Dados) => void;
   onCancel: () => void;
   onSave: () => void;
+  /** Já salva uma vez: a data de nascimento não muda mais. */
+  nascimentoTravado: boolean;
   error: string | null;
   saving: boolean;
 }) {
@@ -495,7 +504,7 @@ function EditDialog({
     { k: 'nome', label: t('appCliente.perfil.fullName'), type: 'text', inputMode: 'text', autoComplete: 'name' },
     { k: 'email', label: t('senha.emailLabel'), type: 'email', inputMode: 'email', autoComplete: 'email' },
     { k: 'telefone', label: t('appCliente.perfil.phoneLabel'), type: 'text', inputMode: 'tel', autoComplete: 'tel' },
-    { k: 'nascimento', label: t('appCliente.perfil.birthLabel'), type: 'date', inputMode: 'text', autoComplete: 'bday', hint: t('appCliente.perfil.birthHint') },
+    { k: 'nascimento', label: t('appCliente.perfil.birthLabel'), type: 'date', inputMode: 'text', autoComplete: 'bday', hint: t(nascimentoTravado ? 'appCliente.perfil.birthLocked' : 'appCliente.perfil.birthHint') },
   ];
   return (
     <div
@@ -527,6 +536,7 @@ function EditDialog({
                 autoComplete={c.autoComplete}
                 className="input-field mt-1"
                 autoFocus={i === 0}
+                disabled={c.k === 'nascimento' && nascimentoTravado}
                 {...(c.type === 'date' ? { min: NASCIMENTO_MIN, max: hojeLocal() } : {})}
               />
               {c.hint && <span className="mt-1 block text-xs text-ink-muted">{c.hint}</span>}

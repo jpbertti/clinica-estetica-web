@@ -97,7 +97,7 @@ const ptBRInicial: Dict = {
   'autenticacao.register.login': 'Entrar',
   'autenticacao.register.invalidPhone': 'Digite o telefone com DDD.',
   'autenticacao.register.birth': 'Data de nascimento (opcional)',
-  'autenticacao.register.birthHint': 'A clínica pode lembrar do seu aniversário.',
+  'autenticacao.register.birthHint': 'A clínica pode lembrar do seu aniversário. Depois do cadastro, não dá para alterar a data.',
   'autenticacao.register.invalidBirth': 'Confira a data de nascimento.',
   'autenticacao.register.mustAccept': 'Para criar a conta, aceite a Política de Privacidade e os Termos de Uso.',
   'autenticacao.register.fail': 'Falha ao cadastrar.',

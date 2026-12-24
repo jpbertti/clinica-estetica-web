@@ -175,8 +175,6 @@ export default function ServicosPage() {
           <AvaliacoesTab loading={loading} avaliacoes={dados.avaliacoes} resumo={resumo} />
         )}
         </div>
-
-        <div className="h-24" />
       </div>
 
       {showFilters && (

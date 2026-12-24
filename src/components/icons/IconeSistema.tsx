@@ -18,6 +18,9 @@ import { VERSAO_ICONE_SISTEMA } from './versoesIconesSistema';
  * Nunca renomear um arquivo da pasta sem trocar o nome aqui.
  */
 export const ICONES_SISTEMA_USADOS = [
+  'documento',
+  'telefone',
+  'suporte',
   'recibo',
   'profissional-troca',
   'excluir',
