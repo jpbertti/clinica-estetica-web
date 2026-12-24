@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { BellRing, CalendarPlus, ChevronLeft, ChevronRight, Send, Undo2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Undo2, X } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { retornosRepo } from '@/repositories/retornos';
@@ -46,6 +46,8 @@ import type { TomStatus } from '@/utils/statusAgendamento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const RetornoCliente = iconeSistema('retorno-cliente');
+const Notificacoes = iconeSistema('vazio-notificacoes');
+const AgendarIlustrado = iconeSistema('calendario-agendar');
 
 const TOM_SITUACAO: Record<SituacaoRetorno, TomStatus> = {
   atrasado: 'warning',
@@ -224,7 +226,7 @@ export default function AdminRetornosPage() {
             <div className="relative z-10 flex w-full flex-wrap gap-2">
               {aberto && r.clienteTelefone && botaoWhats(() => pedirRetorno(r, 'whatsapp'))}
               {aberto && (
-                <Button size="sm" variant="outline" leftIcon={<CalendarPlus className="h-4 w-4" />} onClick={() => agendar(r.clienteId, r.clienteNome, r.servicoId)}>
+                <Button size="sm" variant="outline" leftIcon={<AgendarIlustrado className="h-4 w-4" />} onClick={() => agendar(r.clienteId, r.clienteNome, r.servicoId)}>
                   {t('retornos.agendar')}
                 </Button>
               )}
@@ -270,7 +272,7 @@ export default function AdminRetornosPage() {
                 {t('retornos.enviarApp')}
               </Button>
             )}
-            <Button size="sm" variant="outline" leftIcon={<CalendarPlus className="h-4 w-4" />} onClick={() => agendar(s.clienteId, s.clienteNome, null)}>
+            <Button size="sm" variant="outline" leftIcon={<AgendarIlustrado className="h-4 w-4" />} onClick={() => agendar(s.clienteId, s.clienteNome, null)}>
               {t('retornos.agendar')}
             </Button>
             <Button size="sm" variant="text" leftIcon={<X className="h-4 w-4" />} loading={ocupado === s.ultimoAgendamentoId} onClick={() => dispensar('sumida', s.ultimoAgendamentoId, false)}>
@@ -310,10 +312,10 @@ export default function AdminRetornosPage() {
         actions={
           <>
             {/* Celular: só ícone, para caber na linha do título */}
-            <Button variant="outline" leftIcon={<BellRing className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="sm:hidden" aria-label={t('retornos.avisoBotao')}>
+            <Button variant="outline" leftIcon={<Notificacoes className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="sm:hidden" aria-label={t('retornos.avisoBotao')}>
               <span className="sr-only">{t('retornos.avisoBotao')}</span>
             </Button>
-            <Button variant="outline" leftIcon={<BellRing className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="hidden sm:inline-flex">
+            <Button variant="outline" leftIcon={<Notificacoes className="h-4 w-4" />} onClick={() => setAvisoAberto(true)} className="hidden sm:inline-flex">
               {t('retornos.avisoBotao')}
             </Button>
           </>

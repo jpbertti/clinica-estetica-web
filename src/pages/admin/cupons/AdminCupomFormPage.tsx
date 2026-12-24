@@ -9,6 +9,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { CalendarDays, DollarSign, Percent, TicketPercent } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { cuponsClinicaRepo } from '@/repositories/cuponsClinica';
 import { servicesRepo } from '@/repositories/services';
@@ -36,6 +37,8 @@ import {
 } from '@/features/cuponsClinica/cupons';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+
+const Cupom = iconeSistema('cupom');
 
 const novoRascunho = (hoje: string): RascunhoCupom => ({
   codigo: '',
@@ -371,7 +374,7 @@ export default function AdminCupomFormPage() {
           <Button variant="cancel" onClick={voltar} disabled={salvando}>
             {t('comum.cancelar')}
           </Button>
-          <Button onClick={salvar} loading={salvando} leftIcon={<TicketPercent className="h-4 w-4" />}>
+          <Button onClick={salvar} loading={salvando} leftIcon={<Cupom className="h-4 w-4" />}>
             {t(id ? 'comum.salvar' : 'cupomClinica.criar')}
           </Button>
         </StickyActionBar>

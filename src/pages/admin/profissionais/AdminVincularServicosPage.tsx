@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Sparkles } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { professionalsRepo } from '@/repositories/professionals';
 import { servicesRepo } from '@/repositories/services';
 import { adminLogRepo } from '@/repositories/adminLog';
@@ -13,6 +13,8 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
+
+const Brilho = iconeSistema('brilho');
 
 interface LocationState {
   professional?: ProfessionalModel;
@@ -90,7 +92,7 @@ export default function AdminVincularServicosPage() {
         apoio: `${s.duracaoMinutos} min · ${moeda(s.preco)}`,
         imagemUrl: s.imagemUrl,
       }))}
-      icone={<Sparkles />}
+      icone={<Brilho />}
       selecionados={linkedIds}
       onChange={setLinkedIds}
       buscaPlaceholder={t('pacoteForm.searchService')}

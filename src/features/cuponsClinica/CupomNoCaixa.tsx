@@ -3,11 +3,14 @@
 // ao confirmar o pagamento. Cupom já gravado (a cliente usou ao agendar)
 // aparece com "Tirar cupom", que tira na hora.
 import { TicketPercent, X } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { CODIGO_MAX, normalizarCodigo } from './cupons';
+
+const CupomIlustrado = iconeSistema('cupom');
 
 export function CupomNoCaixa({
   cupom,
@@ -31,7 +34,7 @@ export function CupomNoCaixa({
   if (cupom) {
     return (
       <div className="flex items-center gap-3 rounded-xl bg-soft-green px-4 py-3" role="status">
-        <TicketPercent className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+        <CupomIlustrado className="h-5 w-5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1 text-sm">
           <p className="text-ink">
             {t('cupomClinica.noAgendamento', { codigo: cupom.codigo })}{' '}

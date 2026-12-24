@@ -3,16 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import {
-  CalendarClock,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  Clock,
-  MoreVertical,
-  User,
-  UserX,
-  XCircle, ChevronRight } from 'lucide-react';
+import { Check, CheckCircle2, Clock, MoreVertical, User, UserX, XCircle, ChevronRight } from 'lucide-react';
 import { appointmentsRepo } from '@/repositories/appointments';
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
@@ -26,6 +17,7 @@ import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
 const CalendarioHorario = iconeSistema('calendario-horario');
+const Calendario = iconeSistema('calendario');
 
 const EMPTY: AppointmentModel[] = [];
 const MENU_WIDTH = 208; // w-52
@@ -114,7 +106,7 @@ export function PendingAppointmentsCard({
             className="anim-pop flex w-full items-center gap-3 rounded-2xl bg-status-warning-light p-4 text-left shadow-card ring-1 ring-status-warning/30 transition hover:brightness-[.98]"
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-status-warning/10 text-status-warning">
-              <CalendarClock className="h-5 w-5" />
+              <CalendarioHorario className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-status-warning">
@@ -146,7 +138,7 @@ export function PendingAppointmentsCard({
             {t('painel.pending.title')}
           </span>
           <span className={cn('shrink-0', alert ? 'text-status-warning' : 'text-primary')}>
-            <CalendarClock className="h-5 w-5" />
+            <CalendarioHorario className="h-5 w-5" />
           </span>
         </div>
         <p
@@ -179,7 +171,7 @@ export function PendingAppointmentsCard({
                 className="flex items-start gap-3 rounded-xl border border-divider p-3"
               >
                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft-green text-primary">
-                  <CalendarDays className="h-4 w-4" />
+                  <Calendario className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-primary">

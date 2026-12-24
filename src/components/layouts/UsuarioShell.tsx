@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Building2, CalendarDays, LogIn, SearchX, User, WifiOff } from 'lucide-react';
+import { LogIn, SearchX, WifiOff } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useAppConfig } from '@/stores/appConfig';
 import { useAuth } from '@/stores/auth';
@@ -19,9 +20,9 @@ import { AccountMenu } from './nav/AccountMenu';
 import type { NavItem } from './nav/types';
 import { useEvento } from '@/hooks/useEvento';
 
-const CLINICAS: NavItem = { to: '/clinicas', label: 'navegacao.clinicas', icon: Building2 };
-const AGENDA: NavItem = { to: '/agenda', label: 'navegacao.agendamentos', icon: CalendarDays };
-const PERFIL: NavItem = { to: '/perfil', label: 'navegacao.perfil', icon: User };
+const CLINICAS: NavItem = { to: '/clinicas', label: 'navegacao.clinicas', icon: iconeSistema('clinicas') };
+const AGENDA: NavItem = { to: '/agenda', label: 'navegacao.agendamentos', icon: iconeSistema('calendario-agendar') };
+const PERFIL: NavItem = { to: '/perfil', label: 'navegacao.perfil', icon: iconeSistema('user') };
 const ITENS = [CLINICAS, AGENDA, PERFIL];
 
 /** Telas de fluxo e de resultado: sem barra de baixo (o botão da tela é a saída). */

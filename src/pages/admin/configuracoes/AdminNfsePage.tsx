@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ExternalLink, FileCheck2, Info } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { nfseRepo } from '@/repositories';
@@ -21,6 +21,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
 const Nfe = iconeSistema('nfe');
+const Informacoes = iconeSistema('informacoes');
 
 // Item 5.2: a nota sai pela conta Asaas da clínica (a de pagamentos).
 const PROVEDORES = [
@@ -112,7 +113,7 @@ export default function AdminNfsePage() {
 
       <div className="flex flex-col gap-8">
         <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+          <Informacoes className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <p className="text-sm text-ink">{t('nfse.infoNote')}</p>
         </div>
 
@@ -216,7 +217,7 @@ export default function AdminNfsePage() {
             </div>
             <div className="sm:col-span-2 overflow-hidden rounded-xl border border-divider">
               <LinhaInterruptor
-                icone={<FileCheck2 />}
+                icone={<Nfe />}
                 titulo={t('nfse.retainIss')}
                 descricao={cfg.reterIss ? t('nfse.retainIssOn') : t('nfse.retainIssOff')}
                 ligado={cfg.reterIss}

@@ -3,12 +3,14 @@
 // nome com "Trocar".
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { UserRound } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { clientsRepo } from '@/repositories/clients';
 import { Button } from '@/components/ui/Button';
 import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
 import { CampoBusca } from '@/components/ui/CampoBusca';
+
+const Usuario = iconeSistema('user');
 
 export interface ClienteEscolhida {
   id: string;
@@ -46,7 +48,7 @@ export function EscolherCliente({
   if (valor) {
     return (
       <div className="flex items-center gap-3 rounded-xl bg-bg p-3">
-        <UserRound className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+        <Usuario className="h-5 w-5 shrink-0 text-primary" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-semibold text-ink">{valor.nome}</span>
         {!travada && (
           <Button size="sm" variant="text" onClick={() => onChange(null)}>

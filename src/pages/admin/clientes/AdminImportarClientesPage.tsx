@@ -4,7 +4,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { queryClient } from '@/lib/queryClient';
-import { Download, FileSpreadsheet, Info, Upload } from 'lucide-react';
+import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { clientsRepo, type ResultadoImportacao } from '@/repositories/clients';
 import { useAuth } from '@/stores/auth';
@@ -26,6 +27,8 @@ import { Button } from '@/components/ui/Button';
 import { humanizeError } from '@/lib/errors';
 import { mascaraTelefone } from '@/utils/format';
 import { useT } from '@/i18n';
+
+const Informacoes = iconeSistema('informacoes');
 
 const LOTE = 50;
 const MAX_LINHAS = 5000;
@@ -224,7 +227,7 @@ export default function AdminImportarClientesPage() {
                 />
               </label>
               <p className="mt-3 flex items-start gap-2 text-xs text-ink-muted">
-                <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                <Informacoes className="mt-0.5 h-4 w-4 shrink-0" />
                 {t('importarClientes.aviso')}
               </p>
               {aviso && <p className="mt-3 text-sm text-status-error">{aviso}</p>}

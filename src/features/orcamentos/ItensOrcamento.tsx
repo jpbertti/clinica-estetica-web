@@ -1,11 +1,13 @@
 // Itens e totais do orçamento, só leitura: na página do orçamento (equipe) e
 // no link da cliente. Cada item mostra a quantidade do jeito do tipo (sessões,
 // pacotes ou unidades) e, no pacote, os serviços que ele abre.
-import { Layers, Sparkles } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { moeda } from '@/utils/format';
 import { useT, type TParams } from '@/i18n';
 import type { DescontoTipo, TipoItem } from './orcamentos';
+
+const Brilho = iconeSistema('brilho');
+const Pacotes = iconeSistema('vazio-pacotes');
 
 type T = (k: string, p?: TParams) => string;
 
@@ -20,7 +22,7 @@ export function rotuloQuantidade(t: T, tipo: TipoItem, n: number): string {
 const Produtos = iconeSistema('produtos');
 
 export function IconeItem({ tipo }: { tipo: TipoItem }) {
-  const Icone = tipo === 'servico' ? Sparkles : tipo === 'pacote' ? Layers : Produtos;
+  const Icone = tipo === 'servico' ? Brilho : tipo === 'pacote' ? Pacotes : Produtos;
   return (
     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft-green text-primary" aria-hidden>
       <Icone className="h-4 w-4" />

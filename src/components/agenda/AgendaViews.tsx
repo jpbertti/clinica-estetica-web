@@ -9,25 +9,19 @@ import { createPortal } from 'react-dom';
 import {
   CalendarCheck,
   CalendarClock,
-  CalendarDays,
   CalendarX,
   Clock,
   DollarSign,
-  FileSignature,
-  FileText,
   HeartPulse,
-  Images,
-  Link2,
   Lock,
   MoreVertical,
   NotebookPen,
   Printer,
-  Receipt,
   RefreshCcw,
-  User,
   Utensils,
   XCircle,
 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import type { AppointmentModel } from '@/types/models';
 import { seloAgendamento } from '@/utils/seloPagamento';
 import {
@@ -56,6 +50,17 @@ import { useAuth } from '@/stores/auth';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
 import { situacaoPresenca } from '@/features/confirmacao/confirmacao';
 import { posicaoDoMenu, type PosicaoMenu } from './posicaoMenu';
+
+const ReagendarMenu = iconeSistema('calendario-reagendamento', { tamanho: 'menu' });
+const TrocarProfissionalMenu = iconeSistema('profissional-troca', { tamanho: 'menu' });
+const DinheiroMenu = iconeSistema('dinheiro', { tamanho: 'menu' });
+const CopiarLinkMenu = iconeSistema('copiar-link', { tamanho: 'menu' });
+const FichaMenu = iconeSistema('ficha-anamnese', { tamanho: 'menu' });
+const TermoMenu = iconeSistema('termo-consentimento', { tamanho: 'menu' });
+const FotosAntesDepoisMenu = iconeSistema('antes-depois-fotos', { tamanho: 'menu' });
+const EvolucaoMenu = iconeSistema('minha-evolucao', { tamanho: 'menu' });
+const NfeMenu = iconeSistema('nfe', { tamanho: 'menu' });
+const UsuarioMenu = iconeSistema('user', { tamanho: 'menu' });
 
 export const MESES = [
   'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -262,10 +267,10 @@ export function ActionMenu({
           {/* Reagendar/Trocar profissional fora do submenu — bloqueados quando concluído. */}
           {status !== 'concluido' && (
             <>
-              <MenuItem icon={<CalendarDays className="h-4 w-4" />} onClick={() => handle('alterar')}>
+              <MenuItem icon={<ReagendarMenu className="h-4 w-4" />} onClick={() => handle('alterar')}>
                 {t('agendaVisao.reschedule')}
               </MenuItem>
-              <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('trocar_profissional')}>
+              <MenuItem icon={<TrocarProfissionalMenu className="h-4 w-4" />} onClick={() => handle('trocar_profissional')}>
                 {t('agendaVisao.switchProf')}
               </MenuItem>
             </>
@@ -273,12 +278,12 @@ export function ActionMenu({
           {!appt.pago && status !== 'cancelado' && status !== 'no_show' && (
             <>
               <div className="my-1 border-t border-divider" />
-              <MenuItem icon={<DollarSign className="h-4 w-4 text-primary" />} onClick={() => handle('pagar')}>
+              <MenuItem icon={<DinheiroMenu className="h-4 w-4 text-primary" />} onClick={() => handle('pagar')}>
                 {t('agendaVisao.addPayment')}
               </MenuItem>
               {/* Link de pagamento: cobra o que falta pelo Pix ou cartão (14.3); sessão de pacote fica de fora. */}
               {podeLink && !appt.pacoteContratadoId && (
-                <MenuItem icon={<Link2 className="h-4 w-4 text-primary" />} onClick={() => handle('link_pagamento')}>
+                <MenuItem icon={<CopiarLinkMenu className="h-4 w-4 text-primary" />} onClick={() => handle('link_pagamento')}>
                   {t('agendaVisao.linkPagamento')}
                 </MenuItem>
               )}
@@ -296,17 +301,17 @@ export function ActionMenu({
             </>
           )}
           <div className="my-1 border-t border-divider" />
-          <MenuItem icon={<FileText className="h-4 w-4 text-primary" />} onClick={() => handle('nova_ficha')}>
+          <MenuItem icon={<FichaMenu className="h-4 w-4 text-primary" />} onClick={() => handle('nova_ficha')}>
             {t('agendaVisao.newRecord')}
           </MenuItem>
-          <MenuItem icon={<FileSignature className="h-4 w-4 text-primary" />} onClick={() => handle('coletar_termo')}>
+          <MenuItem icon={<TermoMenu className="h-4 w-4 text-primary" />} onClick={() => handle('coletar_termo')}>
             {t('agendaVisao.collectTerm')}
           </MenuItem>
-          <MenuItem icon={<Images className="h-4 w-4 text-primary" />} onClick={() => handle('nova_foto')}>
+          <MenuItem icon={<FotosAntesDepoisMenu className="h-4 w-4 text-primary" />} onClick={() => handle('nova_foto')}>
             {t('agendaVisao.beforeAfter')}
           </MenuItem>
           {status !== 'cancelado' && status !== 'no_show' && (
-            <MenuItem icon={<NotebookPen className="h-4 w-4 text-primary" />} onClick={() => handle('evolucao')}>
+            <MenuItem icon={<EvolucaoMenu className="h-4 w-4 text-primary" />} onClick={() => handle('evolucao')}>
               {t('agendaVisao.evolucao')}
             </MenuItem>
           )}
@@ -321,11 +326,11 @@ export function ActionMenu({
               {t('agendaVisao.printReceipt')}
             </MenuItem>
           )}
-          <MenuItem icon={<Receipt className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
+          <MenuItem icon={<NfeMenu className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
             {t('agendaVisao.nfse')}
           </MenuItem>
           <div className="my-1 border-t border-divider" />
-          <MenuItem icon={<User className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
+          <MenuItem icon={<UsuarioMenu className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
             {t('agendaVisao.viewClient')}
           </MenuItem>
         </div>,

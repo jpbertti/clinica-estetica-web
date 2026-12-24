@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCheck, Info, RotateCcw } from 'lucide-react';
+import { CheckCheck, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
 import { useAuth } from '@/stores/auth';
@@ -27,6 +27,7 @@ import { PRAZOS_CONFIRMACAO } from '@/features/confirmacao/confirmacao';
 
 const Whatsapp = iconeSistema('whatsapp');
 const CalendarioConfirmado = iconeSistema('calendario-confirmado');
+const Informacoes = iconeSistema('informacoes');
 
 const EMPTY_LOG: LembreteLogModel[] = [];
 
@@ -161,7 +162,7 @@ export default function AdminLembretesPage() {
 
       <div className="flex flex-col gap-8">
         <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+          <Informacoes className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <p className="text-sm text-ink">
             {t('lembretes.howA')}
             <span className="font-semibold">{'{{link}}'}</span>

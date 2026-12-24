@@ -44,6 +44,7 @@ import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
 const MinhaEvolucao = iconeSistema('minha-evolucao');
+const VazioFotos = iconeSistema('vazio-fotos');
 
 interface Form {
   procedimento: string;
@@ -510,7 +511,7 @@ function FotosDoAtendimento({
     <Card className="mb-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-display text-lg text-primary">
-          <Images className="h-5 w-5" aria-hidden />
+          <VazioFotos className="h-5 w-5" aria-hidden />
           {t('evolucao.fotosTitulo')}
         </h2>
         {!sessoes.length && (

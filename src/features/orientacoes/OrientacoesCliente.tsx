@@ -38,7 +38,7 @@ export function OrientacoesCliente({ clinicaId, clienteId, base }: { clinicaId: 
         const corpo = (
           <>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft-green text-primary [&>svg]:h-5 [&>svg]:w-5">
-              <HeartPulse />
+              <OrientacaoPosAtendimento />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold text-ink">{o.titulo}</span>

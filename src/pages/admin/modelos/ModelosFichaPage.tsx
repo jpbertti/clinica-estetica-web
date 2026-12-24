@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { FileText } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { modelosFichaRepo, professionalsRepo } from '@/repositories';
@@ -162,7 +161,7 @@ export default function ModelosFichaPage() {
             {MODELOS_SEED.map((seed) => (
               <li key={seed.nome} className="flex items-center gap-3 px-4 py-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-soft-gold text-accent">
-                  <FileText className="h-5 w-5" />
+                  <FichaAnamnese className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-display text-lg font-bold text-primary">{seed.nome}</span>

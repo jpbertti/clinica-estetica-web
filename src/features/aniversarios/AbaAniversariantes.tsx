@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Gift, PartyPopper } from 'lucide-react';
+import { Gift } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
@@ -116,7 +116,7 @@ export function AbaAniversariantes({
               <ItemDado rotulo={t('aniversarios.ultimaVisita')} valor={a.ultimaVisita ? dia(a.ultimaVisita) : t('aniversarios.nuncaVeio')} />
             </div>
             <div className="relative z-10 flex w-full flex-wrap gap-2">
-              <Button size="sm" variant={enviado ? 'outline' : 'primary'} leftIcon={<PartyPopper className="h-4 w-4" />} onClick={() => setEscolhida(a)}>
+              <Button size="sm" variant={enviado ? 'outline' : 'primary'} leftIcon={<Aniversario className="h-4 w-4" />} onClick={() => setEscolhida(a)}>
                 {enviado ? t('aniversarios.verParabens') : t('aniversarios.mandar')}
               </Button>
               <Button size="sm" variant="outline" leftIcon={<CalendarioAgendar />} onClick={() => agendar(a)}>

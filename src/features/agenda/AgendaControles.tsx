@@ -1,7 +1,8 @@
 // Controles do topo da agenda: profissional (só admin), vista + filtro de
 // status e o mês com a faixa de dias.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { CheckCircle, ChevronLeft, ChevronRight, Filter, Users as UsersIcon } from 'lucide-react';
+import { CheckCircle, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { Tabs } from '@/components/ui/Tabs';
 import { usePilulaDeslizante } from '@/components/ui/PilulaDeslizante';
 import { Avatar } from '@/components/common/Avatar';
@@ -11,6 +12,8 @@ import { cn } from '@/lib/cn';
 import { capitalizar } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { ALL_PROFS, type StatusFilter, type ViewMode } from './useAgenda';
+
+const Equipe = iconeSistema('equipe');
 
 const STATUS_OPCOES: { value: StatusFilter; labelKey: string; dot: string }[] = [
   { value: 'todos', labelKey: 'comum.todos', dot: 'bg-primary' },
@@ -39,7 +42,7 @@ export function SeletorProfissional({
       <ProfessionalPill
         label={tr('comum.todos')}
         avatar={null}
-        icon={<UsersIcon className="h-4 w-4" />}
+        icon={<Equipe className="h-4 w-4" />}
         selected={value === ALL_PROFS}
         onClick={() => onChange(ALL_PROFS)}
       />

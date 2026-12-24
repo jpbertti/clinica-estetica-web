@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Ban, ExternalLink, PackageCheck, UserRound } from 'lucide-react';
+import { Ban, ExternalLink, PackageCheck } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { linksPagamentoRepo, type ItemLink } from '@/repositories/linksPagamento';
@@ -35,6 +35,7 @@ import { useI18n, useT } from '@/i18n';
 import { copiarTexto } from '@/lib/copiar';
 
 const CopiarLink = iconeSistema('copiar-link');
+const Usuario = iconeSistema('user');
 
 export default function AdminLinkPagamentoPage() {
   const navigate = useNavigate();
@@ -232,7 +233,7 @@ export default function AdminLinkPagamentoPage() {
               className="mt-3"
               size="sm"
               variant="text"
-              leftIcon={<UserRound className="h-4 w-4" />}
+              leftIcon={<Usuario className="h-4 w-4" />}
               onClick={() => navigate(`${base}/clientes/${l.clienteId}`)}
             >
               {t('link.verFicha')}

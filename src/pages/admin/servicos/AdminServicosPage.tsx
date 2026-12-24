@@ -2,12 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import {
-  Folder,
-  Layers,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import { Layers } from 'lucide-react';
 import { servicesRepo } from '@/repositories/services';
 import { packagesRepo } from '@/repositories/packages';
 import { useAuth } from '@/stores/auth';
@@ -33,6 +28,8 @@ const Adicionar = iconeSistema('adicionar');
 const VazioPacotes = iconeSistema('vazio-pacotes');
 const VazioProcedimentos = iconeSistema('vazio-procedimentos');
 const VazioCategorias = iconeSistema('vazio-categorias');
+const Brilho = iconeSistema('brilho');
+const Excluir = iconeSistema('excluir');
 
 type Tab = 'categorias' | 'procedimentos' | 'pacotes';
 
@@ -162,9 +159,9 @@ export default function AdminServicosPage() {
           setSearch('');
         }}
         items={[
-          { id: 'procedimentos', label: t('servicos.tabProcedures'), icon: <Sparkles className="hidden h-4 w-4 sm:block" /> },
-          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <Layers className="hidden h-4 w-4 sm:block" /> },
-          { id: 'categorias', label: t('servicos.tabCategories'), icon: <Folder className="hidden h-4 w-4 sm:block" /> },
+          { id: 'procedimentos', label: t('servicos.tabProcedures'), icon: <Brilho className="hidden h-4 w-4 sm:block" /> },
+          { id: 'pacotes', label: t('profissional.novoag.packages'), icon: <VazioPacotes className="hidden h-4 w-4 sm:block" /> },
+          { id: 'categorias', label: t('servicos.tabCategories'), icon: <VazioCategorias className="hidden h-4 w-4 sm:block" /> },
         ]}
       />
 
@@ -285,7 +282,7 @@ function BotaoRemover({ onClick, label }: { onClick: () => void; label: string }
       aria-label={label}
       title={label}
     >
-      <Trash2 className="h-4 w-4" />
+      <Excluir className="h-4 w-4" />
     </button>
   );
 }
@@ -391,7 +388,7 @@ function ProcedimentosList({
               key={s.id}
               onAbrir={() => onEdit(s)}
               apagado={!s.ativo}
-              midia={<ItemMiniatura src={s.imagemUrl} icone={<Sparkles />} />}
+              midia={<ItemMiniatura src={s.imagemUrl} icone={<Brilho />} />}
               titulo={s.nome}
               selos={
                 <>

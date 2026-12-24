@@ -20,16 +20,16 @@ const TELAS: Record<string, string[]> = {
     'aniversario', 'orcamentos', 'vazio-profissionais', 'produtos', 'caixa-registradora', 'link-pagamento',
     'financeiro', 'relatorios', 'planos-cobrancas', 'configuracao2', 'mais', 'sair', 'insumos',
   ],
-  'src/components/common/AtalhoMeuPlano.tsx': ['cartao'],
+  'src/pages/admin/assinatura/IconeFormaPagamento.tsx': ['cartao'],
   'src/components/layouts/ProfissionalShell.tsx': ['adicionar'],
   'src/pages/admin/profissionais/AdminProfissionaisPage.tsx': ['adicionar', 'lapis', 'brilho', 'vazio-pacotes', 'horario-trabalho', 'horario-almoco'],
   'src/pages/admin/profissionais/AdminEditProfissionalPage.tsx': ['brilho', 'vazio-pacotes', 'horario-almoco'],
-  'src/components/admin/PendingAppointmentsCard.tsx': ['vazio-agenda', 'calendario-horario'],
-  'src/components/agenda/NovoAgendamentoForm.tsx': ['vazio-clientes'],
+  'src/components/admin/PendingAppointmentsCard.tsx': ['vazio-agenda', 'calendario-horario', 'calendario'],
+  'src/components/agenda/NovoAgendamentoForm.tsx': ['vazio-clientes', 'brilho', 'vazio-pacotes', 'user'],
   'src/features/clientes/ListasCliente.tsx': ['vazio-sacola'],
   'src/features/insumos/RelatorioMargemView.tsx': ['vazio-relatorio'],
   'src/features/termos/components/TermosList.tsx': ['vazio-termos'],
-  'src/pages/admin/servicos/AdminServicosPage.tsx': ['vazio-categorias'],
+  'src/pages/admin/servicos/AdminServicosPage.tsx': ['vazio-categorias', 'brilho', 'vazio-pacotes', 'excluir'],
   'src/pages/cliente/ClinicasListPage.tsx': ['favorito'],
   'src/pages/usuario/agenda/AgendamentoPage.tsx': ['sem-profissional', 'profissional'],
   'src/pages/usuario/perfil/MinhasFichasPage.tsx': ['vazio-fichas-cliente'],
@@ -51,35 +51,35 @@ const TELAS: Record<string, string[]> = {
     'atendimento-crianca', 'copiar',
   ],
   'src/pages/admin/configuracoes/AdminDadosClinicaPage.tsx': ['clinicas'],
-  'src/pages/admin/configuracoes/AdminNfsePage.tsx': ['nfe'],
+  'src/pages/admin/configuracoes/AdminNfsePage.tsx': ['nfe', 'informacoes'],
   'src/pages/admin/configuracoes/AdminGerenciadorPromocoesPage.tsx': ['brilho', 'vazio-pacotes'],
   'src/pages/admin/configuracoes/AdminFidelidadePage.tsx': [
     'vazio-fidelidade', 'vazio-movimentos', 'calendario-confirmado', 'produtos', 'vazio-pacotes',
   ],
-  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao', 'correto'],
+  'src/pages/admin/configuracoes/AdminPagamentosPage.tsx': ['cartao', 'correto', 'informacoes'],
   'src/pages/admin/configuracoes/AdminTaxasFinanceirasPage.tsx': ['cartao', 'calendario-cancelado', 'desconto'],
   'src/features/linksPagamento/ItensLink.tsx': ['calendario', 'produtos', 'valor-livre'],
-  'src/features/orcamentos/ItensOrcamento.tsx': ['produtos'],
+  'src/features/orcamentos/ItensOrcamento.tsx': ['produtos', 'brilho', 'vazio-pacotes'],
   'src/features/clientes/iconesAbasFicha.tsx': [
     'informacoes', 'calendario', 'produtos', 'vazio-pacotes', 'orcamentos', 'link-pagamento', 'vazio-avaliacoes', 'historico',
     'minha-evolucao', 'prontuario', 'orientacao-pos-atendimento', 'termo-consentimento', 'vazio-fotos', 'vazio-fidelidade', 'acessos',
   ],
   'src/features/clientes/ObservacoesCliente.tsx': ['lapis'],
-  'src/features/financeiro/ComissoesFechamento.tsx': ['correto'],
+  'src/features/financeiro/ComissoesFechamento.tsx': ['correto', 'recibo'],
   'src/features/financeiro/PagarDespesaModal.tsx': ['correto'],
   'src/features/satisfacao/ParaRetornar.tsx': ['correto'],
   'src/components/common/OnboardingChecklist.tsx': ['vazio-procedimentos', 'adicionar-profissional', 'relogio', 'clinicas', 'planos-cobrancas', 'bussula', 'correto'],
   'src/components/admin/CategoriaFormModal.tsx': ['vazio-categorias'],
-  'src/pages/admin/BoasVindasPage.tsx': ['brilho'],
-  'src/pages/admin/clientes/AdminAddClientePage.tsx': ['email'],
+  'src/pages/admin/BoasVindasPage.tsx': ['brilho', 'bussula'],
+  'src/pages/admin/clientes/AdminAddClientePage.tsx': ['email', 'user'],
   'src/features/clientes/ModaisCliente.tsx': ['vazio-pacotes', 'venda-produtos'],
   'src/features/aniversarios/ParabensModal.tsx': ['aniversario'],
   'src/features/agenda/DialogosAgenda.tsx': ['caixa-fechado'],
   'src/components/dialogs/SwitchProfessionalDialog.tsx': ['equipe'],
   'src/components/dialogs/PaymentDialog.tsx': ['venda'],
   'src/pages/admin/agendamentos/AdminListaEsperaPage.tsx': ['calendario-agendar'],
-  'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente'],
-  'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre'],
+  'src/features/aniversarios/AbaAniversariantes.tsx': ['calendario-agendar', 'presente', 'aniversario'],
+  'src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx': ['valor-livre', 'calendario-agendar', 'link-pagamento'],
   'src/pages/admin/financeiro/AdminCaixaPage.tsx': ['dinheiro', 'cartao', 'entrada', 'saida', 'sangria', 'caixa-fechado', 'caixa-aberto', 'historico', 'caixa-registradora'],
   'src/components/common/ActivityTypeIcon.tsx': [
     'calendario', 'calendario-confirmado', 'calendario-cancelado', 'calendario-reagendamento', 'calendario-horario',
@@ -99,23 +99,23 @@ const TELAS: Record<string, string[]> = {
   'src/pages/usuario/agenda/CheckoutPage.tsx': ['cartao', 'copiar'],
   'src/pages/publico/PagarLinkPage.tsx': ['cartao', 'copiar'],
   // Modelos de ficha, termo e orientação (lista e editor).
-  'src/pages/admin/modelos/ModelosTermoPage.tsx': ['termo-consentimento'],
+  'src/pages/admin/modelos/ModelosTermoPage.tsx': ['termo-consentimento', 'brilho'],
   'src/pages/admin/modelos/ModelosOrientacaoPage.tsx': ['orientacao-pos-atendimento'],
   'src/pages/admin/modelos/ModeloFichaEditorPage.tsx': ['equipe'],
   'src/pages/admin/modelos/ModeloTermoEditorPage.tsx': ['equipe'],
-  'src/pages/admin/modelos/ModeloOrientacaoEditorPage.tsx': ['equipe'],
+  'src/pages/admin/modelos/ModeloOrientacaoEditorPage.tsx': ['equipe', 'lapis', 'excluir'],
   // Copiar: o mesmo ícone em todas as telas de todos os usuários.
   'src/pages/admin/cupons/AdminCupomPage.tsx': ['copiar', 'copiar-link', 'lapis'],
-  'src/pages/admin/linksPagamento/AdminLinkPagamentoPage.tsx': ['copiar-link'],
+  'src/pages/admin/linksPagamento/AdminLinkPagamentoPage.tsx': ['copiar-link', 'user'],
   'src/pages/admin/cupons/AdminCuponsPage.tsx': ['copiar'],
   'src/features/clientes/InfoCliente.tsx': ['copiar', 'whatsapp', 'email', 'calendario'],
   'src/features/aniversarios/NascimentoCliente.tsx': ['aniversario'],
-  'src/pages/admin/produtos/AdminProdutosPage.tsx': ['adicionar', 'vazio-movimentos', 'vazio-produtos', 'caixa-fechado', 'venda-produtos'],
+  'src/pages/admin/produtos/AdminProdutosPage.tsx': ['adicionar', 'vazio-movimentos', 'vazio-produtos', 'caixa-fechado', 'venda-produtos', 'produtos', 'historico'],
   'src/pages/usuario/perfil/MeusProdutosPage.tsx': ['vazio-produtos'],
   'src/features/modelos/ListaModelosUI.tsx': ['copiar'],
   'src/pages/admin/assinatura/PagamentoCampos.tsx': ['copiar'],
   'src/pages/admin/modelos/ModelosFichaPage.tsx': ['ficha-anamnese', 'copiar'],
-  'src/pages/admin/orcamentos/AdminOrcamentoPage.tsx': ['copiar'],
+  'src/pages/admin/orcamentos/AdminOrcamentoPage.tsx': ['copiar', 'copiar-link', 'vazio-pacotes'],
   'src/pages/admin/relatorios/AdminRelatoriosPage.tsx': [
     'relatorio-financeiro', 'comissao-atendimentos', 'comissao-produtos', 'cupom', 'relogio', 'venda-produtos',
     'venda-servico', 'orcamentos', 'desempenho-operacional', 'clientes2', 'faturamento', 'calendario', 'produtos',
@@ -127,7 +127,30 @@ const TELAS: Record<string, string[]> = {
   'src/features/confirmacao/EsperaParaHorarioModal.tsx': ['calendario-cancelado', 'lista-espera', 'calendario-agendar'],
   'src/components/common/UserNotificationsModal.tsx': ['calendario-confirmado'],
   'src/pages/usuario/agenda/AgendaPage.tsx': ['calendario-confirmado'],
-  'src/pages/admin/lembretes/AdminLembretesPage.tsx': ['calendario-confirmado'],
+  'src/pages/admin/lembretes/AdminLembretesPage.tsx': ['calendario-confirmado', 'informacoes'],
+  // Cliente › menu de baixo e lateral (24/12).
+  'src/components/layouts/UsuarioShell.tsx': ['clinicas', 'calendario-agendar', 'user'],
+  // Cliente › Perfil (24/12).
+  'src/pages/usuario/perfil/PerfilPage.tsx': ['sair', 'excluir', 'download', 'duas-etapas', 'trocar-senha', 'clinicas', 'suporte', 'vazio-avaliacoes', 'orcamentos', 'orientacao-pos-atendimento', 'minha-evolucao', 'antes-depois-fotos', 'termo-consentimento', 'vazio-fichas-cliente', 'vazio-fidelidade', 'vazio-pacotes', 'venda-produtos', 'user', 'email', 'telefone', 'aniversario', 'documento', 'calendario-confirmado'],
+  // Prints de 24/12: ícones de tela que já tinham desenho.
+  'src/features/biblioteca/EscolherFotoBiblioteca.tsx': ['antes-depois-fotos', 'vazio-fotos'],
+  'src/pages/admin/servicos/AdminAddEditPacotePage.tsx': ['vazio-pacotes'],
+  'src/components/common/RemoverFoto.tsx': ['excluir'],
+  'src/pages/admin/clientes/AdminImportarClientesPage.tsx': ['informacoes'],
+  'src/features/evolucao/EvolucoesLista.tsx': ['minha-evolucao'],
+  'src/features/linhaTempo/LinhaDoTempo.tsx': ['minha-evolucao', 'vazio-fotos'],
+  'src/features/orientacoes/OrientacoesCliente.tsx': ['orientacao-pos-atendimento'],
+  'src/pages/admin/clientes/EvolucaoPage.tsx': ['vazio-fotos'],
+  'src/features/agenda/AgendaControles.tsx': ['equipe'],
+  'src/components/agenda/AgendaViews.tsx': ['calendario-reagendamento', 'profissional-troca', 'dinheiro', 'copiar-link', 'ficha-anamnese', 'termo-consentimento', 'antes-depois-fotos', 'minha-evolucao', 'nfe', 'user'],
+  'src/pages/admin/retornos/AdminRetornosPage.tsx': ['vazio-notificacoes', 'calendario-agendar'],
+  'src/features/orcamentos/EscolherCliente.tsx': ['user'],
+  'src/pages/admin/cupons/AdminCupomFormPage.tsx': ['cupom'],
+  'src/features/cuponsClinica/CupomNoCaixa.tsx': ['cupom'],
+  'src/features/financeiro/ResultadoMes.tsx': ['download'],
+  'src/pages/admin/clientes/FotoSessaoPage.tsx': ['lapis'],
+  'src/pages/admin/dashboard/AdminAtividadeDetalhesPage.tsx': ['calendario-horario', 'user'],
+  'src/pages/admin/profissionais/AdminVincularServicosPage.tsx': ['brilho'],
 };
 const PASTA = path.join(RAIZ, 'public/icons/icones-sistema');
 
@@ -252,9 +275,10 @@ describe('IconeSistema', () => {
     expect(fonte).not.toMatch(/from 'lucide-react'/);
   });
 
-  it('Assinatura do admin: o círculo da forma de pagamento usa o cartão ilustrado; Pix e boleto seguem como estão', () => {
+  it('Assinatura do admin: a forma de pagamento atual no resumo e em cada cobrança', () => {
     const fonte = readFileSync(path.join(RAIZ, 'src/pages/admin/assinatura/AdminAssinaturaPage.tsx'), 'utf8');
-    expect(fonte).toMatch(/<PixIcon \/> : assinatura\?\.formaPagamento === 'boleto' \? <FileText \/> : <Cartao \/>/);
+    expect(fonte).toContain('<IconeFormaPagamento forma={assinatura?.formaPagamento} />');
+    expect(fonte).toContain('<IconeFormaPagamento forma={f.formaPagamento} />');
     expect(fonte).not.toMatch(/<CreditCard \/>/);
   });
 
@@ -423,6 +447,29 @@ describe('IconeSistema', () => {
     }
   });
 
+  it('Prints de 24/12: as escolhas do usuário (fotos, menu da agenda, links, fichas, produtos e recibo)', () => {
+    const casos: [string, string[]][] = [
+      ['src/features/biblioteca/EscolherFotoBiblioteca.tsx', ["iconeSistema('vazio-fotos')", 'icon={<VazioFotos']],
+      ['src/features/linhaTempo/LinhaDoTempo.tsx', ['foto: <VazioFotos']],
+      ['src/pages/admin/clientes/EvolucaoPage.tsx', ["iconeSistema('vazio-fotos')"]],
+      ['src/components/agenda/AgendaViews.tsx', [
+        "iconeSistema('calendario-reagendamento', { tamanho: 'menu' })",
+        "iconeSistema('profissional-troca', { tamanho: 'menu' })",
+        "iconeSistema('copiar-link', { tamanho: 'menu' })",
+        "iconeSistema('ficha-anamnese', { tamanho: 'menu' })",
+      ]],
+      ['src/pages/admin/orcamentos/AdminOrcamentoPage.tsx', ['leftIcon={<CopiarLink']],
+      ['src/pages/admin/linksPagamento/AdminLinkPagamentoFormPage.tsx', ['leftIcon={<LinkPagamento']],
+      ['src/pages/admin/modelos/ModelosFichaPage.tsx', ["iconeSistema('ficha-anamnese')"]],
+      ['src/pages/admin/produtos/AdminProdutosPage.tsx', ['icone={<Produtos />}', 'leftIcon={<VendaProdutos']],
+      ['src/features/financeiro/ComissoesFechamento.tsx', ["iconeSistema('recibo')", 'leftIcon={<Recibo']],
+    ];
+    for (const [arquivo, trechos] of casos) {
+      const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
+      for (const trecho of trechos) expect(fonte, arquivo).toContain(trecho);
+    }
+  });
+
   it('Caixa fechado (tela e histórico) com caixa-fechado', () => {
     const caixa = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
     const fechado = caixa.slice(caixa.indexOf('function ClosedState'), caixa.indexOf('type DetailKind'));
@@ -465,9 +512,9 @@ describe('IconeSistema', () => {
     expect(script).toMatch(/versoes\.mjs/);
   });
 
-  it('Meu plano do Painel com o cartão; Configurações do menu lateral com configuracao2', () => {
+  it('Meu plano do Painel com a forma de pagamento atual; Configurações do menu lateral com configuracao2', () => {
     const atalho = readFileSync(path.join(RAIZ, 'src/components/common/AtalhoMeuPlano.tsx'), 'utf8');
-    expect(atalho).toMatch(/icone=\{<Cartao \/>\}/);
+    expect(atalho).toContain('icone={<IconeFormaPagamento forma={assinatura?.formaPagamento} />}');
     expect(atalho).not.toMatch(/lucide-react/);
     const shell = readFileSync(path.join(RAIZ, 'src/components/layouts/AdminShell.tsx'), 'utf8');
     expect(shell).toMatch(/config: iconeSistema\('configuracao2'\)/);

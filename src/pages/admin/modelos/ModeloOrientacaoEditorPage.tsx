@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Eye, Pencil, Power, Trash2 } from 'lucide-react';
+import { Eye, Power } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { orientacoesRepo } from '@/repositories/orientacoes';
@@ -36,6 +36,8 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 
 const Equipe = iconeSistema('equipe');
+const Lapis = iconeSistema('lapis');
+const Excluir = iconeSistema('excluir');
 
 type Aba = 'editar' | 'previa';
 
@@ -205,7 +207,7 @@ function Editor({
         value={aba}
         onChange={setAba}
         items={[
-          { id: 'editar', label: t('modelos.tabEdit'), icon: <Pencil className="h-4 w-4" /> },
+          { id: 'editar', label: t('modelos.tabEdit'), icon: <Lapis className="h-4 w-4" /> },
           { id: 'previa', label: t('modelos.preview.open'), icon: <Eye className="h-4 w-4" /> },
         ]}
       />
@@ -336,7 +338,7 @@ function Editor({
       {editavel && (
         <StickyActionBar>
           {!isNew && (
-            <Button variant="outline" leftIcon={<Trash2 className="h-4 w-4" />} onClick={excluir} disabled={salvando} aria-label={t('orientacoes.excluir')}>
+            <Button variant="outline" leftIcon={<Excluir className="h-4 w-4" />} onClick={excluir} disabled={salvando} aria-label={t('orientacoes.excluir')}>
               <span className="hidden sm:inline">{t('orientacoes.excluir')}</span>
             </Button>
           )}

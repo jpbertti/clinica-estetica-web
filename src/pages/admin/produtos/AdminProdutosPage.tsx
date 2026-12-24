@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { AlertTriangle, CalendarDays, History, Minus, Package, Plus, Search, ShoppingBag, Trash2, UserRound } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Minus, Plus, Search, ShoppingBag, Trash2, UserRound } from 'lucide-react';
 import { productsRepo } from '@/repositories/products';
 import { caixaRepo } from '@/repositories/caixa';
 import { professionalsRepo } from '@/repositories/professionals';
@@ -34,6 +34,8 @@ const VazioMovimentos = iconeSistema('vazio-movimentos');
 const VazioProdutos = iconeSistema('vazio-produtos');
 const CaixaFechado = iconeSistema('caixa-fechado');
 const VendaProdutos = iconeSistema('venda-produtos');
+const Produtos = iconeSistema('produtos');
+const Historico = iconeSistema('historico');
 
 type Tab = 'estoque' | 'historico';
 
@@ -144,7 +146,7 @@ export default function AdminProdutosPage() {
             {/* Celular: só ícone, para caber na linha do título */}
             <Button
               variant="outline"
-              leftIcon={<ShoppingBag className="h-4 w-4" />}
+              leftIcon={<VendaProdutos className="h-4 w-4" />}
               onClick={() => setPickProductOpen(true)}
               aria-label={t('produtos.registerSale')}
             >
@@ -169,8 +171,8 @@ export default function AdminProdutosPage() {
         value={tab}
         onChange={setTab}
         items={[
-          { id: 'estoque', label: t('produtos.tabStock'), icon: <Package className="h-4 w-4" /> },
-          { id: 'historico', label: t('produtos.tabHistory'), icon: <History className="h-4 w-4" /> },
+          { id: 'estoque', label: t('produtos.tabStock'), icon: <Produtos className="h-4 w-4" /> },
+          { id: 'historico', label: t('produtos.tabHistory'), icon: <Historico className="h-4 w-4" /> },
         ]}
       />
 
@@ -229,7 +231,7 @@ export default function AdminProdutosPage() {
                       key={p.id}
                       onAbrir={isProf ? undefined : () => navigate('/admin/produtos/editar', { state: { product: p } })}
                       apagado={!p.ativo}
-                      midia={<ItemMiniatura src={p.imagemUrl} icone={<ShoppingBag />} />}
+                      midia={<ItemMiniatura src={p.imagemUrl} icone={<Produtos />} />}
                       titulo={p.nome}
                       selos={!p.ativo && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
                       menu={
@@ -262,7 +264,7 @@ export default function AdminProdutosPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              leftIcon={<ShoppingBag className="h-4 w-4" />}
+                              leftIcon={<VendaProdutos className="h-4 w-4" />}
                               disabled={empty || !p.ativo}
                               onClick={() => onSellRequest(p)}
                             >
@@ -333,7 +335,7 @@ export default function AdminProdutosPage() {
                     {p.imagemUrl ? (
                       <img loading="lazy" decoding="async" src={p.imagemUrl} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <Package className="h-5 w-5 text-primary" />
+                      <Produtos className="h-5 w-5 text-primary" />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
