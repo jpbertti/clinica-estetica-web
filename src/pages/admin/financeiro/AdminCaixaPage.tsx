@@ -7,7 +7,6 @@ import {
   Building,
   HandCoins,
   History,
-  LockOpen,
   Smartphone,
   Wallet,
 } from 'lucide-react';
@@ -38,6 +37,7 @@ const Entrada = iconeSistema('entrada');
 const Saida = iconeSistema('saida');
 const Sangria = iconeSistema('sangria');
 const CaixaFechado = iconeSistema('caixa-fechado');
+const CaixaAberto = iconeSistema('caixa-aberto');
 
 /** Ícone do topo do modal de detalhe: entradas, saídas e sangrias têm o seu. */
 const ICONE_DETALHE: Partial<Record<DetailKind['kind'], React.ReactNode>> = {
@@ -218,7 +218,7 @@ function ClosedState({ onOpen, onHistory }: { onOpen: () => void; onHistory: () 
       description={t('caixa.closedDesc')}
       action={
         <div className="flex flex-col items-center gap-2">
-          <Button leftIcon={<LockOpen className="h-4 w-4" />} onClick={onOpen}>
+          <Button leftIcon={<CaixaAberto />} onClick={onOpen}>
             {t('caixa.openToday')}
           </Button>
           <Button variant="text" leftIcon={<History className="h-4 w-4" />} onClick={onHistory}>
@@ -529,7 +529,7 @@ function OpenCaixaModal({
       open={open}
       onClose={onClose}
       title={t('caixa.openTitle')}
-      icon={<LockOpen className="h-5 w-5" />}
+      icon={<CaixaAberto />}
       size="sm"
       disableBackdropClose
       footer={

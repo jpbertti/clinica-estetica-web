@@ -1,55 +1,43 @@
-import {
-  Activity,
-  Banknote,
-  Calendar,
-  CalendarClock,
-  CalendarDays,
-  Pencil,
-  Plus,
-  Settings,
-  User,
-  Users,
-  Wallet,
-} from 'lucide-react';
+import type { ComponentType } from 'react';
+import { User } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Calendario = iconeSistema('calendario');
+const CalendarioConfirmado = iconeSistema('calendario-confirmado');
+const CalendarioCancelado = iconeSistema('calendario-cancelado');
+const CalendarioReagendamento = iconeSistema('calendario-reagendamento');
+const CalendarioHorario = iconeSistema('calendario-horario');
+const Lapis = iconeSistema('lapis');
+const Venda = iconeSistema('venda');
+const Configuracao = iconeSistema('configuracao2');
+const Brilho = iconeSistema('brilho');
+const CaixaRegistradora = iconeSistema('caixa-registradora');
+const Profissional = iconeSistema('vazio-profissionais');
+
+/** Tipo de atividade → ícone ilustrado combinado com o usuário (DESIGN.md › Ícones ilustrados). */
+const ICONE_POR_TIPO: Record<string, ComponentType<{ className?: string }>> = {
+  agendamento: Calendario,
+  confirmacao: CalendarioConfirmado,
+  cancelamento: CalendarioCancelado,
+  reagendamento: CalendarioReagendamento,
+  status_change: CalendarioHorario,
+  mudanca_status: CalendarioHorario,
+  edicao: Lapis,
+  pagamento: Venda,
+  venda: Venda,
+  configuracao: Configuracao,
+  avaliacao: Brilho,
+  caixa: CaixaRegistradora,
+  profissional: Profissional,
+};
 
 /**
- * Ícone padrão por tipo de atividade do dashboard. Centraliza a escolha do
- * ícone usada no feed, na lista e no detalhe.
- *  - pagamento / venda → dinheiro com "+" (entrada de dinheiro)
- *  - mudança de status → calendário
+ * Ícone por tipo de atividade, o mesmo no feed do painel, na central de
+ * atividades e no detalhe. Os ilustrados têm tamanho fixo; `className` só vale
+ * para o "cliente", que segue de traço até chegar o desenho dele.
  */
-export function ActivityTypeIcon({ tipo, className = 'h-4 w-4' }: { tipo: string; className?: string }) {
-  if (tipo === 'pagamento' || tipo === 'venda') {
-    return (
-      <span className="relative inline-flex">
-        <Banknote className={className} />
-        <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center rounded-full bg-primary text-white">
-          <Plus className="h-2 w-2 [--icon-stroke:4]" />
-        </span>
-      </span>
-    );
-  }
-  switch (tipo) {
-    case 'status_change':
-    case 'mudanca_status':
-      return <CalendarClock className={className} />;
-    case 'edicao':
-      return <Pencil className={className} />;
-    case 'agendamento':
-    case 'reagendamento':
-    case 'confirmacao':
-      return <CalendarDays className={className} />;
-    case 'cliente':
-      return <User className={className} />;
-    case 'configuracao':
-      return <Settings className={className} />;
-    case 'caixa':
-      return <Wallet className={className} />;
-    case 'profissional':
-      return <Users className={className} />;
-    case 'avaliacao':
-      return <Activity className={className} />;
-    default:
-      return <Calendar className={className} />;
-  }
+export function ActivityTypeIcon({ tipo, className = 'h-5 w-5' }: { tipo: string; className?: string }) {
+  if (tipo === 'cliente') return <User className={className} />;
+  const Icone = ICONE_POR_TIPO[tipo] ?? Calendario;
+  return <Icone />;
 }

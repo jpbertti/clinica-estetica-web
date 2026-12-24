@@ -2,22 +2,11 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowUpDown,
-  Briefcase,
-  Calendar,
   CalendarDays,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   History,
-  Info,
-  Settings,
-  ShoppingBag,
-  Star,
-  User,
-  UserPlus,
-  Wallet,
   X,
-  XCircle,
 } from 'lucide-react';
 import {
   dashboardRepo,
@@ -28,6 +17,7 @@ import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
 import { cn } from '@/lib/cn';
 import { dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
 import { captureError } from '@/lib/monitoring';
@@ -35,30 +25,7 @@ import { useEvento } from '@/hooks/useEvento';
 
 type TFunc = (key: string) => string;
 
-/* ===== ícone + cor por tipo (lista) ===== */
-function listIcon(tipo: string, className: string) {
-  switch (tipo) {
-    case 'agendamento':
-      return <Calendar className={className} />;
-    case 'confirmacao':
-      return <CheckCircle2 className={className} />;
-    case 'cancelamento':
-      return <XCircle className={className} />;
-    case 'reagendamento':
-      return <History className={className} />;
-    case 'cliente':
-      return <UserPlus className={className} />;
-    case 'pagamento':
-      return <Wallet className={className} />;
-    case 'venda':
-      return <ShoppingBag className={className} />;
-    case 'avaliacao':
-      return <Star className={className} />;
-    default:
-      return <Info className={className} />;
-  }
-}
-
+/* ===== cor por tipo (círculo do ícone) ===== */
 /** Cor do círculo do ícone: verde (agenda), vermelho (cancelamento), dourado (o resto). */
 function listTone(tipo: string): string {
   switch (tipo) {
@@ -69,20 +36,6 @@ function listTone(tipo: string): string {
       return 'bg-status-error-light text-status-error';
     default:
       return 'bg-soft-gold text-accent';
-  }
-}
-
-/* ===== ícone (detalhe): o mesmo da lista, com alguns tipos a mais ===== */
-function detailIcon(tipo: string, className: string) {
-  switch (tipo) {
-    case 'cliente':
-      return <User className={className} />;
-    case 'configuracao':
-      return <Settings className={className} />;
-    case 'profissional':
-      return <Briefcase className={className} />;
-    default:
-      return listIcon(tipo, className);
   }
 }
 
@@ -449,7 +402,7 @@ function ActivityRow({ act, onTap }: { act: DashboardAtividade; onTap: () => voi
     <li>
       <button type="button" onClick={onTap} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-bg">
         <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', listTone(act.tipo))} aria-hidden>
-          {listIcon(act.tipo, 'h-5 w-5')}
+          <ActivityTypeIcon tipo={act.tipo} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
@@ -490,7 +443,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
           <div className="rounded-2xl bg-bg-card p-4 shadow-card">
             <div className="flex items-start gap-3">
               <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-full', listTone(atividade.tipo))} aria-hidden>
-                {detailIcon(atividade.tipo, 'h-6 w-6')}
+                <ActivityTypeIcon tipo={atividade.tipo} />
               </span>
               <div className="min-w-0 flex-1">
                 <h4 className="font-display text-xl font-bold text-primary">{atividade.titulo}</h4>

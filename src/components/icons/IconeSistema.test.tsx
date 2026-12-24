@@ -340,7 +340,7 @@ describe('IconeSistema', () => {
     const caixa = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaPage.tsx'), 'utf8');
     expect(caixa).not.toMatch(/LockOpen/);
     expect(caixa).toMatch(/leftIcon=\{<CaixaAberto \/>\} onClick=\{onOpen\}/);
-    expect(caixa.match(/icon=\{<CaixaAberto \/>\}/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(caixa).toMatch(/ icon=\{<CaixaAberto \/>\}/);
     const hist = readFileSync(path.join(RAIZ, 'src/pages/admin/financeiro/AdminCaixaHistoryPage.tsx'), 'utf8');
     expect(hist).not.toMatch(/LockOpen/);
     expect(hist).toMatch(/\{isFechado \? <CaixaFechado \/> : <CaixaAberto \/>\}/);

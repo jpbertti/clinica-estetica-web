@@ -51,7 +51,7 @@ export default function AdminAtividadeDetalhesPage() {
           {/* O que aconteceu */}
           <div className="flex items-start gap-4 rounded-2xl bg-bg-card p-5 shadow-card">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-              <ActivityTypeIcon tipo={item.tipo} className="h-6 w-6" />
+              <ActivityTypeIcon tipo={item.tipo} />
             </span>
             <div className="min-w-0 flex-1">
               <h2 className="font-display text-xl font-bold text-primary md:text-2xl">{item.titulo}</h2>

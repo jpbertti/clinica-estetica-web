@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ChevronDown, ChevronRight, History, LockOpen, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronRight, History, RotateCcw } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
@@ -35,6 +35,7 @@ const FORMA_KEY: Record<string, string> = {
 };
 
 const CaixaFechado = iconeSistema('caixa-fechado');
+const CaixaAberto = iconeSistema('caixa-aberto');
 
 export default function AdminCaixaHistoryPage() {
   const navigate = useNavigate();
@@ -157,7 +158,7 @@ export default function AdminCaixaHistoryPage() {
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
                   >
                     <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full', isFechado ? 'bg-bg text-primary' : 'bg-soft-green text-primary')}>
-                      {isFechado ? <CaixaFechado /> : <LockOpen className="h-4 w-4" />}
+                      {isFechado ? <CaixaFechado /> : <CaixaAberto />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="num text-base font-semibold text-primary">{dataBR(c.abertoEm)}</p>
@@ -200,7 +201,7 @@ export default function AdminCaixaHistoryPage() {
                           {t('comum.verDetalhes')}
                         </Button>
                         {isFechado && (
-                          <Button variant="text" size="sm" onClick={() => setReopenTarget(c)}>
+                          <Button variant="text" size="sm" leftIcon={<CaixaAberto />} onClick={() => setReopenTarget(c)}>
                             {t('caixaHistorico.reopen')}
                           </Button>
                         )}
@@ -344,6 +345,7 @@ export default function AdminCaixaHistoryPage() {
         title={t('caixaHistorico.reopenTitle')}
         message={t('caixaHistorico.reopenMsg')}
         variant="primary"
+        icon={<CaixaAberto />}
         confirmLabel={t('caixaHistorico.reopen')}
         onConfirm={handleReopen}
         onCancel={() => setReopenTarget(null)}

@@ -97,6 +97,12 @@ export const ICONES_SISTEMA_USADOS = [
   'acessos',
   'caixa-fechado',
   'adicionar-profissional',
+  'caixa-aberto',
+  'calendario-reagendamento',
+  'calendario-horario',
+  'configuracao2',
+  'venda',
+  'user',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];

@@ -31,8 +31,8 @@ export function ActivityRow({
       onClick={onClick}
       className="flex w-full items-start gap-3 border-b border-divider/60 p-4 text-left transition last:border-b-0 hover:bg-bg"
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-        <ActivityTypeIcon tipo={a.tipo} className="h-4 w-4" />
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+        <ActivityTypeIcon tipo={a.tipo} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
