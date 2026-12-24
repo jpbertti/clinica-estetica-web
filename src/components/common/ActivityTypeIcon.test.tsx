@@ -7,8 +7,8 @@ import { ActivityTypeIcon } from './ActivityTypeIcon';
 
 const RAIZ = path.resolve(__dirname, '../../..');
 
-const icone = (tipo: string) =>
-  render(<ActivityTypeIcon tipo={tipo} />).container.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema') ?? null;
+const icone = (tipo: string, metadata?: Record<string, unknown> | null) =>
+  render(<ActivityTypeIcon tipo={tipo} metadata={metadata} />).container.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema') ?? null;
 
 describe('ActivityTypeIcon', () => {
   it.each([
@@ -25,15 +25,36 @@ describe('ActivityTypeIcon', () => {
     ['avaliacao', 'brilho'],
     ['caixa', 'caixa-registradora'],
     ['profissional', 'vazio-profissionais'],
+    ['cliente', 'user'],
     ['qualquer_outro', 'calendario'],
   ])('%s → %s', (tipo, nome) => {
     expect(icone(tipo)).toBe(nome);
   });
 
-  it('cliente fica com o ícone de traço até chegar o desenho "cliente"', () => {
+  it('agendamento cancelado (o banco grava como mudança de status) usa calendario-cancelado', () => {
+    const cancelou = { changes: [{ field: 'status', old: 'confirmado', new: 'cancelado' }] };
+    expect(icone('mudanca_status', cancelou)).toBe('calendario-cancelado');
+    expect(icone('status_change', cancelou)).toBe('calendario-cancelado');
+    const concluiu = { changes: [{ field: 'status', old: 'confirmado', new: 'concluido' }] };
+    expect(icone('mudanca_status', concluiu)).toBe('calendario-horario');
+    expect(icone('mudanca_status', null)).toBe('calendario-horario');
+  });
+
+  it('nenhum tipo de atividade fica de traço', () => {
     const { container } = render(<ActivityTypeIcon tipo="cliente" />);
-    expect(container.querySelector('[data-icone-sistema]')).toBeNull();
-    expect(container.querySelector('svg')).not.toBeNull();
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
+  it('as três telas passam o metadata, para o cancelamento aparecer', () => {
+    for (const [arquivo, alvo] of [
+      ['src/components/common/AtividadesScreen.tsx', 'act'],
+      ['src/components/common/AtividadesScreen.tsx', 'atividade'],
+      ['src/components/common/ActivityRow.tsx', 'a'],
+      ['src/pages/admin/dashboard/AdminAtividadeDetalhesPage.tsx', 'item'],
+    ]) {
+      const fonte = readFileSync(path.join(RAIZ, arquivo), 'utf8');
+      expect(fonte, arquivo).toContain(`<ActivityTypeIcon tipo={${alvo}.tipo} metadata={${alvo}.metadata} />`);
+    }
   });
 
   it('a central de atividades e a lista do painel usam a mesma peça (sem ícones de traço próprios)', () => {

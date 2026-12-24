@@ -103,6 +103,7 @@ export const ICONES_SISTEMA_USADOS = [
   'configuracao2',
   'venda',
   'user',
+  'vazio-notificacoes',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Bell, CreditCard, Layers, RotateCcw } from 'lucide-react';
+import { CreditCard, Layers, RotateCcw } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Calendario = iconeSistema('calendario');
@@ -19,6 +19,7 @@ const Aniversario = iconeSistema('aniversario');
 const Presente = iconeSistema('presente');
 const Orientacoes = iconeSistema('orientacao-pos-atendimento');
 const Insumos = iconeSistema('insumos');
+const Sino = iconeSistema('vazio-notificacoes');
 
 type Icone = ComponentType<{ className?: string }>;
 
@@ -46,7 +47,7 @@ const ILUSTRADO: Record<string, Icone> = {
   insumos_alerta: Insumos,
 };
 
-/** Ainda sem desenho combinado: seguem de traço. */
+/** Ainda sem desenho combinado: seguem de traço. Os demais (o antigo sino) usam vazio-notificacoes. */
 const DE_TRACO: Record<string, Icone> = {
   assinatura: CreditCard,
   novo_procedimento: Layers,
@@ -70,6 +71,7 @@ export function IconeNotificacao({
   if (tipo === 'aniversario' && paraCliente) return <Presente />;
   const Ilustrado = tipo ? ILUSTRADO[tipo] : undefined;
   if (Ilustrado) return <Ilustrado />;
-  const Traco = (tipo && DE_TRACO[tipo]) || Bell;
-  return <Traco className={className} />;
+  const Traco = tipo ? DE_TRACO[tipo] : undefined;
+  if (Traco) return <Traco className={className} />;
+  return <Sino />;
 }

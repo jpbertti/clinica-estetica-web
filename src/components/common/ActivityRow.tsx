@@ -32,7 +32,7 @@ export function ActivityRow({
       className="flex w-full items-start gap-3 border-b border-divider/60 p-4 text-left transition last:border-b-0 hover:bg-bg"
     >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-        <ActivityTypeIcon tipo={a.tipo} />
+        <ActivityTypeIcon tipo={a.tipo} metadata={a.metadata} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">

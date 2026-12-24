@@ -44,7 +44,11 @@ describe('IconeNotificacao', () => {
     expect(icone('agendamento', true)).toBe('calendario');
   });
 
-  it.each(['assinatura', 'novo_procedimento', 'retorno', null])('%s ainda sem desenho combinado: segue de traço', (tipo) => {
+  it.each([null, 'no_show', 'qualquer_outro'])('%s (as do sino) → vazio-notificacoes', (tipo) => {
+    expect(icone(tipo)).toBe('vazio-notificacoes');
+  });
+
+  it.each(['assinatura', 'novo_procedimento', 'retorno'])('%s ainda sem desenho combinado: segue de traço', (tipo) => {
     const { container } = render(<IconeNotificacao tipo={tipo} />);
     expect(container.querySelector('[data-icone-sistema]')).toBeNull();
     expect(container.querySelector('svg')).not.toBeNull();
