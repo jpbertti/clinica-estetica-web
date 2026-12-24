@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useVoltarPara } from '@/hooks/useVoltarPara';
-import { ImagePlus, Loader2, Pencil, Printer, Save, Trash2 } from 'lucide-react';
+import { ImagePlus, Loader2, Printer, Save, Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { appointmentsRepo, fotosAntesDepoisRepo, notificationsRepo } from '@/repositories';
 import { useAuth } from '@/stores/auth';
@@ -21,6 +22,8 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+
+const Lapis = iconeSistema('lapis');
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 
@@ -264,7 +267,7 @@ export default function FotoSessaoPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {/* Celular: só ícone, para caber na linha do título */}
-            <Button variant="outline" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => setEditOpen(true)} aria-label={t('profissionaisAdmin.editData')}>
+            <Button variant="outline" leftIcon={<Lapis className="h-4 w-4" />} onClick={() => setEditOpen(true)} aria-label={t('profissionaisAdmin.editData')}>
               <span className="hidden sm:inline">{t('profissionaisAdmin.editData')}</span>
             </Button>
             <Button variant="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => window.print()} aria-label={t('foto.print')}>

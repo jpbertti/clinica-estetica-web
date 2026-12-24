@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Lock, NotebookPen } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
 import { evolucoesRepo } from '@/repositories';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -46,7 +46,7 @@ export function EvolucoesLista({ clinicaId, clienteId, basePath }: { clinicaId: 
             className="w-full text-left"
           >
             <Card className="flex items-center gap-3 transition-colors hover:bg-bg">
-              <NotebookPen className="h-5 w-5 shrink-0 text-primary" />
+              <MinhaEvolucao className="h-5 w-5 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink">{ev.servicoNome ?? t('comum.atendimento')}</p>
                 <p className="truncate text-sm text-ink-muted">

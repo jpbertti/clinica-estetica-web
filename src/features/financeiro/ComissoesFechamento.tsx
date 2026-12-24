@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { FileText, Undo2 } from 'lucide-react';
+import { Undo2 } from 'lucide-react';
 import { comissoesRepo, type FechamentoComissao, type ItemComissao } from '@/repositories/comissoes';
 import { professionalsRepo } from '@/repositories/professionals';
 import { useAppConfig } from '@/stores/appConfig';
@@ -24,6 +24,7 @@ import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const ComissaoAtendimentos = iconeSistema('comissao-atendimentos');
 const Correto = iconeSistema('correto');
+const Recibo = iconeSistema('recibo');
 
 export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
   const t = useT();
@@ -171,7 +172,7 @@ export function ComissoesFechamento({ clinicaId }: { clinicaId: string }) {
                 <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
                 <span className="num font-bold text-ink">{moeda(f.total)}</span>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" leftIcon={<FileText className="h-4 w-4" />} onClick={() => abrirRecibo(f)}>
+                  <Button size="sm" variant="outline" leftIcon={<Recibo className="h-4 w-4" />} onClick={() => abrirRecibo(f)}>
                     {t('financeiro.comRecibo')}
                   </Button>
                   <Button size="sm" variant="text" leftIcon={<Undo2 className="h-4 w-4" />} onClick={() => setDesfazendo(f)}>

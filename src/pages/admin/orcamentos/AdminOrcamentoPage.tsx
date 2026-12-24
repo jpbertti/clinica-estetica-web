@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Ban, CopyPlus, Layers, Link2, PackageCheck, Pencil, Printer, Send } from 'lucide-react';
+import { Ban, PackageCheck, Pencil, Printer, Send } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
@@ -40,6 +40,8 @@ import { useI18n, useT } from '@/i18n';
 import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
+const CopiarLink = iconeSistema('copiar-link');
+const Pacotes = iconeSistema('vazio-pacotes');
 
 type Pergunta = 'cancelar' | 'duplicar' | null;
 
@@ -230,7 +232,7 @@ export default function AdminOrcamentoPage() {
               className="mt-3"
               size="sm"
               variant="text"
-              leftIcon={<Layers className="h-4 w-4" />}
+              leftIcon={<Pacotes className="h-4 w-4" />}
               onClick={() => navigate(`${base}/clientes/${o.clienteId}?tab=pacotes`)}
             >
               {t('orcamento.verPlano')}
@@ -254,12 +256,12 @@ export default function AdminOrcamentoPage() {
               </Button>
             )}
             {acoes.copiarLink && (
-              <Button variant="outline" leftIcon={<Link2 className="h-4 w-4" />} loading={ocupado === 'copiar'} onClick={copiar}>
+              <Button variant="outline" leftIcon={<CopiarLink className="h-4 w-4" />} loading={ocupado === 'copiar'} onClick={copiar}>
                 {t('orcamento.copiarLink')}
               </Button>
             )}
             {acoes.duplicar && (
-              <Button variant="outline" leftIcon={<CopyPlus className="h-4 w-4" />} onClick={() => setPergunta('duplicar')}>
+              <Button variant="outline" leftIcon={<Copiar className="h-4 w-4" />} onClick={() => setPergunta('duplicar')}>
                 {t('orcamento.duplicar')}
               </Button>
             )}

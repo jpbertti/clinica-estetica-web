@@ -19,6 +19,7 @@ import { atualizarTelas } from '@/lib/queryClient';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Email = iconeSistema('email');
+const Usuario = iconeSistema('user');
 
 export default function AdminAddClientePage() {
   const navigate = useNavigate();
@@ -116,7 +117,7 @@ export default function AdminAddClientePage() {
               {avatarPreview ? (
                 <img loading="lazy" decoding="async" src={avatarPreview} alt="" className="h-full w-full object-cover" />
               ) : (
-                <UserIcon className="h-8 w-8 text-primary" />
+                <Usuario className="h-8 w-8 text-primary" />
               )}
             </span>
             <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">

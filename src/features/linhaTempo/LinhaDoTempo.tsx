@@ -3,7 +3,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, FileSignature, FileText, History, Images, NotebookPen } from 'lucide-react';
+import { ChevronRight, FileSignature, FileText, History } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import type { FichaAnamneseModel, FotoSessaoModel, TermoAssinadoModel } from '@/types/models';
 import { evolucoesRepo } from '@/repositories';
 import { Card } from '@/components/ui/Card';
@@ -27,6 +28,9 @@ import {
   type TipoItem,
 } from './linhaTempo';
 
+const Evolucao = iconeSistema('minha-evolucao');
+const VazioFotos = iconeSistema('vazio-fotos');
+
 interface Props {
   clinicaId: string;
   clienteId: string;
@@ -37,8 +41,8 @@ interface Props {
 }
 
 const ICONE: Record<TipoItem, ReactNode> = {
-  evolucao: <NotebookPen className="h-4 w-4" />,
-  foto: <Images className="h-4 w-4" />,
+  evolucao: <Evolucao className="h-4 w-4" />,
+  foto: <VazioFotos className="h-4 w-4" />,
   anamnese: <FileText className="h-4 w-4" />,
   termo: <FileSignature className="h-4 w-4" />,
 };

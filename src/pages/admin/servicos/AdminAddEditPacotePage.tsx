@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import {
-  Camera,
-  Check,
-  Layers,
-  Save,
-  } from 'lucide-react';
+import { Camera, Check, Save } from 'lucide-react';
 import { packagesRepo } from '@/repositories/packages';
 import { planErrorMessage } from '@/features/flags/planErrors';
 import { servicesRepo } from '@/repositories/services';
@@ -35,6 +30,7 @@ import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Adicionar = iconeSistema('adicionar');
 const VazioProcedimentos = iconeSistema('vazio-procedimentos');
+const Pacotes = iconeSistema('vazio-pacotes');
 
 interface LocationState {
   pacote?: PacoteTemplateModel;
@@ -252,7 +248,7 @@ export default function AdminAddEditPacotePage() {
               {temFoto ? (
                 <img loading="lazy" decoding="async" src={imagePreview ?? imagemUrl ?? ''} alt="" className="h-full w-full object-cover" />
               ) : (
-                <Layers className="h-8 w-8 text-accent" />
+                <Pacotes className="h-8 w-8 text-accent" />
               )}
             </span>
             <span className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-bg bg-accent text-white">

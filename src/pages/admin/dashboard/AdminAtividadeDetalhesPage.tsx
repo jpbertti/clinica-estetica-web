@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, CalendarClock, Tag, UserRound } from 'lucide-react';
+import { ArrowRight, Tag } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import {
   dashboardRepo,
   activityDisplayDescription,
@@ -14,6 +15,9 @@ import { Secao } from '@/features/relatorios/RelatorioUI';
 import { moeda, dataHoraCurta, humanizarChave, humanizarValor } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { captureError } from '@/lib/monitoring';
+
+const CalendarioHorario = iconeSistema('calendario-horario');
+const Usuario = iconeSistema('user');
 
 export default function AdminAtividadeDetalhesPage() {
   const tr = useT();
@@ -61,9 +65,9 @@ export default function AdminAtividadeDetalhesPage() {
 
           <Secao eyebrow={tr('admin.actdet.eyebrowAbout')} titulo={tr('admin.actdet.aboutTitle')}>
             <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
-              <LinhaResumo icone={<CalendarClock />} label={tr('admin.actdet.when')} valor={dataHoraCurta(item.criadoEm, lang)} num />
+              <LinhaResumo icone={<CalendarioHorario />} label={tr('admin.actdet.when')} valor={dataHoraCurta(item.criadoEm, lang)} num />
               <LinhaResumo
-                icone={<UserRound />}
+                icone={<Usuario />}
                 label={tr('admin.actdet.by')}
                 valor={item.actorName ?? tr('centralAtividades.system')}
                 apoio={papel ?? undefined}

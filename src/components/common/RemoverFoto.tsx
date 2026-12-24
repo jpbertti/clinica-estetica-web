@@ -1,6 +1,8 @@
-import { Trash2 } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+
+const Excluir = iconeSistema('excluir');
 
 /**
  * "Remover foto": aparece ao lado de "Trocar foto" em toda tela que deixa
@@ -31,7 +33,7 @@ export function RemoverFoto({
         className,
       )}
     >
-      <Trash2 className="h-4 w-4" aria-hidden />
+      <Excluir className="h-4 w-4" aria-hidden />
       {texto}
     </button>
   );

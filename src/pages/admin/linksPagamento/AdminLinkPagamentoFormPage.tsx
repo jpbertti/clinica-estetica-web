@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { CalendarDays, CalendarPlus, Link2, Minus, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Link2, Minus, Plus, Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useAuth } from '@/stores/auth';
 import { linksPagamentoRepo, type AgendamentoEmAberto } from '@/repositories/linksPagamento';
@@ -49,6 +49,8 @@ import { cn } from '@/lib/cn';
 
 const ValorLivre = iconeSistema('valor-livre');
 const Adicionar = iconeSistema('adicionar');
+const Agendar = iconeSistema('calendario-agendar');
+const LinkPagamento = iconeSistema('link-pagamento');
 
 let seq = 0;
 const novaChave = () => `l${++seq}`;
@@ -287,7 +289,7 @@ export default function AdminLinkPagamentoFormPage() {
               {quem === 'cliente' && (
                 <Button
                   variant="outline"
-                  leftIcon={<CalendarPlus className="h-4 w-4" />}
+                  leftIcon={<Agendar className="h-4 w-4" />}
                   disabled={!clienteId}
                   title={!clienteId ? t('link.agendamentoDica') : undefined}
                   onClick={() => setModal('agendamento')}
@@ -466,7 +468,7 @@ export default function AdminLinkPagamentoFormPage() {
           <Button variant="cancel" onClick={voltar} disabled={salvando}>
             {t('comum.cancelar')}
           </Button>
-          <Button onClick={criar} loading={salvando} leftIcon={<Link2 className="h-4 w-4" />}>
+          <Button onClick={criar} loading={salvando} leftIcon={<LinkPagamento className="h-4 w-4" />}>
             {t('link.criar')}
           </Button>
         </StickyActionBar>

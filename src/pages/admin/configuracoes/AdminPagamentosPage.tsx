@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Info, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import toast from 'react-hot-toast';
 import { pagamentosRepo } from '@/repositories';
@@ -23,6 +23,7 @@ import { dataHoraBR } from '@/utils/format';
 
 const Cartao = iconeSistema('cartao');
 const Correto = iconeSistema('correto');
+const Informacoes = iconeSistema('informacoes');
 
 const PROVEDORES: { value: PagamentoProvedor; label: string }[] = [
   { value: 'asaas', label: 'Asaas' },
@@ -165,7 +166,7 @@ export default function AdminPagamentosPage() {
       <div className="flex flex-col gap-8">
         {/* Como funciona */}
         <div className="flex items-start gap-3 rounded-2xl bg-soft-gold p-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+          <Informacoes className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <p className="text-sm text-ink">{t('gatewayPagamento.infoNote')}</p>
         </div>
 

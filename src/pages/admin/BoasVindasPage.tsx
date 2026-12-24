@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Compass } from 'lucide-react';
 import { ResultScreen } from '@/components/common/ResultScreen';
 import { Button } from '@/components/ui/Button';
 import { guiaKey } from '@/lib/guia';
@@ -12,6 +11,7 @@ import { gravarLocal } from '@/lib/armazenamento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Brilho = iconeSistema('brilho');
+const Bussula = iconeSistema('bussula');
 
 /**
  * Primeira tela depois do cadastro da clínica: dá as boas-vindas, mostra até quando
@@ -58,7 +58,7 @@ export default function BoasVindasPage() {
       description={t('boasVindas.descricao', { clinica: nomeComercial || t('boasVindas.suaClinica') })}
       onClose={pular}
       primary={
-        <Button size="lg" className="w-full" leftIcon={<Compass className="h-5 w-5" />} onClick={() => navigate('/admin?guia=1', { replace: true })}>
+        <Button size="lg" className="w-full" leftIcon={<Bussula className="h-5 w-5" />} onClick={() => navigate('/admin?guia=1', { replace: true })}>
           {t('boasVindas.fazerGuia')}
         </Button>
       }

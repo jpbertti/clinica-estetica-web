@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CalendarDays, Check, Layers, Sparkles, User } from 'lucide-react';
+import { CalendarDays, Check } from 'lucide-react';
 import type { PacoteTemplateModel, ProfileModel, ServiceModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -15,6 +15,9 @@ import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const VazioClientes = iconeSistema('vazio-clientes');
 const VazioProcedimentos = iconeSistema('vazio-procedimentos');
+const Brilho = iconeSistema('brilho');
+const Pacotes = iconeSistema('vazio-pacotes');
+const Usuario = iconeSistema('user');
 
 export type NovoAgendamentoStep = 'procedure' | 'client';
 
@@ -86,7 +89,7 @@ export function NovoAgendamentoForm(props: {
         <Button
           onClick={props.onNext}
           disabled={!podeAvancar}
-          leftIcon={step === 'procedure' ? <User className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
+          leftIcon={step === 'procedure' ? <Usuario className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
           className="w-full"
         >
           {step === 'procedure' ? t('novoAgendamento.nextClient') : t('novoAgendamento.nextTime')}
@@ -142,7 +145,7 @@ function PassoProcedimento(p: Props) {
                   key={s.id}
                   selecionado={p.selectedService?.id === s.id}
                   onClick={() => p.onPickService(s)}
-                  midia={<Miniatura url={s.imagemUrl} icone={<Sparkles className="h-5 w-5 text-primary" />} />}
+                  midia={<Miniatura url={s.imagemUrl} icone={<Brilho className="h-5 w-5 text-primary" />} />}
                   titulo={s.nome}
                   apoio={`${moeda(s.preco)} · ${s.duracaoMinutos} min`}
                 />
@@ -156,7 +159,7 @@ function PassoProcedimento(p: Props) {
                   key={pk.id}
                   selecionado={p.selectedPackage?.id === pk.id}
                   onClick={() => p.onPickPackage(pk)}
-                  midia={<Miniatura url={pk.imagemUrl} icone={<Layers className="h-5 w-5 text-accent-ink" />} dourado />}
+                  midia={<Miniatura url={pk.imagemUrl} icone={<Pacotes className="h-5 w-5 text-accent-ink" />} dourado />}
                   titulo={pk.titulo}
                   apoio={`${sessoes(t, pk.quantidadeSessoes)} · ${moeda(pk.valorTotal)}`}
                 />
@@ -181,9 +184,9 @@ function PassoCliente(p: Props) {
       {(svc || pk) && (
         <div className="flex items-center gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
           {svc ? (
-            <Miniatura url={svc.imagemUrl} icone={<Sparkles className="h-5 w-5 text-primary" />} />
+            <Miniatura url={svc.imagemUrl} icone={<Brilho className="h-5 w-5 text-primary" />} />
           ) : (
-            <Miniatura url={pk?.imagemUrl} icone={<Layers className="h-5 w-5 text-accent-ink" />} dourado />
+            <Miniatura url={pk?.imagemUrl} icone={<Pacotes className="h-5 w-5 text-accent-ink" />} dourado />
           )}
           <div className="min-w-0 flex-1">
             <p className="meta-label">{t('profissional.novoag.stepProcedure')}</p>

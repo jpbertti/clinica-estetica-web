@@ -4,7 +4,8 @@
 // Exporta em CSV e em PDF (o documento A4 dos relatórios).
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Download, Printer } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Printer } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { resultadoRepo } from '@/repositories/resultado';
 import { RelatorioPrint } from '@/features/relatorios/RelatorioPrint';
 import { useAppConfig } from '@/stores/appConfig';
@@ -14,6 +15,8 @@ import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
 import { hojeLocal, somarMes } from './despesas';
 import { montarResultado, variacao, type Par } from './resultado';
+
+const Baixar = iconeSistema('download');
 
 export function ResultadoMes({ clinicaId }: { clinicaId: string }) {
   const t = useT();
@@ -95,7 +98,7 @@ export function ResultadoMes({ clinicaId }: { clinicaId: string }) {
         {!isLoading && (
           <div className="flex items-center gap-1">
             <button type="button" className="icon-btn" onClick={exportarCsv} aria-label={t('financeiro.resCsv')} title={t('financeiro.resCsv')}>
-              <Download className="h-5 w-5" />
+              <Baixar className="h-5 w-5" />
             </button>
             <button type="button" className="icon-btn" onClick={() => window.print()} aria-label={t('financeiro.resPdf')} title={t('financeiro.resPdf')}>
               <Printer className="h-5 w-5" />
