@@ -10,7 +10,7 @@ describe('voltar para a origem', () => {
   it('Detalhes da clínica abre Horários e Endereço e contato dizendo para voltar a ela', () => {
     const fonte = ler('src/pages/admin/configuracoes/AdminDetalhesPage.tsx');
     expect(fonte).toMatch(/navigate\('\/admin\/horarios', \{ state: \{ voltar: '\/admin\/configuracoes\/detalhes' \} \}\)/);
-    expect(fonte).toMatch(/navigate\('\/admin\/configuracoes\/dados', \{ state: \{ voltar: '\/admin\/configuracoes\/detalhes' \} \}\)/);
+    expect(fonte).toMatch(/navigate\('\/admin\/configuracoes\/dados', \{ state: \{ voltar: '\/admin\/configuracoes\/detalhes', foco: 'endereco' \} \}\)/);
   });
 
   it('Endereço e contato usa a origem no voltar, no cancelar e depois de salvar', () => {
