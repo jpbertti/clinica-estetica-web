@@ -16,6 +16,7 @@ import type { HorarioClinicaRow } from '@/repositories/professionals';
 import { COLOR_ERROR, COLOR_INK, COLOR_PRIMARY } from '@/theme/tokens';
 import { useT, useI18n } from '@/i18n';
 import { copiarTexto } from '@/lib/copiar';
+import { PoliticaFaltasDaClinica } from '@/features/faltas/AvisosReserva';
 
 const Copiar = iconeSistema('copiar');
 
@@ -83,6 +84,8 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
     telefoneFixo: telefone,
     endereco,
     nomeComercial,
+    clinicaId,
+    prazoCancelamentoHoras,
   } = useAppConfig();
 
   const onWhatsApp = () => {
@@ -232,6 +235,13 @@ export function DetalhesTab({ clinicHours }: { clinicHours: Record<number, Horar
           </div>
         </section>
       )}
+
+      {/* Política de cancelamento e faltas (13.2) */}
+      <PoliticaFaltasDaClinica
+        clinicaId={clinicaId}
+        prazoHoras={prazoCancelamentoHoras}
+        titulo={<DetalhesSectionTitle>{t('faltas.cliente.politicaTitulo')}</DetalhesSectionTitle>}
+      />
 
       {/* Redes sociais */}
       {redes.length > 0 && (

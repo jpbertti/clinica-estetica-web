@@ -43,7 +43,8 @@ type AgendamentoTokenBruto = {
   clinica_whatsapp: string | null;
 };
 
-export type AcaoLembrete = 'confirmar' | 'cancelar';
+/** `cancelar_com_taxa`: fora do prazo, com a taxa que a reserva aceitou (13.2). */
+export type AcaoLembrete = 'confirmar' | 'cancelar' | 'cancelar_com_taxa';
 
 export interface AcaoResultado {
   ok: boolean;

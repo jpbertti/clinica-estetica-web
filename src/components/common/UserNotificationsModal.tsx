@@ -59,6 +59,7 @@ function categoryLabel(tipo: string | null | undefined, t: TFunc) {
     case 'aniversario': return t('notificacoesUsuario.cat.aniversario');
     case 'orientacoes': return t('notificacoesUsuario.cat.orientacoes');
     case 'insumos_alerta': return t('notificacoesUsuario.cat.insumos');
+    case 'reserva_sem_sinal': return t('notificacoesUsuario.cat.reservaSemSinal');
     case 'foto': return t('notificacoesUsuario.cat.foto');
     case 'logger': return t('notificacoesUsuario.cat.logger');
     default: return t('notificacoesUsuario.cat.sistema');
@@ -325,6 +326,13 @@ export function linkInsumosDaNotificacao(n: NotificationModel, pathname: string)
   return null;
 }
 
+/** Reserva cancelada sem o sinal (13.2): a cliente volta à clínica para agendar de novo. */
+export function linkReservaSemSinalDaNotificacao(n: NotificationModel): string | null {
+  if (n.tipo !== 'reserva_sem_sinal') return null;
+  const link = n.metadata?.link;
+  return typeof link === 'string' && /^\/c\/[\w-]+$/.test(link) ? link : null;
+}
+
 function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onClose: () => void; onSair: () => void }) {
   const t = useT();
   const paraCliente = useAuth((s) => s.userTipo === 'cliente');
@@ -338,6 +346,7 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
   const linkAvaliar = linkAvaliarDaNotificacao(n);
   const linkAvaliacaoBaixa = linkAvaliacaoBaixaDaNotificacao(n, pathname);
   const linkInsumos = linkInsumosDaNotificacao(n, pathname);
+  const linkReservaSemSinal = linkReservaSemSinalDaNotificacao(n);
   const lang = useI18n((s) => s.lang);
   const [clinica, setClinica] = useState<{ nome: string | null; endereco: string | null; telefone: string | null } | null>(null);
 
@@ -485,6 +494,18 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
                 }}
               >
                 {t('notificacoesUsuario.verInsumos')}
+              </Button>
+            )}
+
+            {linkReservaSemSinal && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  onSair();
+                  navigate(linkReservaSemSinal);
+                }}
+              >
+                {t('notificacoesUsuario.agendarDeNovo')}
               </Button>
             )}
 

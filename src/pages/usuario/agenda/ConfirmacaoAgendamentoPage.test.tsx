@@ -80,6 +80,27 @@ describe('confirmação da reserva: limite da cliente', () => {
     expect(repos.appointmentsRepo.create).toHaveBeenCalledTimes(1);
   });
 
+  it('política de faltas: cliente bloqueada vê o aviso e nada é criado (nem o contrato)', async () => {
+    repos.appointmentsRepo.limiteReserva.mockResolvedValue(null);
+    sb.responder({ 'rpc:minha_situacao_faltas': { data: { faltas: 3, bloqueada: true } } });
+    const user = montar({ pacote: { id: 'pk1', quantidadeSessoes: 5 } });
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
+    expect(await screen.findByText('Para agendar, fale com a clínica')).toBeInTheDocument();
+    expect(repos.packagesRepo.contratoAtivoOuNovo).not.toHaveBeenCalled();
+    expect(repos.appointmentsRepo.create).not.toHaveBeenCalled();
+  });
+
+  it('política de faltas: mostra a taxa deste agendamento antes de confirmar', async () => {
+    sb.responder({
+      politica_faltas: {
+        data: { clinica_id: 'c1', taxa_ativa: true, taxa_tipo: 'percentual', taxa_valor: 30, taxa_na_falta: false },
+      },
+    });
+    montar({ priceValue: 200, price: 'R$ 200,00' });
+    expect(await screen.findByText(/Neste agendamento, a taxa seria de R\$\s60,00/)).toBeInTheDocument();
+    expect(screen.getByText(/tem taxa de 30% do valor/)).toBeInTheDocument();
+  });
+
   it('a equipe agendando para uma cliente não consulta o limite', async () => {
     const user = montar({ clientId: 'cl9', clientName: 'Carla' });
     await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));

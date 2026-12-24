@@ -28,6 +28,8 @@ import { CampoCupom } from '@/features/cuponsClinica/CampoCupom';
 import { apagarSessao, gravarSessao, lerSessao } from '@/lib/armazenamento';
 import type { CupomNoAgendamento } from '@/repositories/cuponsClinica';
 import { copiarTexto } from '@/lib/copiar';
+import { faltasRepo } from '@/repositories/faltas';
+import { AvisoSinalExigido } from '@/features/faltas/AvisosReserva';
 
 const Copiar = iconeSistema('copiar');
 
@@ -101,7 +103,27 @@ export default function CheckoutPage() {
 
   const aceitaPix = cfg ? cfg.aceitaPix : true;
   const aceitaCartao = cfg ? cfg.aceitaCartao : true;
-  const permiteSinal = ehOrcamento ? stateData.orcamentoSinalPct != null : !!cfg?.permiteSinal && !ehPacote;
+  // Política de faltas (13.2): a reserva pode pedir o sinal mesmo sem a clínica
+  // oferecer; sem o pagamento até a hora marcada, o banco cancela a reserva.
+  const [sinalExigidoAte, setSinalExigidoAte] = useState<string | null>(null);
+  useEffect(() => {
+    if (ehPacote || ehOrcamento || !appointmentId) return;
+    let vivo = true;
+    faltasRepo
+      .sinalExigidoAte(appointmentId)
+      .catch((e) => {
+        captureError(e, { onde: 'checkout.sinalExigido' });
+        return null;
+      })
+      .then((ate) => vivo && setSinalExigidoAte(ate));
+    return () => {
+      vivo = false;
+    };
+  }, [ehPacote, ehOrcamento, appointmentId]);
+  const sinalExigido = !!sinalExigidoAte;
+  const permiteSinal = ehOrcamento
+    ? stateData.orcamentoSinalPct != null
+    : (!!cfg?.permiteSinal || sinalExigido) && !ehPacote;
   const pctSinal = Math.min(Math.max((ehOrcamento ? stateData.orcamentoSinalPct : cfg?.percentualSinal) ?? 50, 1), 100);
 
   const [metodo, setMetodo] = useState<Metodo>('pix');
@@ -448,6 +470,8 @@ export default function CheckoutPage() {
             )}
           </section>
 
+          {sinalExigido && <AvisoSinalExigido pct={pctSinal} ate={sinalExigidoAte} />}
+
           {/* Cupom da clínica: não soma com a recompensa */}
           {aceitaCupom && appointmentId && !cobrancaGerada && !rewardId && (
             <CampoCupom agendamentoId={appointmentId} onMudou={mudouCupom} soAplicado={!!stateData.cupomNaConfirmacao} />
@@ -594,7 +618,7 @@ export default function CheckoutPage() {
           </section>
 
           {/* Reserva: a única saída sem pagar online é combinar o pagamento na clínica. */}
-          {reservaAvulsa && (
+          {reservaAvulsa && !sinalExigido && (
             <div className="flex flex-col items-center gap-1 text-center">
               <Button variant="text" leftIcon={<Building2 className="h-4 w-4" />} loading={indoParaClinica} onClick={pagarNaClinica}>
                 {t('checkout.payAtClinic')}

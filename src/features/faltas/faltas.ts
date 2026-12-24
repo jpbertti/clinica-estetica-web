@@ -40,6 +40,8 @@ export interface SituacaoFaltas {
   exigeSinal: boolean;
   bloqueada: boolean;
   taxaPendente: number;
+  /** % do sinal que a reserva pede (o da clínica, ou 50). */
+  pctSinal: number;
 }
 
 export const SITUACAO_VAZIA: SituacaoFaltas = {
@@ -50,6 +52,7 @@ export const SITUACAO_VAZIA: SituacaoFaltas = {
   exigeSinal: false,
   bloqueada: false,
   taxaPendente: 0,
+  pctSinal: 50,
 };
 
 export interface OcorrenciaFalta {
@@ -88,6 +91,7 @@ export function lerSituacao(j: unknown): SituacaoFaltas {
     exigeSinal: o.exige_sinal === true,
     bloqueada: o.bloqueada === true,
     taxaPendente: num(o.taxa_pendente),
+    pctSinal: o.pct_sinal == null ? 50 : num(o.pct_sinal),
   };
 }
 

@@ -33,12 +33,15 @@ describe('lerSituacao', () => {
       exigeSinal: false,
       bloqueada: true,
       taxaPendente: 45.5,
+      pctSinal: 30,
     });
   });
 
   it('sem resposta, nada a mostrar', () => {
     expect(lerSituacao(null)).toEqual(SITUACAO_VAZIA);
     expect(lerSituacao({ faltas: 'x' }).faltas).toBe(0);
+    // Sem o % salvo, o sinal é de 50%, como no banco.
+    expect(lerSituacao({ faltas: 1 }).pctSinal).toBe(50);
   });
 });
 
