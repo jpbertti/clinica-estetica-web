@@ -27,6 +27,7 @@ import { captureError } from '@/lib/monitoring';
 import { humanizeError } from '@/lib/errors';
 import { cpfValido, dataBR, mascaraCpf, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
+import { copiarTexto } from '@/lib/copiar';
 
 const Copiar = iconeSistema('copiar');
 
@@ -149,12 +150,7 @@ export default function PagarLinkPage() {
 
   const copiarPix = async () => {
     if (cobranca?.tipo !== 'pix') return;
-    try {
-      await navigator.clipboard.writeText(cobranca.payload);
-      toast.success(t('checkout.pixCopied'));
-    } catch {
-      toast.error(t('checkout.copyError'));
-    }
+    await copiarTexto(cobranca.payload, t('checkout.pixCopied'));
   };
 
   const pagavel = !!link && linkPagavel(link);

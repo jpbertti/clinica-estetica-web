@@ -7,7 +7,6 @@ import {
   Building,
   HandCoins,
   History,
-  Lock,
   LockOpen,
   Smartphone,
   Wallet,
@@ -214,7 +213,7 @@ function ClosedState({ onOpen, onHistory }: { onOpen: () => void; onHistory: () 
   const t = useT();
   return (
     <EmptyState
-      icon={<Lock className="h-7 w-7" />}
+      icon={<CaixaFechado />}
       title={t('caixa.closedTitle')}
       description={t('caixa.closedDesc')}
       action={

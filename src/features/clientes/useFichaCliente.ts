@@ -20,6 +20,7 @@ import { captureError } from '@/lib/monitoring';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { abaInicial, estadoInicialFicha, fichaReducer } from './fichaCliente';
 import { useEvento } from '@/hooks/useEvento';
+import { copiarTexto } from '@/lib/copiar';
 
 export function useFichaCliente({
   id,
@@ -105,12 +106,7 @@ export function useFichaCliente({
   };
 
   const copy = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(`${label} ${t('clienteDetalhe.copiedSuffix')}`);
-    } catch {
-      toast.error(t('checkout.copyError'));
-    }
+    await copiarTexto(text, `${label} ${t('clienteDetalhe.copiedSuffix')}`);
   };
 
   // Admin cancela o pacote sem pagamento registrado (o servidor confere de novo).

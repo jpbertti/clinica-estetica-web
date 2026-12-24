@@ -1,15 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import {
-  BarChart3,
-  CalendarPlus,
-  ChevronDown,
-  Settings,
-  ShoppingBag,
-  UserPlus,
-  Wallet,
-} from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import {
   dashboardRepo,
   type DashboardAtividade,
@@ -100,6 +93,13 @@ function rangeFor(period: Period, customStart?: string, customEnd?: string): { s
   }
   return { start, end };
 }
+
+const CalendarioAgendar = iconeSistema('calendario-agendar');
+const Brilho = iconeSistema('brilho');
+const AdicionarProfissional = iconeSistema('adicionar-profissional');
+const CaixaRegistradora = iconeSistema('caixa-registradora');
+const Relatorios = iconeSistema('relatorios');
+const Configuracoes = iconeSistema('configuracoes');
 
 export default function AdminDashboardPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
@@ -220,13 +220,15 @@ export default function AdminDashboardPage() {
         <Loading variant="painel" />
       ) : (
         /*
-         * Celular: uma coluna, na ordem dos `order-*`.
+         * Celular: uma coluna, na ordem dos `order-*`: faturamento, indicadores,
+         * ações rápidas, primeiros passos (Meu plano), resumos e atividades.
+         * No computador a coluna da direita fica na ordem do código (`lg:order-none`).
          * Computador: largura toda, em duas colunas: números e atividades à esquerda;
          * primeiros passos e ações rápidas à direita.
          */
         <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
           <div className="contents lg:flex lg:flex-col lg:gap-8">
-            <div className="order-2 flex flex-col gap-3">
+            <div className="order-1 flex flex-col gap-3">
               {/* Faturamento: um cartão só, total em cima e as duas partes embaixo */}
               <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
                 <button
@@ -249,7 +251,7 @@ export default function AdminDashboardPage() {
               <PendingAppointmentsCard variant="row" />
             </div>
 
-            <section className="order-3">
+            <section className="order-2">
               <p className="eyebrow">{t('painel.inPeriod')}</p>
               <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('painel.indicators')}</h2>
               <div className="anim-stagger grid grid-cols-3 gap-3">
@@ -277,7 +279,7 @@ export default function AdminDashboardPage() {
               </div>
             </section>
 
-            <section className="order-5">
+            <section className="order-6">
               <div className="mb-4 flex items-end justify-between gap-3">
                 <div>
                   <p className="eyebrow">{t('painel.latest')}</p>
@@ -302,45 +304,45 @@ export default function AdminDashboardPage() {
           <aside className="contents lg:flex lg:flex-col lg:gap-8">
             {/* Primeiros passos (opcionais); fechados ou prontos, viram o atalho Meu plano. */}
             {clinicaAtivaId && (
-              <div className="order-1 empty:hidden">
+              <div className="order-4 lg:order-none empty:hidden">
                 <OnboardingChecklist clinicaId={clinicaAtivaId} />
               </div>
             )}
 
             {clinicaAtivaId && (
-              <div className="order-4 empty:hidden">
+              <div className="order-5 lg:order-none empty:hidden">
                 <ResumoRetornos clinicaId={clinicaAtivaId} />
               </div>
             )}
 
             {clinicaAtivaId && (
-              <div className="order-4 empty:hidden">
+              <div className="order-5 lg:order-none empty:hidden">
                 <ResumoAniversarios clinicaId={clinicaAtivaId} />
               </div>
             )}
 
             {clinicaAtivaId && (
-              <div className="order-4 empty:hidden">
+              <div className="order-5 lg:order-none empty:hidden">
                 <ResumoOrcamentos clinicaId={clinicaAtivaId} />
               </div>
             )}
 
             {clinicaAtivaId && (
-              <div className="order-4 empty:hidden">
+              <div className="order-5 lg:order-none empty:hidden">
                 <ResumoInsumos clinicaId={clinicaAtivaId} />
               </div>
             )}
 
-            <section className="order-4">
+            <section className="order-3 lg:order-none">
               <p className="eyebrow">{t('painel.shortcuts')}</p>
               <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('painel.quickActions')}</h2>
               <div className="grid grid-cols-3 gap-3">
-                <ActionTile icon={<CalendarPlus />} title={t('painel.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
-                <ActionTile icon={<ShoppingBag />} title={t('painel.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
-                <ActionTile icon={<UserPlus />} title={t('painel.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
-                <ActionTile icon={<Wallet />} title={t('painel.viewCash')} onClick={() => navigate('/admin/caixa')} />
-                <ActionTile icon={<BarChart3 />} title={t('painel.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
-                <ActionTile icon={<Settings />} title={t('navegacao.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
+                <ActionTile icon={<CalendarioAgendar />} title={t('painel.newAppointment')} onClick={() => navigate('/admin/agendamentos/novo')} />
+                <ActionTile icon={<Brilho />} title={t('painel.newProcedure')} onClick={() => navigate('/admin/servicos/novo')} />
+                <ActionTile icon={<AdicionarProfissional />} title={t('painel.newProfessional')} onClick={() => navigate('/admin/profissionais/novo')} />
+                <ActionTile icon={<CaixaRegistradora />} title={t('painel.viewCash')} onClick={() => navigate('/admin/caixa')} />
+                <ActionTile icon={<Relatorios />} title={t('painel.viewReports')} onClick={() => navigate('/admin/reports-admin')} />
+                <ActionTile icon={<Configuracoes />} title={t('navegacao.configuracoes')} onClick={() => navigate('/admin/configuracoes')} />
               </div>
             </section>
           </aside>

@@ -96,6 +96,7 @@ export const ICONES_SISTEMA_USADOS = [
   'vazio-fotos',
   'acessos',
   'caixa-fechado',
+  'adicionar-profissional',
 ] as const;
 
 export type NomeIconeSistema = (typeof ICONES_SISTEMA_USADOS)[number];

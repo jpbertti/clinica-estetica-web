@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { ChevronDown, ChevronRight, History, Lock, LockOpen, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronRight, History, LockOpen, RotateCcw } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
@@ -32,6 +33,8 @@ const FORMA_KEY: Record<string, string> = {
   convenio: 'formaPagamento.convenio',
   outro: 'formaPagamento.outro',
 };
+
+const CaixaFechado = iconeSistema('caixa-fechado');
 
 export default function AdminCaixaHistoryPage() {
   const navigate = useNavigate();
@@ -153,8 +156,8 @@ export default function AdminCaixaHistoryPage() {
                     aria-expanded={isOpen}
                     className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg"
                   >
-                    <span className={cn('rounded-full p-2', isFechado ? 'bg-bg text-primary' : 'bg-soft-green text-primary')}>
-                      {isFechado ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
+                    <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-full', isFechado ? 'bg-bg text-primary' : 'bg-soft-green text-primary')}>
+                      {isFechado ? <CaixaFechado /> : <LockOpen className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="num text-base font-semibold text-primary">{dataBR(c.abertoEm)}</p>
