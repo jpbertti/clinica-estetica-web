@@ -87,6 +87,7 @@ export const VERSAO_ICONE_SISTEMA: Record<string, string> = {
   'sair': 'b1529ed6',
   'sangria': '9be8d308',
   'sem-profissional': 'dc937676',
+  'sessoes': '082435a1',
   'suporte': '8e81800b',
   'telefone': '14a8a7da',
   'termo-consentimento': '2ea71ce0',

@@ -3243,6 +3243,8 @@ const enUS: Dict = {
   'confirmacao.dateLabel': 'Date',
   'confirmacao.timeLabel': 'Time',
   'confirmacao.totalService': 'Service total',
+  'confirmacao.totalPackageClinic': 'Package total (paid at the clinic)',
+  'confirmacao.pacoteNaClinicaAceite': 'I understand the package is paid directly at the clinic, and that the payment method and installments are arranged with the clinic itself.',
   'confirmacao.confirmBtn': 'Confirm Booking',
   'confirmacao.paymentLabel': 'Payment',
   'confirmacao.payOnline': 'Online, right after confirming',

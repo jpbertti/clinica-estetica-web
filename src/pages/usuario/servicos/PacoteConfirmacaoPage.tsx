@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Building2, CreditCard, SearchX, Sparkles } from 'lucide-react';
+import { Building2, CreditCard, SearchX } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { packagesRepo } from '@/repositories/packages';
@@ -29,6 +29,7 @@ import { esquecerCupomDoLink, lerCupomDoLink, type ResultadoCupom } from '@/feat
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const SemProfissional = iconeSistema('sem-profissional');
+const Brilho = iconeSistema('brilho');
 
 export default function PacoteConfirmacaoPage() {
   const navigate = useNavigate();
@@ -188,7 +189,7 @@ export default function PacoteConfirmacaoPage() {
                   />
                 ) : (
                   <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent-bright">
-                    <Sparkles className="h-6 w-6" />
+                    <Brilho />
                   </span>
                 )}
                 <div className="min-w-0 flex-1">

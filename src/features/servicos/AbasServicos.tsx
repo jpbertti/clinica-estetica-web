@@ -6,9 +6,9 @@ import type { TabKey } from './estadoServicos';
 /** Ordem das abas da página da clínica: a mesma no toque e no arrasto lateral. */
 export const ORDEM_ABAS: { aba: TabKey; label: string }[] = [
   { aba: 'procedimentos', label: 'appCliente.svcs.tabProcedures' },
-  { aba: 'detalhes', label: 'appCliente.svcs.tabDetails' },
-  { aba: 'profissionais', label: 'appCliente.svcs.tabTeam' },
   { aba: 'pacotes', label: 'appCliente.svcs.tabPackages' },
+  { aba: 'profissionais', label: 'appCliente.svcs.tabTeam' },
+  { aba: 'detalhes', label: 'appCliente.svcs.tabDetails' },
   { aba: 'avaliacoes', label: 'appCliente.svcs.tabReviews' },
 ];
 

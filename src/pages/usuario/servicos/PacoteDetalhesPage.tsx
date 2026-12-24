@@ -1,5 +1,11 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CalendarRange, Check, Repeat, SearchX, Sparkles, Wallet } from 'lucide-react';
+import { CalendarRange, SearchX } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
+
+const Brilho = iconeSistema('brilho');
+const Dinheiro = iconeSistema('dinheiro');
+const Sessoes = iconeSistema('sessoes');
+const Correto = iconeSistema('correto');
 import { moeda, dataBR } from '@/utils/format';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import { useT, useI18n } from '@/i18n';
@@ -51,7 +57,7 @@ export default function PacoteDetalhesPage() {
                 />
               ) : (
                 <div className="flex h-48 w-full items-center justify-center bg-accent/10 md:h-64">
-                  <Sparkles className="h-12 w-12 text-accent-bright" />
+                  <Brilho />
                 </div>
               )}
             </div>
@@ -61,7 +67,7 @@ export default function PacoteDetalhesPage() {
 
             <div className="mt-4 divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               <Linha
-                icone={<Wallet />}
+                icone={<Dinheiro />}
                 label={t('appCliente.pkgd.totalInvestment')}
                 valor={
                   <>
@@ -90,7 +96,7 @@ export default function PacoteDetalhesPage() {
                 />
               )}
               <Linha
-                icone={<Repeat />}
+                icone={<Sessoes />}
                 label={t('appCliente.pkgd.totalSessions')}
                 valor={
                   <>
@@ -119,7 +125,7 @@ export default function PacoteDetalhesPage() {
                 {servicos.map((s) => (
                   <li key={s.servicoId} className="flex items-center gap-4 px-5 py-4">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent-bright">
-                      <Check className="h-5 w-5" />
+                      <Correto />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-display text-lg font-bold text-primary">
