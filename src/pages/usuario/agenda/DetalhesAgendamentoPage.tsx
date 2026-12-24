@@ -3,17 +3,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   BadgeCheck,
   Building2,
-  CalendarDays,
   CheckCircle2,
-  CreditCard,
   FileSignature,
   FileText,
   History,
   Hourglass,
   Images,
   ExternalLink,
-  MapPin,
-  Phone,
   Sparkles,
   Star,
   XCircle, CalendarX } from 'lucide-react';
@@ -37,6 +33,7 @@ import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
 import { Download, Printer, Receipt } from 'lucide-react';
+import { iconeSistema } from '@/components/icons/IconeSistema';
 import { RescheduleModal } from '@/components/agenda/RescheduleModal';
 import { useT, useI18n } from '@/i18n';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -50,6 +47,10 @@ import { useEvento } from '@/hooks/useEvento';
 import { faltasRepo } from '@/repositories/faltas';
 import { caminhoCancelamento } from '@/features/faltas/cliente';
 
+const Calendario = iconeSistema('calendario');
+const Localizacao = iconeSistema('localizacao');
+const Telefone = iconeSistema('telefone');
+const Cartao = iconeSistema('cartao');
 
 function toBeginningOfSentenceCase(s: string): string {
   if (!s) return s;
@@ -408,7 +409,7 @@ export default function DetalhesAgendamentoPage() {
             <div className="mt-4 overflow-hidden rounded-2xl bg-bg-card shadow-card">
               <div className="divide-y divide-divider">
                 <Linha
-                  icone={<CalendarDays />}
+                  icone={<Calendario />}
                   label={t('agendamentoDetalhe.dateTime')}
                   valor={dataLonga(dt, lang)}
                   apoio={
@@ -427,7 +428,7 @@ export default function DetalhesAgendamentoPage() {
                   apoio={toBeginningOfSentenceCase(appointment.profissionalCargo ?? t('reserva.specialist'))}
                 />
                 <Linha
-                  icone={<MapPin />}
+                  icone={<Localizacao />}
                   label={t('agendamentoDetalhe.location')}
                   valor={nomeClinica_}
                   destaque
@@ -436,7 +437,7 @@ export default function DetalhesAgendamentoPage() {
                   acao={t('agendamentoDetalhe.openMaps')}
                 />
                 <Linha
-                  icone={<Phone />}
+                  icone={<Telefone />}
                   label={t('agendamentoDetalhe.clinicPhone')}
                   valor={telefone_ ?? t('comum.naoInformado')}
                   num={!!telefone_}
@@ -490,7 +491,7 @@ export default function DetalhesAgendamentoPage() {
             {(canPayOnline || (appointment.pago && appointment.valorTotal != null)) && (
               <div className="mt-4 space-y-3">
                 {canPayOnline && (
-                  <Button size="lg" className="w-full" leftIcon={<CreditCard className="h-4 w-4" />} onClick={goCheckout}>
+                  <Button size="lg" className="w-full" leftIcon={<Cartao />} onClick={goCheckout}>
                     {t('opcoesPagamento.payOnlineTitle')}
                   </Button>
                 )}

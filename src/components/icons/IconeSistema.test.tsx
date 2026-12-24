@@ -132,6 +132,7 @@ const TELAS: Record<string, string[]> = {
   'src/components/layouts/UsuarioShell.tsx': ['clinicas', 'calendario-agendar', 'user'],
   // Cliente › Perfil (24/12).
   // Cliente (24/12, segunda lista)
+  'src/pages/usuario/agenda/DetalhesAgendamentoPage.tsx': ['calendario', 'localizacao', 'telefone', 'cartao'],
   'src/pages/usuario/perfil/MeusPacotesPage.tsx': ['vazio-pacotes', 'cartao', 'cancelar'],
   'src/pages/usuario/perfil/AjudaSuportePage.tsx': ['bussula', 'informacoes', 'calendario', 'planos-cobrancas', 'venda-servico', 'email'],
   'src/pages/usuario/perfil/PerfilPage.tsx': ['lapis', 'sair', 'excluir', 'download', 'duas-etapas', 'trocar-senha', 'clinicas', 'suporte', 'vazio-avaliacoes', 'orcamentos', 'orientacao-pos-atendimento', 'minha-evolucao', 'antes-depois-fotos', 'termo-consentimento', 'vazio-fichas-cliente', 'vazio-fidelidade', 'vazio-pacotes', 'venda-produtos', 'user', 'email', 'telefone', 'aniversario', 'documento', 'calendario-confirmado'],

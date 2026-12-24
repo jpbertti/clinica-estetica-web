@@ -26,8 +26,8 @@ describe('tela do atendimento', () => {
   const tela = readFileSync(path.resolve(__dirname, '../pages/usuario/agenda/DetalhesAgendamentoPage.tsx'), 'utf-8');
 
   it('o local abre o Maps e o telefone abre o WhatsApp', () => {
-    expect(tela).toMatch(/icone=\{<MapPin \/>\}[\s\S]{0,400}href=\{linkMaps\(/);
-    expect(tela).toMatch(/icone=\{<Phone \/>\}[\s\S]{0,400}href=\{linkWhatsApp\(/);
+    expect(tela).toMatch(/icone=\{<Localizacao \/>\}[\s\S]{0,400}href=\{linkMaps\(/);
+    expect(tela).toMatch(/icone=\{<Telefone \/>\}[\s\S]{0,400}href=\{linkWhatsApp\(/);
   });
 
   it('o link abre fora do app, com segurança', () => {

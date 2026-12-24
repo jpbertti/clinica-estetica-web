@@ -23,7 +23,9 @@ export default function ServicosPage() {
   const navigate = useNavigate();
   const t = useT();
   const location = useLocation();
-  const initialState = (location.state as { initialCategory?: string; initialServiceId?: string }) ?? {};
+  const initialState = (location.state as { initialCategory?: string; initialServiceId?: string; daListaDeClinicas?: boolean }) ?? {};
+  // Veio da lista de clínicas: volta no histórico (a lista reaparece onde estava); senão, abre a lista.
+  const voltar = () => (initialState.daListaDeClinicas ? navigate(-1) : navigate('/clinicas'));
 
   const { logoUrl, endereco, nomeComercial } = useAppConfig();
   const clinicaId = useClinicSelection((s) => s.id);
@@ -66,7 +68,7 @@ export default function ServicosPage() {
           <div className="gutter flex items-center gap-3 pt-6 pb-4">
             {!showSearch ? (
               <PageHeader
-                back={() => navigate('/clinicas')}
+                back={voltar}
                 title={nomeComercial || t('navegacao.servicos')}
                 className="mb-0 flex-1 border-0 pb-0"
                 actions={
