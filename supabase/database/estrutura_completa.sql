@@ -28437,3 +28437,279 @@ BEGIN
     VALUES (v_uid, v_email, 'exclusao_conta', '2', 'autoexclusao_cliente');
 END;
 $function$;
+
+-- ============================================================================
+-- >>> 20270121000300_estorno_parcial_e_contestacao.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-12: estorno parcial, contestação e valor divergente
+-- ----------------------------------------------------------------------------
+-- Antes: pedir o estorno já contava como estornado, o estorno parcial passava
+-- sem registro e um valor diferente do cobrado só ia para o log.
+-- Agora o asaas-webhook separa "pedido" de "concluído" e usa daqui:
+--   fn_pagamento_estornar_parte  lança no caixa a parte devolvida;
+--   fn_pagamento_avisar_clinica  conta à clínica o que precisa de atenção.
+--
+-- Teste: supabase/tests/estorno_parcial.sql
+-- ============================================================================
+
+-- Um aviso por motivo e transação, mesmo com o webhook repetido.
+CREATE OR REPLACE FUNCTION public.fn_pagamento_avisar_clinica(p_transacao UUID, p_motivo TEXT, p_valor NUMERIC DEFAULT NULL)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_tx     public.pagamentos_transacoes;
+    v_chave  TEXT := p_motivo || COALESCE(':' || p_valor::text, '');
+    v_quem   TEXT;
+    v_titulo TEXT;
+    v_texto  TEXT;
+    v_reais  TEXT := 'R$ ' || translate(to_char(COALESCE(p_valor, 0), 'FM999,999,990.00'), ',.', '.,');
+BEGIN
+    SELECT * INTO v_tx FROM public.pagamentos_transacoes WHERE id = p_transacao;
+    IF NOT FOUND OR EXISTS (
+        SELECT 1 FROM public.notificacoes n
+         WHERE n.clinica_id = v_tx.clinica_id AND n.tipo = 'pagamento_atencao'
+           AND n.metadata ->> 'transacaoId' = v_tx.id::text AND n.metadata ->> 'chave' = v_chave) THEN
+        RETURN;
+    END IF;
+    v_quem := COALESCE((SELECT p.nome_completo FROM public.perfis p WHERE p.id = v_tx.cliente_id) || ': ', '')
+              || 'pagamento de R$ ' || translate(to_char(v_tx.valor, 'FM999,999,990.00'), ',.', '.,') || '. ';
+    CASE p_motivo
+        WHEN 'valor_divergente' THEN
+            v_titulo := 'Pagamento com valor diferente';
+            v_texto  := 'O Asaas recebeu ' || v_reais || ', então o app não marcou como pago. Confira na sua conta do Asaas.';
+        WHEN 'contestacao' THEN
+            v_titulo := 'Pagamento contestado no cartão';
+            v_texto  := 'A cliente contestou a compra. Envie os documentos pelo Asaas dentro do prazo. O pagamento só sai do caixa se a contestação for aceita.';
+        WHEN 'estorno_negado' THEN
+            v_titulo := 'Estorno não concluído';
+            v_texto  := 'O estorno pedido no Asaas foi negado ou cancelado. O pagamento continua valendo. Confira o motivo na sua conta do Asaas.';
+        WHEN 'estorno_parcial' THEN
+            v_titulo := 'Estorno de parte do pagamento';
+            v_texto  := v_reais || ' voltaram para a cliente e saíram do caixa. O atendimento continua como pago.';
+        WHEN 'estorno_parcial_manual' THEN
+            v_titulo := 'Estorno de parte do pagamento';
+            v_texto  := v_reais || ' voltaram para a cliente. Como este pagamento tem mais de um item, lance a saída no financeiro.';
+        ELSE RETURN;
+    END CASE;
+    PERFORM public.notificar_admins(v_tx.clinica_id, v_titulo, v_quem || v_texto, 'pagamento_atencao',
+        jsonb_build_object('transacaoId', v_tx.id, 'agendamentoId', v_tx.agendamento_id, 'chave', v_chave));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_avisar_clinica(UUID, TEXT, NUMERIC) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_pagamento_avisar_clinica(UUID, TEXT, NUMERIC) TO service_role;
+
+-- p_total: tudo o que já voltou desta cobrança, como o Asaas informa. Só a
+-- diferença desde a última vez é lançada, então repetir o aviso não duplica.
+CREATE OR REPLACE FUNCTION public.fn_pagamento_estornar_parte(p_transacao UUID, p_total NUMERIC)
+RETURNS BOOLEAN
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_tx      public.pagamentos_transacoes;
+    v_ag      public.agendamentos;
+    v_novo    NUMERIC;
+    v_troco   NUMERIC;
+    v_resto   NUMERIC;
+    v_liquido NUMERIC;
+    v_chave   TEXT;
+    v_alvo    UUID;
+BEGIN
+    SELECT * INTO v_tx FROM public.pagamentos_transacoes WHERE id = p_transacao FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION '%', public.msg('pagamento.transacao_nao_encontrada'); END IF;
+    IF v_tx.status <> 'confirmado' THEN RETURN false; END IF;
+
+    v_novo := LEAST(p_total, v_tx.valor) - COALESCE((v_tx.aplicacao ->> 'estornado')::numeric, 0);
+    IF v_novo IS NULL OR v_novo <= 0 THEN RETURN false; END IF;
+
+    -- Primeiro abate o que já estava marcado para devolver (pagamento em dobro).
+    v_troco := LEAST(COALESCE((v_tx.aplicacao ->> 'devolver')::numeric, 0), v_novo);
+    v_resto := CASE WHEN COALESCE((v_tx.aplicacao ->> 'ok')::boolean, true) THEN v_novo - v_troco ELSE 0 END;
+    -- 'ok' fica explícito: sem ele, o orçamento e o link entendem "não aplicado".
+    UPDATE public.pagamentos_transacoes
+       SET aplicacao = CASE WHEN aplicacao IS NULL THEN '{"ok": true}'::jsonb ELSE aplicacao END
+                       || jsonb_build_object('estornado', COALESCE((aplicacao ->> 'estornado')::numeric, 0) + v_novo)
+                       || CASE WHEN v_troco > 0
+                               THEN jsonb_build_object('devolver', (aplicacao ->> 'devolver')::numeric - v_troco)
+                               ELSE '{}'::jsonb END
+     WHERE id = v_tx.id;
+
+    -- Orçamento e link somam vários itens: não dá para saber qual voltou.
+    IF v_tx.orcamento_id IS NOT NULL OR v_tx.cobranca_avulsa_id IS NOT NULL THEN
+        PERFORM public.fn_pagamento_avisar_clinica(v_tx.id, 'estorno_parcial_manual', v_novo);
+        RETURN true;
+    END IF;
+
+    IF v_tx.agendamento_id IS NOT NULL THEN
+        SELECT * INTO v_ag FROM public.agendamentos WHERE id = v_tx.agendamento_id FOR UPDATE;
+        IF v_resto > 0 THEN
+            PERFORM set_config('app.pagamento_gateway', 'on', true);
+            UPDATE public.agendamentos
+               SET valor_pago        = GREATEST(COALESCE(valor_pago, 0) - v_resto, 0),
+                   valor_pago_online = GREATEST(COALESCE(valor_pago_online, 0) - v_resto, 0),
+                   -- Cancelado com taxa: a clínica devolveu a parte dela.
+                   reembolso_pendente = CASE WHEN status = 'cancelado' THEN false ELSE reembolso_pendente END
+             WHERE id = v_ag.id;
+            PERFORM set_config('app.pagamento_gateway', 'off', true);
+        END IF;
+        PERFORM public.fn_pagamento_rever_reembolso(v_ag.id);
+        v_chave := 'agendamento_id'; v_alvo := v_ag.id;
+    ELSIF v_tx.pacote_contratado_id IS NOT NULL THEN
+        v_chave := 'pacote_contratado_id'; v_alvo := v_tx.pacote_contratado_id;
+    END IF;
+
+    IF v_resto > 0 AND v_alvo IS NOT NULL THEN
+        SELECT COALESCE(SUM(CASE WHEN categoria = 'estorno' THEN -valor ELSE valor END), 0)
+          INTO v_liquido FROM public.contas
+         WHERE clinica_id = v_tx.clinica_id AND categoria IN ('procedimento', 'pacote', 'estorno')
+           AND (metadata ->> v_chave) = v_alvo::text;
+        v_resto := LEAST(v_resto, v_liquido);
+        IF v_resto > 0 THEN
+            INSERT INTO public.contas (
+                clinica_id, titulo, descricao, valor, tipo_conta, categoria,
+                forma_pagamento, status_pagamento, data_vencimento, data_pagamento, cliente_id, metadata
+            ) VALUES (
+                v_tx.clinica_id, 'Estorno parcial de pagamento online', 'Parte do pagamento devolvida pelo gateway.',
+                v_resto, 'pagar', 'estorno',
+                v_tx.metodo, 'pago', public.fn_hoje_sp(), now(), v_tx.cliente_id,
+                jsonb_build_object(v_chave, v_alvo, 'transacao_id', v_tx.id, 'origem', 'estorno_gateway')
+            );
+        END IF;
+    END IF;
+    PERFORM public.fn_pagamento_avisar_clinica(v_tx.id, 'estorno_parcial', v_novo);
+    RETURN true;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_estornar_parte(UUID, NUMERIC) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_pagamento_estornar_parte(UUID, NUMERIC) TO service_role;
+
+-- ============================================================================
+-- >>> 20270121000400_lembrete_com_nova_tentativa.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-14: lembrete de WhatsApp que falha tenta de novo
+-- ----------------------------------------------------------------------------
+-- Antes: uma falha do provedor encerrava o lembrete, e duas execuções ao mesmo
+-- tempo podiam mandar a mesma mensagem (o registro vinha depois do envio).
+-- Agora o banco reserva o lembrete ANTES do envio e dá até 3 tentativas, com
+-- espera de 15 minutos e depois de 1 hora. O cron passa a rodar a cada 15
+-- minutos; a reserva é o que impede repetir.
+--
+-- Teste: supabase/tests/lembrete_com_nova_tentativa.sql
+-- ============================================================================
+
+ALTER TABLE public.lembretes_log
+    ADD COLUMN IF NOT EXISTS tentativas INT NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS proxima_tentativa TIMESTAMPTZ;
+COMMENT ON COLUMN public.lembretes_log.proxima_tentativa IS
+    'Quando tentar de novo. Em ''enviando'', é até quando a reserva vale.';
+ALTER TABLE public.lembretes_log DROP CONSTRAINT IF EXISTS lembretes_log_status_check;
+ALTER TABLE public.lembretes_log ADD CONSTRAINT lembretes_log_status_check
+    CHECK (status IN ('simulado', 'enviado', 'falha', 'sem_telefone', 'enviando'));
+CREATE INDEX IF NOT EXISTS idx_lembretes_log_repetir
+    ON public.lembretes_log (proxima_tentativa) WHERE status IN ('falha', 'enviando');
+
+-- Reserva o próximo lote e devolve o que a função precisa para escrever a
+-- mensagem. Cada lembrete sai para uma execução só.
+CREATE OR REPLACE FUNCTION public.lembretes_reservar(p_provider TEXT, p_janela_minutos INT DEFAULT 60, p_limite INT DEFAULT 20)
+RETURNS TABLE (log_id UUID, tentativa INT, clinica_id UUID, cliente_id UUID, agendamento_id UUID, data_hora TIMESTAMPTZ,
+               acao_token TEXT, template TEXT, cliente TEXT, telefone TEXT, profissional TEXT, servico TEXT, clinica TEXT)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_ids UUID[];
+BEGIN
+    -- A função caiu no meio da última tentativa: não há mais o que repetir.
+    UPDATE public.lembretes_log l
+       SET status = 'falha', proxima_tentativa = NULL, erro = COALESCE(l.erro, 'envio interrompido')
+     WHERE l.status = 'enviando' AND l.tentativas >= 3 AND l.proxima_tentativa <= now();
+
+    -- Novas tentativas, só enquanto ainda dá tempo de a cliente ler.
+    WITH alvo AS (
+        SELECT l.id
+          FROM public.lembretes_log l
+          JOIN public.agendamentos a ON a.id = l.agendamento_id
+          JOIN public.lembretes_config c ON c.clinica_id = l.clinica_id AND c.ativo
+         WHERE l.status IN ('falha', 'enviando') AND l.tentativas < 3 AND l.proxima_tentativa <= now()
+           AND a.status IN ('pendente', 'confirmado') AND a.data_hora > now() + interval '30 minutes'
+         ORDER BY a.data_hora
+         LIMIT p_limite
+           FOR UPDATE OF l SKIP LOCKED
+    ), mudou AS (
+        UPDATE public.lembretes_log l
+           SET status = 'enviando', tentativas = l.tentativas + 1, provider = p_provider,
+               proxima_tentativa = now() + interval '30 minutes'
+          FROM alvo WHERE l.id = alvo.id
+        RETURNING l.id
+    )
+    SELECT array_agg(id) INTO v_ids FROM mudou;
+
+    -- Lembretes novos da janela. Até duas horas de folga cobrem um cron que falhou;
+    -- quem marcou (ou remarcou) já dentro da antecedência não recebe, como antes.
+    WITH novo AS (
+        INSERT INTO public.lembretes_log (clinica_id, agendamento_id, status, provider, proxima_tentativa)
+        SELECT a.clinica_id, a.id, 'enviando', p_provider, now() + interval '30 minutes'
+          FROM public.lembretes_config c
+          JOIN public.agendamentos a ON a.clinica_id = c.clinica_id
+         CROSS JOIN LATERAL (SELECT make_interval(hours => c.antecedencia_horas) AS antes) x
+         WHERE c.ativo
+           AND a.status IN ('pendente', 'confirmado')
+           AND a.data_hora >= now() + x.antes - LEAST(interval '2 hours', x.antes / 2)
+           AND a.data_hora <  now() + x.antes + make_interval(mins => p_janela_minutos)
+           AND a.data_hora > now()
+           AND (a.data_hora >= now() + x.antes
+                OR GREATEST(a.criado_em, a.remarcado_em) <= a.data_hora - x.antes)
+           AND NOT EXISTS (SELECT 1 FROM public.lembretes_log l WHERE l.agendamento_id = a.id)
+         ORDER BY a.data_hora
+         LIMIT GREATEST(p_limite - COALESCE(cardinality(v_ids), 0), 0)
+        ON CONFLICT (agendamento_id) DO NOTHING
+        RETURNING id
+    )
+    SELECT COALESCE(v_ids, '{}') || COALESCE(array_agg(id), '{}') INTO v_ids FROM novo;
+
+    RETURN QUERY
+        SELECT l.id, l.tentativas, a.clinica_id, a.cliente_id, a.id, a.data_hora, a.acao_token::text, c.template_mensagem,
+               cp.nome_completo, cp.telefone, pp.nome_completo, s.nome, cl.nome_comercial
+          FROM public.lembretes_log l
+          JOIN public.agendamentos a ON a.id = l.agendamento_id
+          JOIN public.lembretes_config c ON c.clinica_id = a.clinica_id
+          JOIN public.clinicas cl ON cl.id = a.clinica_id
+          LEFT JOIN public.perfis cp ON cp.id = a.cliente_id
+          LEFT JOIN public.perfis pp ON pp.id = a.profissional_id
+          LEFT JOIN public.servicos s ON s.id = a.servico_id
+         WHERE l.id = ANY (v_ids)
+         ORDER BY a.data_hora;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.lembretes_resultado(
+    p_log UUID, p_status TEXT, p_telefone TEXT, p_mensagem TEXT, p_erro TEXT DEFAULT NULL, p_repetir BOOLEAN DEFAULT true)
+RETURNS VOID
+LANGUAGE sql SECURITY DEFINER
+SET search_path = ''
+AS $$
+    UPDATE public.lembretes_log l
+       SET status = p_status, telefone = p_telefone, mensagem = p_mensagem, erro = left(p_erro, 1000),
+           proxima_tentativa = CASE WHEN p_status = 'falha' AND p_repetir AND l.tentativas < 3
+                                    THEN now() + CASE l.tentativas WHEN 1 THEN interval '15 minutes' ELSE interval '1 hour' END END
+     WHERE l.id = p_log AND l.status = 'enviando';
+$$;
+
+REVOKE ALL ON FUNCTION public.lembretes_reservar(TEXT, INT, INT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.lembretes_resultado(UUID, TEXT, TEXT, TEXT, TEXT, BOOLEAN) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lembretes_reservar(TEXT, INT, INT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.lembretes_resultado(UUID, TEXT, TEXT, TEXT, TEXT, BOOLEAN) TO service_role;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'lembretes_whatsapp') THEN
+        PERFORM cron.unschedule('lembretes_whatsapp');
+    END IF;
+END $$;
+SELECT cron.schedule('lembretes_whatsapp', '*/15 * * * *',
+    $$SELECT public.invoke_edge_function('send-whatsapp-reminders');$$);

@@ -817,7 +817,7 @@ export interface NfseNotaModel {
   clienteNome?: string | null;
 }
 
-export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone';
+export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone' | 'enviando';
 
 /** Configuração de lembretes automáticos por clínica. */
 export interface LembretesConfigModel {

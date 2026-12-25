@@ -7,7 +7,7 @@
 // ============================================================================
 import type * as Asaas from '../_shared/asaas.ts';
 import type { AsaasAmbiente, AsaasPayment, Ciclo } from '../_shared/asaas.ts';
-import { isPaidStatus, isRefundStatus, safeEqual } from '../_shared/asaas.ts';
+import { isEstornoEmAndamento, isPaidStatus, isRefundStatus, safeEqual } from '../_shared/asaas.ts';
 import type * as Cupom from '../_shared/cupom.ts';
 import { BRL, brDate, notifyClinicAdmins } from '../_shared/notify.ts';
 import type { EventoAsaas, SupabaseClient } from '../_shared/tipos.ts';
@@ -111,6 +111,9 @@ async function processar(deps: DepsPlataforma, apiKey: string, paymentId: string
   const isPaid = isPaidStatus(st);
   const isOverdue = st === 'OVERDUE';
   const isRefund = isRefundStatus(st);
+  // Pedido de estorno ou contestação em aberto (P-12): fatura e assinatura ficam
+  // como estão até o Asaas concluir, e aí chega outro aviso.
+  if (isEstornoEmAndamento(st)) return json({ ok: true, status: st, em_andamento: true });
 
   // Clínica: externalReference (setado na assinatura) ou via gateway_subscription_id.
   let clinicaId: string | null = p.externalReference ?? null;

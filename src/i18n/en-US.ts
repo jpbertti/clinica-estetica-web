@@ -3858,6 +3858,7 @@ const enUS: Dict = {
   'lembretes.statusSent': 'Sent',
   'lembretes.statusSimulated': 'Simulated',
   'lembretes.statusFailed': 'Failed',
+  'lembretes.statusSending': 'Sending',
   'lembretes.statusNoPhone': 'No number',
 
   // Super-admin — Clinics

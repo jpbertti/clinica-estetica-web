@@ -3740,6 +3740,7 @@ const ptBRResto: Dict = {
   'lembretes.statusSent': 'Enviado',
   'lembretes.statusSimulated': 'Simulado',
   'lembretes.statusFailed': 'Falha',
+  'lembretes.statusSending': 'Enviando',
   'lembretes.statusNoPhone': 'Sem nº',
 
   // Super-admin — Clínicas

@@ -3195,8 +3195,10 @@ export type Database = {
           id: string
           mensagem: string | null
           provider: string
+          proxima_tentativa: string | null
           status: string
           telefone: string | null
+          tentativas: number
         }
         ComputedFields: never
         Insert: {
@@ -3207,8 +3209,10 @@ export type Database = {
           id?: string
           mensagem?: string | null
           provider?: string
+          proxima_tentativa?: string | null
           status?: string
           telefone?: string | null
+          tentativas?: number
         }
         Update: {
           agendamento_id?: string
@@ -3218,8 +3222,10 @@ export type Database = {
           id?: string
           mensagem?: string | null
           provider?: string
+          proxima_tentativa?: string | null
           status?: string
           telefone?: string | null
+          tentativas?: number
         }
         Relationships: [
           {

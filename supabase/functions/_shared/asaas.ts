@@ -33,6 +33,8 @@ export interface AsaasPayment {
   id: string;
   status: string;
   value: number;
+  /** Estornos da cobrança, inclusive os parciais. */
+  refunds?: { status?: string; value?: number }[] | null;
   deleted?: boolean;
   externalReference?: string | null;
   subscription?: string | null;
@@ -400,16 +402,37 @@ export async function cancelPayment(
   await asaasFetch(ambiente, apiKey, `/payments/${encodeURIComponent(paymentId)}`, { method: 'DELETE' });
 }
 
-/** Status do Asaas que indicam estorno/contestação. */
+/**
+ * O dinheiro voltou. Pedido ou em andamento (REFUND_REQUESTED,
+ * REFUND_IN_PROGRESS) ainda não conta: pode ser negado, e o Asaas avisa de novo
+ * quando conclui.
+ */
 export function isRefundStatus(status: string): boolean {
+  return status === 'REFUNDED';
+}
+
+/**
+ * Contestação do cartão em aberto. Se for aceita, o Asaas manda REFUNDED; se a
+ * loja ganhar, passa por AWAITING_CHARGEBACK_REVERSAL e volta a ficar paga.
+ */
+export function isChargebackStatus(status: string): boolean {
+  return status === 'CHARGEBACK_REQUESTED' || status === 'CHARGEBACK_DISPUTE';
+}
+
+/** Estorno ou contestação ainda sem desfecho: a cobrança não está paga nem estornada. */
+export function isEstornoEmAndamento(status: string): boolean {
   return (
-    status === 'REFUNDED' ||
+    isChargebackStatus(status) ||
     status === 'REFUND_REQUESTED' ||
     status === 'REFUND_IN_PROGRESS' ||
-    status === 'CHARGEBACK_REQUESTED' ||
-    status === 'CHARGEBACK_DISPUTE' ||
     status === 'AWAITING_CHARGEBACK_REVERSAL'
   );
+}
+
+/** Quanto desta cobrança já voltou (estornos concluídos). */
+export function valorEstornado(p: Pick<AsaasPayment, 'refunds'>): number {
+  const total = (p.refunds ?? []).filter((r) => r.status === 'DONE').reduce((s, r) => s + Number(r.value ?? 0), 0);
+  return Math.round(total * 100) / 100;
 }
 
 /** Testa se a chave de API é válida (lista 1 cliente). */
@@ -427,8 +450,10 @@ export const PAYMENT_WEBHOOK_EVENTS = [
   'PAYMENT_OVERDUE',
   'PAYMENT_DELETED',
   'PAYMENT_REFUNDED',
+  'PAYMENT_PARTIALLY_REFUNDED',
   'PAYMENT_REFUND_DENIED',
   'PAYMENT_CHARGEBACK_REQUESTED',
+  'PAYMENT_CHARGEBACK_DISPUTE',
   // Nota fiscal (item 5.2): a resposta da prefeitura chega depois.
   'INVOICE_SYNCHRONIZED',
   'INVOICE_AUTHORIZED',

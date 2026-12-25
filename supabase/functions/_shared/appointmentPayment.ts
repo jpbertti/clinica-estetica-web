@@ -27,3 +27,24 @@ export async function markAppointmentRefunded(svc: SupabaseClient, transacaoId: 
   const { error } = await svc.rpc('fn_pagamento_estornar', { p_transacao: transacaoId });
   if (error) throw error;
 }
+
+/** Estorno de parte do valor. `total`: tudo o que já voltou desta cobrança. */
+export async function markPartialRefund(svc: SupabaseClient, transacaoId: string, total: number): Promise<void> {
+  const { error } = await svc.rpc('fn_pagamento_estornar_parte', { p_transacao: transacaoId, p_total: total });
+  if (error) throw error;
+}
+
+/** Avisa os admins da clínica, uma vez por motivo, do que pede atenção neste pagamento. */
+export async function avisarClinica(
+  svc: SupabaseClient,
+  transacaoId: string,
+  motivo: 'valor_divergente' | 'contestacao' | 'estorno_negado',
+  valor?: number,
+): Promise<void> {
+  const { error } = await svc.rpc('fn_pagamento_avisar_clinica', {
+    p_transacao: transacaoId,
+    p_motivo: motivo,
+    p_valor: valor ?? null,
+  });
+  if (error) throw error;
+}

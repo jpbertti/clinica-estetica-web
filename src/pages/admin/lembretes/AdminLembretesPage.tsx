@@ -44,6 +44,7 @@ const STATUS: Record<LembreteStatus, { key: string; tone: 'success' | 'warning' 
   enviado: { key: 'lembretes.statusSent', tone: 'success' },
   simulado: { key: 'lembretes.statusSimulated', tone: 'info' },
   falha: { key: 'lembretes.statusFailed', tone: 'error' },
+  enviando: { key: 'lembretes.statusSending', tone: 'neutral' },
   sem_telefone: { key: 'lembretes.statusNoPhone', tone: 'warning' },
 };
 
