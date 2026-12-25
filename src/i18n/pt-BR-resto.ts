@@ -1975,6 +1975,12 @@ const ptBRResto: Dict = {
   'termo.contentTitle': 'Texto assinado',
 
   // Anamnese / ficha (compartilhado admin/prof)
+  'anamnese.historicoEyebrow': 'Alterações',
+  'anamnese.historicoTitulo': 'O que mudou nesta ficha',
+  'anamnese.historicoApoio': 'A resposta anterior fica guardada a cada mudança.',
+  'anamnese.historicoDe': 'de',
+  'anamnese.historicoPara': 'para',
+  'anamnese.historicoErro': 'Não deu para carregar as alterações da ficha.',
   'anamnese.notFound': 'Ficha não encontrada.',
   'anamnese.loadError': 'Erro ao carregar ficha.',
   'anamnese.newNotifTitle': 'Nova ficha de avaliação',
@@ -3317,6 +3323,7 @@ const ptBRResto: Dict = {
   'appCliente.termoView.signatureAlt': 'Assinatura',
   'appCliente.fichaView.fillMyData': 'Preencher meus dados',
   'appCliente.fichaView.editInfo': 'Você pode editar apenas as seções de auto-relato. A avaliação profissional é somente leitura.',
+  'appCliente.fichaView.closedInfo': 'O atendimento já aconteceu, então a ficha fica só para leitura. Para corrigir algo, fale com a clínica.',
   'appCliente.fichaView.readInfo': 'Modo leitura. Use "Preencher meus dados" para completar as seções de auto-relato.',
   'appCliente.fotoView.loadError': 'Erro ao carregar fotos.',
   'appCliente.fotoView.notFound': 'Sessão de fotos não encontrada.',

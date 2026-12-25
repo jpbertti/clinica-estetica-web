@@ -39,6 +39,8 @@ export default function ClienteFichaPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
+  // Depois do atendimento a cliente só lê (P-09); o banco também recusa.
+  const [fechada, setFechada] = useState(false);
 
   const [schema, setSchema] = useState<FichaSchema>(emptySchema());
   const { values, setField, reset } = useAnamneseValues(schema, {});
@@ -48,9 +50,13 @@ export default function ClienteFichaPage() {
     (async () => {
       setLoading(true);
       try {
-        const f = await anamneseRepo.getById(fichaId);
+        const [f, jaFechada] = await Promise.all([
+          anamneseRepo.getById(fichaId),
+          anamneseRepo.fechada(fichaId).catch(() => false),
+        ]);
         if (cancel) return;
         setFicha(f);
+        setFechada(jaFechada);
         if (f) {
           const sc = f.schemaSnapshot
             ? normalizeSchema(f.schemaSnapshot, f.modeloNome ?? f.tipo)
@@ -127,7 +133,9 @@ export default function ClienteFichaPage() {
             <section className="space-y-4">
               <p className="flex items-start gap-3 rounded-2xl bg-accent/10 px-4 py-3 text-sm text-ink">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent-bright" aria-hidden />
-                {editing ? t('appCliente.fichaView.editInfo') : t('appCliente.fichaView.readInfo')}
+                {editing
+                  ? t('appCliente.fichaView.editInfo')
+                  : t(fechada ? 'appCliente.fichaView.closedInfo' : 'appCliente.fichaView.readInfo')}
               </p>
 
               <AnamneseForm
@@ -156,9 +164,11 @@ export default function ClienteFichaPage() {
               </>
             ) : (
               <>
-                <Button size="lg" className="w-full" onClick={() => setEditing(true)}>
-                  {t('appCliente.fichaView.fillMyData')}
-                </Button>
+                {!fechada && (
+                  <Button size="lg" className="w-full" onClick={() => setEditing(true)}>
+                    {t('appCliente.fichaView.fillMyData')}
+                  </Button>
+                )}
                 <Button variant="outline" size="lg" className="w-full" onClick={() => window.print()}>
                   {t('agendamentoDetalhe.print')}
                 </Button>

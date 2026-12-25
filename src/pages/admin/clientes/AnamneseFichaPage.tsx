@@ -7,6 +7,7 @@ import { useAuth } from '@/stores/auth';
 import { useAppConfig } from '@/stores/appConfig';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
+import { HistoricoFicha } from '@/features/anamnese/components/HistoricoFicha';
 import { SecaoForm } from '@/components/common/SecaoForm';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
@@ -303,6 +304,8 @@ export default function AnamneseFichaPage() {
           setField={setField}
           editableAudiences={editing ? STAFF_AUDIENCES : NENHUMA}
         />
+
+        {!isNew && !editing && <HistoricoFicha fichaId={fichaId} schema={schema} atuais={salvos} />}
       </div>
 
       {editing && (

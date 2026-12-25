@@ -2528,6 +2528,72 @@ export type Database = {
           },
         ]
       }
+      fichas_anamnese_versoes: {
+        Row: {
+          alterado_em: string
+          alterado_por: string | null
+          cliente_id: string
+          clinica_id: string
+          ficha_id: string
+          id: string
+          respostas_cliente: Json
+          respostas_profissional: Json
+          valida_desde: string
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_em?: string
+          alterado_por?: string | null
+          cliente_id: string
+          clinica_id: string
+          ficha_id: string
+          id?: string
+          respostas_cliente: Json
+          respostas_profissional: Json
+          valida_desde: string
+        }
+        Update: {
+          alterado_em?: string
+          alterado_por?: string | null
+          cliente_id?: string
+          clinica_id?: string
+          ficha_id?: string
+          id?: string
+          respostas_cliente?: Json
+          respostas_profissional?: Json
+          valida_desde?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fichas_anamnese_versoes_alterado_por_fkey"
+            columns: ["alterado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fichas_anamnese_versoes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fichas_anamnese_versoes_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fichas_anamnese_versoes_ficha_id_fkey"
+            columns: ["ficha_id"]
+            isOneToOne: false
+            referencedRelation: "fichas_anamnese"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fidelidade_config: {
         Row: {
           ativo: boolean
@@ -6335,6 +6401,10 @@ export type Database = {
       }
       fn_clinica_suspensa: { Args: { p_clinica: string }; Returns: boolean }
       fn_cpf_valido: { Args: { p_cpf: string }; Returns: boolean }
+      ficha_fechada: {
+        Args: { p_ficha: string }
+        Returns: boolean
+      }
       pode_ver_prontuario: {
         Args: { p_clinica: string; p_cliente: string }
         Returns: boolean

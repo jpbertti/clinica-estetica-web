@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
-import type { BooleanDetailValue, FichaSchema, FieldDef, TableValue } from '../schema/types';
+import type { FichaSchema } from '../schema/types';
+import { formatarResposta } from '../utils/formatarResposta';
 import { dataHoraBR } from '@/utils/format';
 
 const COLOR_PRIMARY = '#2F5E46';
@@ -64,7 +65,7 @@ export function FichaPrint({ schema, values, clinicaNome, logoUrl, clienteNome, 
             {section.fields.map((field) => (
               <div key={field.key} style={{ breakInside: 'avoid', marginBottom: 4, fontSize: 11 }}>
                 <strong>{field.label}:</strong>{' '}
-                <span>{formatValue(field, values)}</span>
+                <span>{formatarResposta(field, values)}</span>
               </div>
             ))}
           </div>
@@ -84,47 +85,4 @@ export function FichaPrint({ schema, values, clinicaNome, logoUrl, clienteNome, 
     </div>,
     document.body
   );
-}
-
-function formatValue(field: FieldDef, values: Record<string, unknown>): string {
-  const v = values[field.key];
-  switch (field.type) {
-    case 'boolean':
-      return v === true ? 'Sim' : v === false ? 'Não' : 'Não informado';
-    case 'boolean_detail': {
-      const bd = (v as BooleanDetailValue) ?? { sim: null };
-      if (bd.sim == null) return 'Não informado';
-      const det = values[field.detailKey ?? `${field.key}_detalhe`] as string | undefined;
-      return bd.sim ? `Sim${det ? `: ${det}` : ''}` : 'Não';
-    }
-    case 'select': {
-      const opt = field.options?.find((o) => o.value === v);
-      return opt?.label ?? 'Não informado';
-    }
-    case 'multiselect':
-    case 'checklist': {
-      const arr = (v as string[]) ?? [];
-      if (!arr.length) return 'Não informado';
-      return arr
-        .map((val) => field.options?.find((o) => o.value === val)?.label ?? val)
-        .join(', ');
-    }
-    case 'table': {
-      const data = (v as TableValue) ?? {};
-      const parts: string[] = [];
-      for (const row of field.rows ?? []) {
-        const cells = (field.columns ?? [])
-          .map((c) => {
-            const cell = row.fixed?.[c.key] ?? data[row.key]?.[c.key] ?? '';
-            return cell ? `${c.label}: ${cell}` : '';
-          })
-          .filter(Boolean)
-          .join(' · ');
-        if (cells) parts.push(`${row.label} (${cells})`);
-      }
-      return parts.length ? parts.join('; ') : 'Não informado';
-    }
-    default:
-      return v == null || v === '' ? 'Não informado' : String(v);
-  }
 }

@@ -28160,3 +28160,280 @@ BEGIN
     RETURN v_id;
 END;
 $function$;
+
+-- ============================================================================
+-- >>> 20270121000100_ficha_com_historico.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-09: a ficha de anamnese guarda cada versão
+-- ----------------------------------------------------------------------------
+-- A cliente podia mudar as respostas a qualquer momento, e o texto anterior se
+-- perdia. Agora:
+--   * toda mudança de resposta guarda a versão anterior, com quem e quando;
+--   * depois do atendimento a cliente só lê. A equipe que atende ainda corrige,
+--     e a correção também vira versão.
+--
+-- Teste: supabase/tests/ficha_com_historico.sql
+-- ============================================================================
+
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('ficha.fechada', 'O atendimento já aconteceu, então a ficha não muda mais por aqui. Fale com a clínica para corrigir algo.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
+CREATE TABLE IF NOT EXISTS public.fichas_anamnese_versoes (
+    id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ficha_id              UUID NOT NULL REFERENCES public.fichas_anamnese(id) ON DELETE CASCADE,
+    clinica_id            UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    cliente_id            UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    respostas_cliente     JSONB NOT NULL,
+    respostas_profissional JSONB NOT NULL,
+    valida_desde          TIMESTAMPTZ NOT NULL,
+    alterado_por          UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    alterado_em           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE public.fichas_anamnese_versoes IS
+    'Respostas de antes de cada alteração da ficha. Só o gatilho grava; ninguém edita.';
+CREATE INDEX IF NOT EXISTS idx_fichas_versoes_ficha ON public.fichas_anamnese_versoes (ficha_id, alterado_em DESC);
+CREATE INDEX IF NOT EXISTS idx_fichas_versoes_cliente ON public.fichas_anamnese_versoes (cliente_id);
+
+ALTER TABLE public.fichas_anamnese_versoes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.fichas_anamnese_versoes FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.fichas_anamnese_versoes TO authenticated;
+GRANT ALL ON public.fichas_anamnese_versoes TO service_role;
+DROP POLICY IF EXISTS "FichasVersoes: ver" ON public.fichas_anamnese_versoes;
+CREATE POLICY "FichasVersoes: ver" ON public.fichas_anamnese_versoes FOR SELECT TO authenticated
+    USING (auth.uid() = cliente_id OR public.pode_ver_prontuario(clinica_id, cliente_id));
+
+-- Fechada para a cliente: o atendimento da ficha foi concluído. Ficha sem
+-- atendimento ligado fecha no primeiro concluído depois que ela foi criada.
+CREATE OR REPLACE FUNCTION public.fn_ficha_fechada(p_clinica UUID, p_cliente UUID, p_agendamento UUID, p_criada TIMESTAMPTZ)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.agendamentos a
+         WHERE a.status = 'concluido'
+           AND ((p_agendamento IS NOT NULL AND a.id = p_agendamento)
+             OR (p_agendamento IS NULL AND a.clinica_id = p_clinica AND a.cliente_id = p_cliente
+                 AND a.data_hora >= p_criada)));
+$$;
+REVOKE ALL ON FUNCTION public.fn_ficha_fechada(UUID, UUID, UUID, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+
+-- Para a tela da cliente saber se mostra o botão de editar.
+CREATE OR REPLACE FUNCTION public.ficha_fechada(p_ficha UUID)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT public.fn_ficha_fechada(f.clinica_id, f.cliente_id, f.agendamento_id, f.criado_em)
+      FROM public.fichas_anamnese f
+     WHERE f.id = p_ficha
+       AND (f.cliente_id = auth.uid() OR public.pode_ver_prontuario(f.clinica_id, f.cliente_id));
+$$;
+REVOKE ALL ON FUNCTION public.ficha_fechada(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.ficha_fechada(UUID) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.fn_ficha_versao()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF NEW.respostas_cliente IS NOT DISTINCT FROM OLD.respostas_cliente
+       AND NEW.respostas_profissional IS NOT DISTINCT FROM OLD.respostas_profissional THEN
+        RETURN NEW;
+    END IF;
+    IF auth.uid() = OLD.cliente_id AND NOT public.pode_ver_prontuario(OLD.clinica_id, OLD.cliente_id)
+       AND public.fn_ficha_fechada(OLD.clinica_id, OLD.cliente_id, OLD.agendamento_id, OLD.criado_em) THEN
+        RAISE EXCEPTION '%', public.msg('ficha.fechada') USING ERRCODE = '42501';
+    END IF;
+    INSERT INTO public.fichas_anamnese_versoes
+        (ficha_id, clinica_id, cliente_id, respostas_cliente, respostas_profissional, valida_desde, alterado_por)
+    VALUES (OLD.id, OLD.clinica_id, OLD.cliente_id, OLD.respostas_cliente, OLD.respostas_profissional,
+            OLD.atualizado_em, auth.uid());
+    RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_ficha_versao() FROM PUBLIC, anon, authenticated;
+
+-- "trg_z": roda depois do guard, que devolve à cliente as respostas da equipe.
+DROP TRIGGER IF EXISTS trg_z_ficha_versao ON public.fichas_anamnese;
+CREATE TRIGGER trg_z_ficha_versao BEFORE UPDATE ON public.fichas_anamnese
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ficha_versao();
+
+-- ============================================================================
+-- >>> 20270121000200_lgpd_exportacao_e_exclusao.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-10 e P-11: baixar e excluir meus dados
+-- ----------------------------------------------------------------------------
+-- P-10: "Baixar meus dados" trazia 8 assuntos. Faltavam evoluções, orientações,
+-- fidelidade, compras, lista de espera, orçamentos, pagamentos, notas fiscais...
+-- A lista agora é uma função só, e o teste falha quando nasce uma tabela com
+-- cliente_id que não está nela.
+-- P-11: a exclusão da conta deixava a data de nascimento e as sessões abertas.
+--
+-- Teste: supabase/tests/lgpd_exportacao_e_exclusao.sql
+-- ============================================================================
+
+-- Uma linha por tabela com dados da cliente.
+--   ocultar: segredo (tokens) ou dado que é da clínica (comissão, caixa, quem lançou);
+--   fora:    quando não nulo, a tabela não entra no arquivo, e este é o motivo.
+CREATE OR REPLACE FUNCTION public.fn_exportacao_tabelas()
+RETURNS TABLE (tabela TEXT, coluna TEXT, ocultar TEXT[], fora TEXT)
+LANGUAGE sql IMMUTABLE
+SET search_path = ''
+AS $$
+    VALUES
+    ('agendamentos', 'cliente_id', ARRAY['acao_token','valor_comissao','caixa_id','desconto_aplicado_por','liberado_por'], NULL::TEXT),
+    ('aniversarios_envios', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('auditoria_acesso', 'cliente_id', ARRAY['usuario_id'], NULL),
+    ('avaliacoes', 'cliente_id', '{}', NULL),
+    ('avaliacoes_convites', 'cliente_id', '{}', NULL),
+    ('clinica_cliente_notas', 'cliente_id', '{}', 'anotação interna da equipe'),
+    ('clinica_cliente_pedidos', 'cliente_id', ARRAY['solicitado_por'], NULL),
+    ('clinica_clientes', 'cliente_id', ARRAY['retorno_token'], NULL),
+    ('clinicas_favoritas', 'cliente_id', '{}', NULL),
+    ('clinicas_visitadas', 'cliente_id', '{}', NULL),
+    ('cobrancas_avulsas', 'cliente_id', ARRAY['token','criado_por','cancelado_por'], NULL),
+    ('consentimentos', 'user_id', '{}', NULL),
+    ('contas', 'cliente_id', '{}', 'livro-caixa da clínica; os pagamentos da cliente saem em pagamentos_transacoes e vendas_produtos'),
+    ('cupons_clinica', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('cupons_clinica_usos', 'cliente_id', ARRAY['aplicado_por'], NULL),
+    ('evolucoes', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('faltas_liberacoes', 'cliente_id', ARRAY['liberada_por'], NULL),
+    ('faltas_ocorrencias', 'cliente_id', ARRAY['taxa_resolvida_por','desconsiderada_por','conta_id'], NULL),
+    ('fichas_anamnese', 'cliente_id', '{}', NULL),
+    ('fichas_anamnese_versoes', 'cliente_id', '{}', NULL),
+    ('fidelidade_transacoes', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('fotos_sessoes', 'cliente_id', '{}', NULL),
+    ('lista_espera', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('nfse_notas', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('notificacoes', 'user_id', ARRAY['remetente_id'], NULL),
+    ('orcamentos', 'cliente_id', ARRAY['token','nota_interna','criado_por'], NULL),
+    ('orientacoes_enviadas', 'cliente_id', ARRAY['enviado_por'], NULL),
+    ('pacotes_contratados', 'cliente_id', ARRAY['caixa_id','comissao_percentual'], NULL),
+    ('pagamentos_transacoes', 'cliente_id', '{}', NULL),
+    ('push_subscriptions', 'user_id', ARRAY['endpoint','p256dh','auth','token'], NULL),
+    ('retornos_contatos', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('retornos_dispensados', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('termos_assinados', 'cliente_id', ARRAY['invalidado_por'], NULL),
+    ('vendas_produtos', 'cliente_id', ARRAY['caixa_id','usuario_id','comissao_aplicada','valor_comissao_bruta','valor_comissao_liquida'], NULL);
+$$;
+REVOKE ALL ON FUNCTION public.fn_exportacao_tabelas() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.exportar_meus_dados()
+RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_uid    UUID := auth.uid();
+    v_out    JSONB;
+    v_linhas JSONB;
+    r        RECORD;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION '%', public.msg('conta.nao_autenticado') USING ERRCODE = '42501';
+    END IF;
+    SELECT jsonb_build_object('gerado_em', now(),
+               'perfil', to_jsonb(p) - 'comissao_produtos_percentual' - 'comissao_agendamentos_percentual')
+      INTO v_out FROM public.perfis p WHERE p.id = v_uid;
+
+    FOR r IN SELECT * FROM public.fn_exportacao_tabelas() t WHERE t.fora IS NULL LOOP
+        EXECUTE format('SELECT COALESCE(jsonb_agg(to_jsonb(x) - $2), ''[]''::jsonb) FROM public.%I x WHERE x.%I = $1',
+                       r.tabela, r.coluna)
+           INTO v_linhas USING v_uid, r.ocultar;
+        v_out := v_out || jsonb_build_object(r.tabela, v_linhas);
+    END LOOP;
+
+    -- Itens que não têm a cliente na própria linha.
+    RETURN v_out || jsonb_build_object(
+        'evolucao_produtos', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.evolucao_produtos x
+                               JOIN public.evolucoes e ON e.id = x.evolucao_id WHERE e.cliente_id = v_uid),
+        'evolucao_adendos', (SELECT COALESCE(jsonb_agg(to_jsonb(x) - 'autor_id'), '[]'::jsonb) FROM public.evolucao_adendos x
+                               JOIN public.evolucoes e ON e.id = x.evolucao_id WHERE e.cliente_id = v_uid),
+        'fotos_arquivos', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.fotos_arquivos x
+                               JOIN public.fotos_sessoes s ON s.id = x.sessao_id WHERE s.cliente_id = v_uid),
+        'orcamento_itens', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.orcamento_itens x
+                               JOIN public.orcamentos o ON o.id = x.orcamento_id WHERE o.cliente_id = v_uid),
+        'cobranca_avulsa_itens', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.cobranca_avulsa_itens x
+                               JOIN public.cobrancas_avulsas c ON c.id = x.cobranca_id WHERE c.cliente_id = v_uid));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.exportar_meus_dados() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.exportar_meus_dados() TO authenticated, service_role;
+
+-- Ficha de conta encerrada não devolve a data de nascimento ao perfil.
+CREATE OR REPLACE FUNCTION public.fn_anamnese_nascimento()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v DATE := public.fn_nascimento_de_texto(NEW.respostas_cliente->>'data_nascimento');
+BEGIN
+    IF v IS NOT NULL THEN
+        UPDATE public.perfis SET data_nascimento = v
+         WHERE id = NEW.cliente_id AND data_nascimento IS NULL
+           AND email NOT LIKE 'encerrada+%@conta-encerrada.local';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+-- Quem já encerrou a conta também perde a data que tinha ficado.
+UPDATE public.perfis SET data_nascimento = NULL
+ WHERE email LIKE 'encerrada+%@conta-encerrada.local' AND data_nascimento IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.excluir_meus_dados()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_uid   UUID := auth.uid();
+    v_tipo  TEXT;
+    v_email TEXT;
+    v_freed TEXT;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION '%', public.msg('conta.nao_autenticado') USING ERRCODE = '42501';
+    END IF;
+    SELECT p.tipo, p.email INTO v_tipo, v_email FROM public.perfis p WHERE p.id = v_uid;
+    IF v_tipo IS DISTINCT FROM 'cliente' THEN
+        RAISE EXCEPTION '%', public.msg('conta.exclusao_so_cliente') USING ERRCODE = '42501';
+    END IF;
+    -- Endereço único que libera o e-mail real para um cadastro novo.
+    v_freed := 'encerrada+' || v_uid::text || '@conta-encerrada.local';
+
+    UPDATE public.agendamentos a SET status = 'cancelado'
+     WHERE a.cliente_id = v_uid AND a.data_hora > now() AND a.status NOT IN ('cancelado', 'concluido');
+    UPDATE public.lista_espera le SET status = 'cancelado'
+     WHERE le.cliente_id = v_uid AND le.status = 'aguardando';
+    DELETE FROM public.push_subscriptions ps WHERE ps.user_id = v_uid;
+
+    UPDATE public.perfis p
+       SET ativo = false, email = v_freed, nome_completo = 'Cliente removida',
+           telefone = NULL, cpf = NULL, avatar_url = NULL, data_nascimento = NULL
+     WHERE p.id = v_uid;
+
+    UPDATE auth.users u
+       SET email = v_freed, email_change = '', email_change_token_new = '',
+           phone = NULL, phone_change = '', raw_user_meta_data = '{}'::jsonb
+     WHERE u.id = v_uid;
+    UPDATE auth.identities i
+       SET identity_data = jsonb_build_object('sub', v_uid::text, 'email', v_freed),
+           provider_id = CASE WHEN i.provider_id = v_email THEN v_freed ELSE i.provider_id END
+     WHERE i.user_id = v_uid AND i.provider = 'email';
+
+    -- Encerra o login em todos os aparelhos (os refresh tokens caem junto).
+    DELETE FROM auth.sessions s WHERE s.user_id = v_uid;
+
+    -- Registro do pedido (base legal da exclusão), com o e-mail de antes.
+    INSERT INTO public.consentimentos (user_id, email, documento, versao, contexto)
+    VALUES (v_uid, v_email, 'exclusao_conta', '2', 'autoexclusao_cliente');
+END;
+$function$;

@@ -548,6 +548,14 @@ export interface ModeloFichaInput {
 }
 
 /** Ficha de anamnese/prontuário, vinculada a um cliente (e opcionalmente a um atendimento). */
+/** Respostas da ficha antes de uma alteração. */
+export interface FichaVersaoModel {
+  id: string;
+  respostas: Record<string, unknown>;
+  alteradoEm: string;
+  alteradoPorNome: string | null;
+}
+
 export interface FichaAnamneseModel {
   id: string;
   clinicaId: string;
