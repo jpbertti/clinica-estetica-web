@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import type { Tables, TablesUpdate } from '@/types/database';
+import type { Tables } from '@/types/database';
 import type { CaixaModel, CaixaStatus } from '@/types/models';
 import { AppError, unwrap } from '@/lib/appError';
 
@@ -61,6 +61,24 @@ export function calcSaldoEsperado(
 /** Saída sem forma informada (sangria antiga, despesa) conta como dinheiro da gaveta. */
 const saiDaGaveta = (forma: unknown) => forma == null || forma === '' || forma === 'dinheiro';
 
+/** Uma linha do histórico de mudanças do caixa (financeiro_auditoria). */
+export interface MudancaCaixa {
+  id: number;
+  acao: 'reabrir' | 'alterar' | 'excluir';
+  /** Mudança num lançamento (e não no caixa). */
+  lancamento: boolean;
+  motivo: string | null;
+  quando: string;
+  quem: string | null;
+  valorAntes: number | null;
+  valorDepois: number | null;
+}
+
+const valorDe = (retrato: unknown): number | null => {
+  const v = retrato && typeof retrato === 'object' ? (retrato as Record<string, unknown>).valor : null;
+  return v == null ? null : Number(v);
+};
+
 const FORMAS = ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito', 'transferencia', 'convenio', 'outro'];
 
 export const caixaRepo = {
@@ -101,7 +119,6 @@ export const caixaRepo = {
         clinica_id: clinicaId,
         saldo_inicial: saldoInicial,
         usuario_id: usuarioId,
-        aberto_em: new Date().toISOString(),
         status: 'aberto',
         observacoes,
       })
@@ -118,32 +135,39 @@ export const caixaRepo = {
       .from('caixas')
       .update({
         saldo_final_real: saldoFinalReal,
-        fechado_em: new Date().toISOString(),
+        // A hora do fechamento é a do servidor.
         status: 'fechado',
         observacoes,
       })
       .eq('id', id));
   },
 
-  async update(id: string, updates: { saldoFinalReal?: number; observacoes?: string }) {
-    const payload: TablesUpdate<'caixas'> = {};
-    if (updates.saldoFinalReal !== undefined) payload.saldo_final_real = updates.saldoFinalReal;
-    if (updates.observacoes !== undefined) payload.observacoes = updates.observacoes;
-    await unwrap(supabase.from('caixas').update(payload).eq('id', id));
+  /**
+   * Reabre um caixa fechado. O banco só deixa o admin da clínica, com motivo, e
+   * se não houver outro caixa aberto; o motivo fica no histórico do caixa.
+   */
+  async reopen(id: string, motivo: string) {
+    await unwrap(supabase.rpc('reabrir_caixa', { p_caixa: id, p_motivo: motivo.trim() }));
   },
 
-  /** Reabre caixa fechado — só permite se não houver outro aberto na MESMA clínica. */
-  async reopen(clinicaId: string, id: string) {
-    const open = await this.current(clinicaId);
-    if (open && open.id !== id) {
-      throw new Error(CAIXA_JA_ABERTO);
-    }
-    const { error } = await supabase
-      .from('caixas')
-      .update({ status: 'aberto', fechado_em: null })
-      .eq('id', id);
-    if (error?.code === '23505') throw new Error(CAIXA_JA_ABERTO);
-    if (error) throw AppError.de(error);
+  /** Reaberturas e correções do caixa (só quem tem o financeiro lê; os outros recebem vazio). */
+  async mudancas(caixaId: string): Promise<MudancaCaixa[]> {
+    const data = await unwrap(supabase
+      .from('financeiro_auditoria')
+      .select('id, acao, tabela, motivo, criado_em, antes, depois, usuario:perfis!usuario_id( nome_completo )')
+      .eq('caixa_id', caixaId)
+      .or('acao.eq.reabrir,tabela.eq.contas')
+      .order('id', { ascending: true }));
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      acao: r.acao as MudancaCaixa['acao'],
+      lancamento: r.tabela === 'contas',
+      motivo: r.motivo,
+      quando: r.criado_em,
+      quem: r.usuario?.nome_completo ?? null,
+      valorAntes: valorDe(r.antes),
+      valorDepois: valorDe(r.depois),
+    }));
   },
 
   /** Registra retirada/sangria como entrada em `contas` (categoria 'sangria'). */

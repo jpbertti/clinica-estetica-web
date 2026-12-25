@@ -13,21 +13,13 @@ beforeEach(() => sb.limpar());
 
 describe('painel: getStats', () => {
   it('faturamento = atendimentos pagos + produtos; status, clientes, avaliações e lembretes', async () => {
-    sb.responder((c) => {
-      if (c.alvo === 'agendamentos') {
-        if (eq(c, 'pago') === true) return { data: [{ valor_total: 100 }, { valor_total: '50.5' }] };
-        if (chamou(c, 'select', 'status'))
-          return {
-            data: ['concluido', 'concluido', 'confirmado', 'cancelado', 'no_show', 'ausente', 'agendado'].map((status) => ({ status })),
-          };
-        return { data: [{ cliente_id: 'a' }, { cliente_id: 'a' }, { cliente_id: 'b' }, { cliente_id: null }] };
-      }
-      if (c.alvo === 'contas') return { data: [{ valor: 30 }] };
-      // 12.5: as notas do período dão o índice de satisfação do cartão.
-      if (c.alvo === 'avaliacoes') return { data: [5, 5, 4, 2].map((nota) => ({ nota })) };
-      if (c.alvo === 'lembretes_log')
-        return { data: [{ status: 'enviado' }, { status: 'simulado' }, { status: 'falha' }, { status: 'sem_telefone' }] };
-      return undefined;
+    sb.responder({
+      'rpc:painel_resumo': {
+        data: {
+          procedimentos: '150.50', produtos: 30, atendimentos: 7, clientes: 2, notas: [0, 1, 0, 1, 2],
+          concluidos: 2, confirmados: 1, cancelados: 1, faltas: 2, lembretes_enviados: 2, lembretes_nao_enviados: 2,
+        },
+      },
     });
     expect(await dashboardRepo.getStats('c1', INI, FIM)).toEqual({
       faturamento: 180.5,
@@ -44,8 +36,9 @@ describe('painel: getStats', () => {
       lembretesEnviados: 2,
       lembretesNaoEnviados: 2,
     });
-    // Toda consulta é da clínica.
-    expect(sb.consultas.every((c) => eq(c, 'clinica_id') === 'c1')).toBe(true);
+    // Uma consulta só, somada no banco (supabase/tests/relatorios_no_banco.sql).
+    expect(sb.consultas).toHaveLength(1);
+    expect(arg(sb.consultas[0], 'rpc')).toEqual({ p_clinica: 'c1', p_inicio: INI.toISOString(), p_fim: FIM.toISOString() });
   });
 
   it('clínica sem movimento: tudo zero', async () => {
@@ -70,6 +63,17 @@ describe('painel: listas do detalhe', () => {
     const c = sb.de('agendamentos')[0];
     expect(chamou(c, 'in', 'status', ['cancelado'])).toBe(true);
     expect(chamou(c, 'gte', 'data_hora')).toBe(true);
+  });
+
+  // Auditoria 12/2026, P-01: a API devolve até 1.000 linhas por resposta.
+  it('lista com mais de 1.000 linhas vem inteira, em blocos', async () => {
+    const todas = Array.from({ length: 1500 }, (_, i) => ({ id: i }));
+    sb.responder((c) => {
+      const faixa = c.chamadas.filter((x) => x.m === 'range').at(-1)?.a as [number, number];
+      return { data: todas.slice(faixa[0], faixa[1] + 1) };
+    });
+    expect(await dashboardRepo.listAgendamentos('c1', INI, FIM)).toEqual(todas);
+    expect(await dashboardRepo.listVendasProdutos('c1', INI, FIM)).toEqual(todas);
   });
 
   it('erro na lista sobe', async () => {

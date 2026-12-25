@@ -79,14 +79,6 @@ export interface ProductSaleRow {
   comissaoTotal: number;
 }
 
-export interface CommissionByProfRow {
-  profissionalId: string;
-  profissionalNome: string;
-  atendimentos: number;
-  faturamento: number;
-  comissao: number;
-}
-
 /**
  * Linha de comissão por profissional E faixa de % (versionamento). Como cada
  * registro já guarda a comissão "congelada" no momento do pagamento/venda,
@@ -104,42 +96,6 @@ export interface CommissionLineRow {
   comissao: number;
   dataInicio: string; // yyyy-mm-dd
   dataFim: string; // yyyy-mm-dd
-}
-
-/** Agrupa registros (faturamento/comissão/data) por profissional + % efetivo. */
-function buildCommissionLines(
-  records: { profId: string; profNome: string; valor: number; comissao: number; data: string; qtd: number }[],
-): CommissionLineRow[] {
-  const map = new Map<string, CommissionLineRow>();
-  for (const r of records) {
-    const pct = r.valor > 0 ? Math.round((r.comissao / r.valor) * 1000) / 10 : 0;
-    const key = `${r.profId}__${pct.toFixed(1)}`;
-    const dia = isoDay(new Date(r.data));
-    const existing = map.get(key);
-    if (existing) {
-      existing.quantidade += r.qtd;
-      existing.faturamento += r.valor;
-      existing.comissao += r.comissao;
-      if (dia < existing.dataInicio) existing.dataInicio = dia;
-      if (dia > existing.dataFim) existing.dataFim = dia;
-    } else {
-      map.set(key, {
-        profissionalId: r.profId,
-        profissionalNome: r.profNome,
-        percentual: pct,
-        quantidade: r.qtd,
-        faturamento: r.valor,
-        comissao: r.comissao,
-        dataInicio: dia,
-        dataFim: dia,
-      });
-    }
-  }
-  return Array.from(map.values()).sort(
-    (a, b) =>
-      a.profissionalNome.localeCompare(b.profissionalNome, 'pt-BR') ||
-      a.dataInicio.localeCompare(b.dataInicio),
-  );
 }
 
 export interface AdminFinancialReport {
@@ -171,13 +127,6 @@ export interface AdminClientReport {
   novosPacientesPorDia: TimeSeriesPoint[];
 }
 
-const isoDay = (d: Date) => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-};
-
 const prevPeriod = (range: DateRange): DateRange => {
   const ms = range.end.getTime() - range.start.getTime();
   return {
@@ -186,176 +135,165 @@ const prevPeriod = (range: DateRange): DateRange => {
   };
 };
 
-/** Soma `valor_comissao` e quebras (por serviço, forma de pagamento, etc) para
- * agendamentos do profissional naquela clínica, pagos no período. */
+// Os números vêm somados do banco (20270120000100_relatorios_no_banco.sql): a
+// API devolve no máximo 1.000 linhas, e somar aqui cortava o total sem aviso.
+const fuso = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo';
+
+const periodo = (range: DateRange) => ({
+  p_inicio: range.start.toISOString(),
+  p_fim: range.end.toISOString(),
+});
+
+type Objeto = Record<string, unknown>;
+const objeto = (d: unknown): Objeto => (d && typeof d === 'object' && !Array.isArray(d) ? (d as Objeto) : {});
+const lista = (d: unknown): Objeto[] => (Array.isArray(d) ? d.map(objeto) : []);
+const num = (d: unknown) => Number(d ?? 0);
+const mapaDeValores = (d: unknown): Record<string, number> =>
+  Object.fromEntries(Object.entries(objeto(d)).map(([k, v]) => [k, num(v)]));
+const serie = (d: unknown): TimeSeriesPoint[] => lista(d).map((x) => ({ date: String(x.date), value: num(x.value) }));
+
+/** Receita (comissão) e bruto do profissional na clínica, pagos no período. */
 async function aggregateProfessionalRevenue(profId: string, clinicaId: string, range: DateRange) {
-  const data = await unwrap(supabase
-    .from('agendamentos')
-    .select(
-      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, servico:servicos(id, nome)'
-    )
-    .eq('clinica_id', clinicaId)
-    .eq('profissional_id', profId)
-    .eq('pago', true)
-    .not('status', 'in', '(cancelado,ausente,no_show)')
-    .gte('data_pagamento', range.start.toISOString())
-    .lte('data_pagamento', range.end.toISOString()));
-
-  let receitaTotal = 0;
-  let receitaBrutaTotal = 0;
-  let descontosTotais = 0;
-  const byDay = new Map<string, number>();
-  const byService: Record<string, number> = {};
-  const byMethod: Record<string, number> = {};
-  const byConvenio: Record<string, number> = {};
-  const grossDay = new Map<string, number>();
-  const grossService: Record<string, number> = {};
-  const grossMethod: Record<string, number> = {};
-  const grossConvenio: Record<string, number> = {};
-
-  for (const row of data ?? []) {
-    const r = row;
-    const comissao = Number(r.valor_comissao ?? 0);
-    const valor = Number(r.valor_total ?? 0);
-    receitaTotal += comissao;
-    receitaBrutaTotal += valor;
-    descontosTotais += Number(r.desconto_valor ?? 0);
-    if (r.data_pagamento) {
-      const key = isoDay(new Date(r.data_pagamento));
-      byDay.set(key, (byDay.get(key) ?? 0) + comissao);
-      grossDay.set(key, (grossDay.get(key) ?? 0) + valor);
-    }
-    const servicoNome = r.servico?.nome ?? 'Outros';
-    byService[servicoNome] = (byService[servicoNome] ?? 0) + comissao;
-    grossService[servicoNome] = (grossService[servicoNome] ?? 0) + valor;
-    const metodo = r.forma_pagamento ?? 'outros';
-    byMethod[metodo] = (byMethod[metodo] ?? 0) + comissao;
-    grossMethod[metodo] = (grossMethod[metodo] ?? 0) + valor;
-    if (r.forma_pagamento === 'convenio' && r.convenio_nome) {
-      byConvenio[r.convenio_nome] = (byConvenio[r.convenio_nome] ?? 0) + comissao;
-      grossConvenio[r.convenio_nome] = (grossConvenio[r.convenio_nome] ?? 0) + valor;
-    }
-  }
-  const serie = (m: Map<string, number>) =>
-    Array.from(m.entries())
-      .map(([date, value]) => ({ date, value }))
-      .sort((a, b) => a.date.localeCompare(b.date));
-
+  const d = objeto(await unwrap(supabase.rpc('relatorio_financeiro_profissional', {
+    p_clinica: clinicaId,
+    p_profissional: profId,
+    ...periodo(range),
+    p_fuso: fuso(),
+  })));
   return {
-    receitaTotal,
-    receitaBrutaTotal,
-    descontosTotais,
-    totalAtendimentos: (data ?? []).length,
-    receitaPorDia: Array.from(byDay.entries())
-      .map(([date, value]) => ({ date, value }))
-      .sort((a, b) => a.date.localeCompare(b.date)),
-    receitaPorServico: byService,
-    receitaPorFormaPagamento: byMethod,
-    receitaPorConvenio: byConvenio,
-    brutoPorDia: serie(grossDay),
-    brutoPorServico: grossService,
-    brutoPorFormaPagamento: grossMethod,
-    brutoPorConvenio: grossConvenio,
+    receitaTotal: num(d.receita),
+    receitaBrutaTotal: num(d.bruto),
+    descontosTotais: num(d.descontos),
+    totalAtendimentos: num(d.atendimentos),
+    receitaPorDia: serie(d.por_dia),
+    receitaPorServico: mapaDeValores(d.por_servico),
+    receitaPorFormaPagamento: mapaDeValores(d.por_forma),
+    receitaPorConvenio: mapaDeValores(d.por_convenio),
+    brutoPorDia: serie(d.bruto_por_dia),
+    brutoPorServico: mapaDeValores(d.bruto_por_servico),
+    brutoPorFormaPagamento: mapaDeValores(d.bruto_por_forma),
+    brutoPorConvenio: mapaDeValores(d.bruto_por_convenio),
   };
 }
 
-/** Soma faturamento da clínica no período (sem filtro por profissional). */
+/** Faturamento da clínica no período: quitados e sinais pagos pelo app. */
 async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
-  const data = await unwrap(supabase
-    .from('agendamentos')
-    .select(
-      'valor_total, valor_original, desconto_valor, valor_comissao, forma_pagamento, parcelas, convenio_nome, data_pagamento, caixa_id, pago, valor_pago, servico:servicos(id, nome), profissional:perfis!profissional_id(id, nome_completo)'
-    )
-    .eq('clinica_id', clinicaId)
-    // Inclui quitados (pago=true) E sinais pagos online ainda não quitados (valor_pago > 0).
-    .or('pago.eq.true,valor_pago.gt.0')
-    .not('status', 'in', '(cancelado,ausente,no_show)')
-    .gte('data_pagamento', range.start.toISOString())
-    .lte('data_pagamento', range.end.toISOString()));
-
-  let receitaTotal = 0;
-  let descontosTotais = 0;
-  const byDay = new Map<string, number>();
-  const byService: Record<string, number> = {};
-  const byMethod: Record<string, number> = {};
-  const byConvenio: Record<string, number> = {};
-  const byProfessional: Record<string, number> = {};
-  // Origem: "online" = pago pelo app (sem caixa físico vinculado);
-  // "presencial" = lançado num caixa da clínica.
-  const byOrigin = { online: 0, presencial: 0 };
-  // Comissão a repassar (somente atendimentos quitados).
-  let comissaoTotal = 0;
-  const comissaoPorProfissional: Record<string, number> = {};
-
-  for (const row of data ?? []) {
-    const r = row;
-    const valorTotal = Number(r.valor_total ?? 0);
-    const valorPagoOnline = Number(r.valor_pago ?? 0);
-    const fullyPaid = !!r.pago;
-
-    // `valor` = quanto efetivamente entrou no período para este agendamento.
-    // Origem: sinal sempre online; restante/integral conforme o caixa.
-    let valor: number;
-    let online: number;
-    let presencial: number;
-    if (fullyPaid) {
-      valor = valorTotal;
-      online = valorPagoOnline > 0 ? Math.min(valorPagoOnline, valorTotal) : r.caixa_id ? 0 : valorTotal;
-      presencial = valor - online;
-    } else {
-      // Sinal pago online, ainda não quitado na clínica.
-      valor = valorPagoOnline;
-      online = valorPagoOnline;
-      presencial = 0;
-    }
-
-    receitaTotal += valor;
-    if (fullyPaid) descontosTotais += Number(r.desconto_valor ?? 0);
-    if (r.data_pagamento) {
-      const key = isoDay(new Date(r.data_pagamento));
-      byDay.set(key, (byDay.get(key) ?? 0) + valor);
-    }
-    const servicoNome = r.servico?.nome ?? 'Outros';
-    byService[servicoNome] = (byService[servicoNome] ?? 0) + valor;
-    const metodo = r.forma_pagamento ?? 'outros';
-    byMethod[metodo] = (byMethod[metodo] ?? 0) + valor;
-    if (r.forma_pagamento === 'convenio' && r.convenio_nome) {
-      byConvenio[r.convenio_nome] = (byConvenio[r.convenio_nome] ?? 0) + valor;
-    }
-    const profNome = r.profissional?.nome_completo ?? 'Sem profissional';
-    byProfessional[profNome] = (byProfessional[profNome] ?? 0) + valor;
-    byOrigin.online += online;
-    byOrigin.presencial += presencial;
-    if (fullyPaid) {
-      const com = Number(r.valor_comissao ?? 0);
-      if (com > 0) {
-        comissaoTotal += com;
-        comissaoPorProfissional[profNome] = (comissaoPorProfissional[profNome] ?? 0) + com;
-      }
-    }
-  }
-
+  const d = objeto(await unwrap(supabase.rpc('relatorio_financeiro_clinica', {
+    p_clinica: clinicaId,
+    ...periodo(range),
+    p_fuso: fuso(),
+  })));
   return {
-    receitaTotal,
-    descontosTotais,
-    totalAtendimentos: (data ?? []).length,
-    receitaPorDia: Array.from(byDay.entries())
-      .map(([date, value]) => ({ date, value }))
-      .sort((a, b) => a.date.localeCompare(b.date)),
-    receitaPorServico: byService,
-    receitaPorFormaPagamento: byMethod,
-    receitaPorConvenio: byConvenio,
-    receitaPorProfissional: byProfessional,
-    receitaPorOrigem: byOrigin,
-    comissaoTotal,
-    comissaoPorProfissional,
+    receitaTotal: num(d.receita),
+    descontosTotais: num(d.descontos),
+    totalAtendimentos: num(d.atendimentos),
+    receitaPorDia: serie(d.por_dia),
+    receitaPorServico: mapaDeValores(d.por_servico),
+    receitaPorFormaPagamento: mapaDeValores(d.por_forma),
+    receitaPorConvenio: mapaDeValores(d.por_convenio),
+    receitaPorProfissional: mapaDeValores(d.por_profissional),
+    receitaPorOrigem: { online: num(d.online), presencial: num(d.presencial) },
+    comissaoTotal: num(d.comissao),
+    comissaoPorProfissional: mapaDeValores(d.comissao_por_profissional),
   };
 }
 
-const numeros = (o: unknown): Record<string, number> =>
-  Object.fromEntries(Object.entries((o ?? {}) as Record<string, unknown>).map(([k, v]) => [k, Number(v ?? 0)]));
+async function operacional(clinicaId: string, range: DateRange, profId: string | null) {
+  return objeto(await unwrap(supabase.rpc('relatorio_operacional', {
+    p_clinica: clinicaId,
+    ...periodo(range),
+    p_profissional: profId,
+    p_fuso: fuso(),
+  })));
+}
 
-/** JSON de relatorio_comissao_profissional → modelo da tela. */
+const mapOperacional = (d: Objeto): OperationalReport => {
+  const total = num(d.total);
+  const cancelados = num(d.cancelados);
+  const ausentes = num(d.ausentes);
+  return {
+    totalAgendamentos: total,
+    concluidos: num(d.concluidos),
+    cancelados,
+    ausentes,
+    taxaAusencia: total > 0 ? (ausentes / total) * 100 : 0,
+    taxaCancelamento: total > 0 ? (cancelados / total) * 100 : 0,
+    agendamentosPorDia: serie(d.por_dia),
+  };
+};
+
+/** Completa com zero as horas e os dias da semana sem movimento. */
+const mapPico = (d: Objeto): PeakTimeReport => {
+  const horas = new Map(lista(d.por_hora).map((x) => [num(x.hour), x]));
+  const dias = new Map(lista(d.por_semana).map((x) => [num(x.weekday), x]));
+  return {
+    dadosPorHora: Array.from({ length: 24 }, (_, hour) => ({
+      hour, count: num(horas.get(hour)?.count), revenue: num(horas.get(hour)?.revenue),
+    })),
+    dadosPorDiaSemana: Array.from({ length: 7 }, (_, weekday) => ({
+      weekday, count: num(dias.get(weekday)?.count), revenue: num(dias.get(weekday)?.revenue),
+    })),
+  };
+};
+
+async function vendasPorServico(clinicaId: string, range: DateRange, profId: string | null): Promise<ServiceSaleRow[]> {
+  const data = await unwrap(supabase.rpc('relatorio_vendas_servicos', {
+    p_clinica: clinicaId,
+    ...periodo(range),
+    p_profissional: profId,
+  }));
+  return lista(data).map((r) => ({
+    servicoId: String(r.id ?? 'unknown'),
+    servicoNome: String(r.nome ?? 'Outros'),
+    count: num(r.qtd),
+    receitaTotal: num(r.receita),
+    comissaoTotal: num(r.comissao),
+  }));
+}
+
+async function vendasPorProduto(clinicaId: string, range: DateRange, profId: string | null): Promise<ProductSaleRow[]> {
+  const data = await unwrap(supabase.rpc('relatorio_vendas_produtos', {
+    p_clinica: clinicaId,
+    ...periodo(range),
+    p_profissional: profId,
+  }));
+  return lista(data).map((r) => ({
+    produtoId: String(r.id ?? 'unknown'),
+    produtoNome: String(r.nome ?? 'Outros'),
+    quantidade: num(r.qtd),
+    receitaTotal: num(r.receita),
+    comissaoTotal: num(r.comissao),
+  }));
+}
+
+async function linhasDeComissao(
+  clinicaId: string,
+  range: DateRange,
+  origem: 'atendimentos' | 'produtos',
+): Promise<CommissionLineRow[]> {
+  const data = await unwrap(supabase.rpc('relatorio_linhas_comissao', {
+    p_clinica: clinicaId,
+    p_origem: origem,
+    ...periodo(range),
+    p_fuso: fuso(),
+  }));
+  return lista(data)
+    .map((r) => ({
+      profissionalId: String(r.profissional_id ?? 'unknown'),
+      profissionalNome: String(r.profissional ?? 'Sem profissional'),
+      percentual: num(r.percentual),
+      quantidade: num(r.qtd),
+      faturamento: num(r.faturamento),
+      comissao: num(r.comissao),
+      dataInicio: String(r.inicio),
+      dataFim: String(r.fim),
+    }))
+    .sort(
+      (a, b) =>
+        a.profissionalNome.localeCompare(b.profissionalNome, 'pt-BR') || a.dataInicio.localeCompare(b.dataInicio),
+    );
+}
+
 type Num = number | string | null | undefined;
 
 /** JSON devolvido por `relatorio_comissao_profissional`. */
@@ -383,8 +321,8 @@ export function mapComissao(d: unknown): ProfessionalCommissionReport {
     pctAtendimentos: Number(r.pct_atendimentos ?? 0),
     pctProdutos: Number(r.pct_produtos ?? 0),
     porDia: (r.por_dia ?? []).map((p) => ({ date: String(p.date), value: Number(p.value ?? 0) })),
-    porServico: numeros(r.por_servico),
-    porProduto: numeros(r.por_produto),
+    porServico: mapaDeValores(r.por_servico),
+    porProduto: mapaDeValores(r.por_produto),
     aReceber: Number(r.a_receber ?? 0),
     aReceberQtd: Number(r.a_receber_qtd ?? 0),
   };
@@ -438,38 +376,7 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<OperationalReport> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select('status, data_hora')
-      .eq('clinica_id', clinicaId)
-      .eq('profissional_id', profId)
-      .gte('data_hora', range.start.toISOString())
-      .lte('data_hora', range.end.toISOString()));
-
-    let concluidos = 0;
-    let cancelados = 0;
-    let ausentes = 0;
-    const byDay = new Map<string, number>();
-    for (const row of data ?? []) {
-      const r = row;
-      if (r.status === 'concluido') concluidos += 1;
-      else if (r.status === 'cancelado') cancelados += 1;
-      else if (r.status === 'no_show' || r.status === 'ausente') ausentes += 1;
-      const key = isoDay(new Date(r.data_hora));
-      byDay.set(key, (byDay.get(key) ?? 0) + 1);
-    }
-    const total = (data ?? []).length;
-    return {
-      totalAgendamentos: total,
-      concluidos,
-      cancelados,
-      ausentes,
-      taxaAusencia: total > 0 ? (ausentes / total) * 100 : 0,
-      taxaCancelamento: total > 0 ? (cancelados / total) * 100 : 0,
-      agendamentosPorDia: Array.from(byDay.entries())
-        .map(([date, value]) => ({ date, value }))
-        .sort((a, b) => a.date.localeCompare(b.date)),
-    };
+    return mapOperacional(await operacional(clinicaId, range, profId));
   },
 
   async getProfessionalPeakTime(
@@ -477,36 +384,7 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<PeakTimeReport> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select('data_hora, valor_total, valor_comissao, status, pago')
-      .eq('clinica_id', clinicaId)
-      .eq('profissional_id', profId)
-      .gte('data_hora', range.start.toISOString())
-      .lte('data_hora', range.end.toISOString())
-      .neq('status', 'cancelado'));
-
-    const hourMap: Record<number, { count: number; revenue: number }> = {};
-    const dayMap: Record<number, { count: number; revenue: number }> = {};
-    for (let i = 0; i < 24; i++) hourMap[i] = { count: 0, revenue: 0 };
-    for (let i = 0; i < 7; i++) dayMap[i] = { count: 0, revenue: 0 };
-
-    for (const row of data ?? []) {
-      const r = row;
-      const d = new Date(r.data_hora);
-      const rev =
-        r.status === 'concluido' && r.pago ? Number(r.valor_comissao ?? 0) : 0;
-      const h = d.getHours();
-      const dow = d.getDay();
-      hourMap[h].count += 1;
-      hourMap[h].revenue += rev;
-      dayMap[dow].count += 1;
-      dayMap[dow].revenue += rev;
-    }
-    return {
-      dadosPorHora: Array.from({ length: 24 }, (_, h) => ({ hour: h, ...hourMap[h] })),
-      dadosPorDiaSemana: Array.from({ length: 7 }, (_, w) => ({ weekday: w, ...dayMap[w] })),
-    };
+    return mapPico(await operacional(clinicaId, range, profId));
   },
 
   async getProfessionalServiceSales(
@@ -514,36 +392,8 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<ServiceSaleRow[]> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select(
-        'valor_total, valor_comissao, servico_id, servico:servicos(id, nome)'
-      )
-      .eq('clinica_id', clinicaId)
-      .eq('profissional_id', profId)
-      .eq('pago', true)
-      .not('status', 'in', '(cancelado,ausente,no_show)')
-      .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString()));
-
-    const map = new Map<string, ServiceSaleRow>();
-    for (const row of data ?? []) {
-      const r = row;
-      const id = r.servico_id ?? 'unknown';
-      const nome = r.servico?.nome ?? 'Outros';
-      const existing = map.get(id) ?? {
-        servicoId: id,
-        servicoNome: nome,
-        count: 0,
-        receitaTotal: 0,
-        comissaoTotal: 0,
-      };
-      existing.count += 1;
-      existing.receitaTotal += Number(r.valor_total ?? 0);
-      existing.comissaoTotal += Number(r.valor_comissao ?? 0);
-      map.set(id, existing);
-    }
-    return Array.from(map.values()).sort((a, b) => b.comissaoTotal - a.comissaoTotal);
+    const vendas = await vendasPorServico(clinicaId, range, profId);
+    return vendas.sort((a, b) => b.comissaoTotal - a.comissaoTotal);
   },
 
   /* ===========================
@@ -570,225 +420,38 @@ export const reportsRepo = {
   },
 
   async getAdminOperational(clinicaId: string, range: DateRange): Promise<OperationalReport> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select('status, data_hora')
-      .eq('clinica_id', clinicaId)
-      .gte('data_hora', range.start.toISOString())
-      .lte('data_hora', range.end.toISOString()));
-    let concluidos = 0;
-    let cancelados = 0;
-    let ausentes = 0;
-    const byDay = new Map<string, number>();
-    for (const row of data ?? []) {
-      const r = row;
-      if (r.status === 'concluido') concluidos += 1;
-      else if (r.status === 'cancelado') cancelados += 1;
-      else if (r.status === 'no_show' || r.status === 'ausente') ausentes += 1;
-      const key = isoDay(new Date(r.data_hora));
-      byDay.set(key, (byDay.get(key) ?? 0) + 1);
-    }
-    const total = (data ?? []).length;
-    return {
-      totalAgendamentos: total,
-      concluidos,
-      cancelados,
-      ausentes,
-      taxaAusencia: total > 0 ? (ausentes / total) * 100 : 0,
-      taxaCancelamento: total > 0 ? (cancelados / total) * 100 : 0,
-      agendamentosPorDia: Array.from(byDay.entries())
-        .map(([date, value]) => ({ date, value }))
-        .sort((a, b) => a.date.localeCompare(b.date)),
-    };
+    return mapOperacional(await operacional(clinicaId, range, null));
   },
 
   async getAdminPeakTime(clinicaId: string, range: DateRange): Promise<PeakTimeReport> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select('data_hora, valor_total, status, pago')
-      .eq('clinica_id', clinicaId)
-      .gte('data_hora', range.start.toISOString())
-      .lte('data_hora', range.end.toISOString())
-      .neq('status', 'cancelado'));
-    const hourMap: Record<number, { count: number; revenue: number }> = {};
-    const dayMap: Record<number, { count: number; revenue: number }> = {};
-    for (let i = 0; i < 24; i++) hourMap[i] = { count: 0, revenue: 0 };
-    for (let i = 0; i < 7; i++) dayMap[i] = { count: 0, revenue: 0 };
-    for (const row of data ?? []) {
-      const r = row;
-      const d = new Date(r.data_hora);
-      const rev = r.status === 'concluido' && r.pago ? Number(r.valor_total ?? 0) : 0;
-      const h = d.getHours();
-      const dow = d.getDay();
-      hourMap[h].count += 1;
-      hourMap[h].revenue += rev;
-      dayMap[dow].count += 1;
-      dayMap[dow].revenue += rev;
-    }
-    return {
-      dadosPorHora: Array.from({ length: 24 }, (_, h) => ({ hour: h, ...hourMap[h] })),
-      dadosPorDiaSemana: Array.from({ length: 7 }, (_, w) => ({ weekday: w, ...dayMap[w] })),
-    };
+    return mapPico(await operacional(clinicaId, range, null));
   },
 
   async getAdminClientReport(clinicaId: string, range: DateRange): Promise<AdminClientReport> {
-    // "Clientes da clínica" = clientes que têm pelo menos 1 agendamento nesta clínica.
-    const [agAll, agPeriod, totaisAll] = await Promise.all([
-      supabase
-        .from('agendamentos')
-        .select('cliente_id, status, criado_em')
-        .eq('clinica_id', clinicaId),
-      supabase
-        .from('agendamentos')
-        .select('cliente_id, criado_em')
-        .eq('clinica_id', clinicaId)
-        .gte('criado_em', range.start.toISOString())
-        .lte('criado_em', range.end.toISOString()),
-      supabase
-        .from('agendamentos')
-        .select('cliente_id', { count: 'exact', head: false })
-        .eq('clinica_id', clinicaId),
-    ]);
-
-    // Novos clientes na clínica = primeiros agendamentos dentro do período
-    const firstByClient = new Map<string, string>();
-    for (const r of agAll.data ?? []) {
-      const id = r.cliente_id;
-      const ts = r.criado_em;
-      const cur = firstByClient.get(id);
-      if (!cur || ts < cur) firstByClient.set(id, ts);
-    }
-    const novosIds = new Set<string>();
-    firstByClient.forEach((ts, id) => {
-      if (ts >= range.start.toISOString() && ts <= range.end.toISOString()) novosIds.add(id);
-    });
-    const novos = { data: Array.from(novosIds).map((id) => ({ id, criado_em: firstByClient.get(id) ?? '' })) };
-    const recurrentesRaw = { data: (agAll.data ?? []).filter((r) => r.status === 'concluido') };
-
-    const novosPacientes = novos.data.length;
-    const totalPacientes = new Set((totaisAll.data ?? []).map((r) => r.cliente_id)).size;
-    void agPeriod;
-    const countByClient = new Map<string, number>();
-    for (const r of recurrentesRaw.data ?? []) {
-      const id = r.cliente_id;
-      countByClient.set(id, (countByClient.get(id) ?? 0) + 1);
-    }
-    const recorrentes = Array.from(countByClient.values()).filter((v) => v >= 2).length;
-    const taxaRetencao = totalPacientes > 0 ? (recorrentes / totalPacientes) * 100 : 0;
-
-    const byDay = new Map<string, number>();
-    for (const r of novos.data ?? []) {
-      const d = new Date(r.criado_em);
-      const key = isoDay(d);
-      byDay.set(key, (byDay.get(key) ?? 0) + 1);
-    }
-
+    const d = objeto(await unwrap(supabase.rpc('relatorio_clientes', {
+      p_clinica: clinicaId,
+      ...periodo(range),
+      p_fuso: fuso(),
+    })));
+    const totalPacientes = num(d.total);
+    const recorrentes = num(d.recorrentes);
     return {
       totalPacientes,
-      novosPacientes,
+      novosPacientes: num(d.novos),
       recorrentes,
-      taxaRetencao,
-      novosPacientesPorDia: Array.from(byDay.entries())
-        .map(([date, value]) => ({ date, value }))
-        .sort((a, b) => a.date.localeCompare(b.date)),
+      taxaRetencao: totalPacientes > 0 ? (recorrentes / totalPacientes) * 100 : 0,
+      novosPacientesPorDia: serie(d.novos_por_dia),
     };
   },
 
   async getAdminServiceSales(clinicaId: string, range: DateRange): Promise<ServiceSaleRow[]> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select('valor_total, valor_comissao, servico_id, servico:servicos(id, nome)')
-      .eq('clinica_id', clinicaId)
-      .eq('pago', true)
-      .not('status', 'in', '(cancelado,ausente,no_show)')
-      .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString()));
-    const map = new Map<string, ServiceSaleRow>();
-    for (const row of data ?? []) {
-      const r = row;
-      const id = r.servico_id ?? 'unknown';
-      const nome = r.servico?.nome ?? 'Outros';
-      const existing = map.get(id) ?? {
-        servicoId: id,
-        servicoNome: nome,
-        count: 0,
-        receitaTotal: 0,
-        comissaoTotal: 0,
-      };
-      existing.count += 1;
-      existing.receitaTotal += Number(r.valor_total ?? 0);
-      existing.comissaoTotal += Number(r.valor_comissao ?? 0);
-      map.set(id, existing);
-    }
-    return Array.from(map.values()).sort((a, b) => b.receitaTotal - a.receitaTotal);
+    const vendas = await vendasPorServico(clinicaId, range, null);
+    return vendas.sort((a, b) => b.receitaTotal - a.receitaTotal);
   },
 
   async getAdminProductSales(clinicaId: string, range: DateRange): Promise<ProductSaleRow[]> {
-    try {
-      const data = await unwrap(supabase
-        .from('vendas_produtos')
-        .select(
-          'produto_id, quantidade, valor_total, valor_comissao_bruta, valor_comissao_liquida, criado_em, produtos(id, nome)'
-        )
-        .eq('clinica_id', clinicaId)
-        .gte('criado_em', range.start.toISOString())
-        .lte('criado_em', range.end.toISOString()));
-      const map = new Map<string, ProductSaleRow>();
-      for (const row of data ?? []) {
-        const r = row;
-        const id = r.produto_id ?? 'unknown';
-        const nome = r.produtos?.nome ?? 'Outros';
-        const existing = map.get(id) ?? {
-          produtoId: id,
-          produtoNome: nome,
-          quantidade: 0,
-          receitaTotal: 0,
-          comissaoTotal: 0,
-        };
-        existing.quantidade += Number(r.quantidade ?? 0);
-        existing.receitaTotal += Number(r.valor_total ?? 0);
-        existing.comissaoTotal += Number(r.valor_comissao_bruta ?? r.valor_comissao_liquida ?? 0);
-        map.set(id, existing);
-      }
-      return Array.from(map.values()).sort((a, b) => b.receitaTotal - a.receitaTotal);
-    } catch {
-      return [];
-    }
-  },
-
-  /** Comissões agregadas por profissional no período. */
-  async getAdminCommissionsByProfessional(
-    clinicaId: string,
-    range: DateRange,
-  ): Promise<CommissionByProfRow[]> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select(
-        'valor_total, valor_comissao, profissional_id, profissional:perfis!profissional_id(id, nome_completo)'
-      )
-      .eq('clinica_id', clinicaId)
-      .eq('pago', true)
-      .not('status', 'in', '(cancelado,ausente,no_show)')
-      .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString()));
-    const map = new Map<string, CommissionByProfRow>();
-    for (const row of data ?? []) {
-      const r = row;
-      const id = r.profissional_id ?? 'unknown';
-      const nome = r.profissional?.nome_completo ?? 'Outros';
-      const existing = map.get(id) ?? {
-        profissionalId: id,
-        profissionalNome: nome,
-        atendimentos: 0,
-        faturamento: 0,
-        comissao: 0,
-      };
-      existing.atendimentos += 1;
-      existing.faturamento += Number(r.valor_total ?? 0);
-      existing.comissao += Number(r.valor_comissao ?? 0);
-      map.set(id, existing);
-    }
-    return Array.from(map.values()).sort((a, b) => b.comissao - a.comissao);
+    const vendas = await vendasPorProduto(clinicaId, range, null);
+    return vendas.sort((a, b) => b.receitaTotal - a.receitaTotal);
   },
 
   /** Comissão de ATENDIMENTOS em linhas por profissional + % efetivo (período). */
@@ -796,24 +459,7 @@ export const reportsRepo = {
     clinicaId: string,
     range: DateRange,
   ): Promise<CommissionLineRow[]> {
-    const data = await unwrap(supabase
-      .from('agendamentos')
-      .select('valor_total, valor_comissao, data_pagamento, profissional_id, profissional:perfis!profissional_id(id, nome_completo)')
-      .eq('clinica_id', clinicaId)
-      .eq('pago', true)
-      .not('status', 'in', '(cancelado,ausente,no_show)')
-      .gte('data_pagamento', range.start.toISOString())
-      .lte('data_pagamento', range.end.toISOString()));
-    return buildCommissionLines(
-      (data ?? []).map((row) => ({
-        profId: row.profissional_id ?? 'unknown',
-        profNome: row.profissional?.nome_completo ?? 'Sem profissional',
-        valor: Number(row.valor_total ?? 0),
-        comissao: Number(row.valor_comissao ?? 0),
-        data: row.data_pagamento ?? range.start.toISOString(),
-        qtd: 1,
-      })),
-    );
+    return linhasDeComissao(clinicaId, range, 'atendimentos');
   },
 
   /** Comissão de PRODUTOS em linhas por profissional + % efetivo (período). */
@@ -821,27 +467,7 @@ export const reportsRepo = {
     clinicaId: string,
     range: DateRange,
   ): Promise<CommissionLineRow[]> {
-    try {
-      const data = await unwrap(supabase
-        .from('vendas_produtos')
-        .select('quantidade, valor_total, valor_comissao_bruta, criado_em, profissional_id, profissional:perfis!profissional_id(id, nome_completo)')
-        .eq('clinica_id', clinicaId)
-        .not('profissional_id', 'is', null)
-        .gte('criado_em', range.start.toISOString())
-        .lte('criado_em', range.end.toISOString()));
-      return buildCommissionLines(
-        (data ?? []).map((row) => ({
-          profId: row.profissional_id ?? 'unknown',
-          profNome: row.profissional?.nome_completo ?? 'Sem profissional',
-          valor: Number(row.valor_total ?? 0),
-          comissao: Number(row.valor_comissao_bruta ?? 0),
-          data: row.criado_em ?? range.start.toISOString(),
-          qtd: Number(row.quantidade ?? 1),
-        })),
-      );
-    } catch {
-      return [];
-    }
+    return linhasDeComissao(clinicaId, range, 'produtos');
   },
 
   async getProfessionalProductSales(
@@ -849,38 +475,7 @@ export const reportsRepo = {
     profId: string,
     range: DateRange,
   ): Promise<ProductSaleRow[]> {
-    try {
-      const data = await unwrap(supabase
-        .from('vendas_produtos')
-        .select(
-          'produto_id, quantidade, valor_total, valor_comissao_bruta, valor_comissao_liquida, criado_em, produtos(id, nome)'
-        )
-        .eq('clinica_id', clinicaId)
-        .eq('profissional_id', profId)
-        .gte('criado_em', range.start.toISOString())
-        .lte('criado_em', range.end.toISOString()));
-
-      const map = new Map<string, ProductSaleRow>();
-      for (const row of data ?? []) {
-        const r = row;
-        const id = r.produto_id ?? 'unknown';
-        const nome = r.produtos?.nome ?? 'Outros';
-        const existing = map.get(id) ?? {
-          produtoId: id,
-          produtoNome: nome,
-          quantidade: 0,
-          receitaTotal: 0,
-          comissaoTotal: 0,
-        };
-        existing.quantidade += Number(r.quantidade ?? 0);
-        existing.receitaTotal += Number(r.valor_total ?? 0);
-        existing.comissaoTotal += Number(r.valor_comissao_bruta ?? r.valor_comissao_liquida ?? 0);
-        map.set(id, existing);
-      }
-      return Array.from(map.values()).sort((a, b) => b.comissaoTotal - a.comissaoTotal);
-    } catch {
-      // tabela pode não existir — retorna lista vazia
-      return [];
-    }
+    const vendas = await vendasPorProduto(clinicaId, range, profId);
+    return vendas.sort((a, b) => b.comissaoTotal - a.comissaoTotal);
   },
 };

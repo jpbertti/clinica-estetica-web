@@ -497,7 +497,7 @@ describe('IconeSistema', () => {
     expect(hist).not.toMatch(/LockOpen/);
     expect(hist).toMatch(/\{isFechado \? <CaixaFechado \/> : <CaixaAberto \/>\}/);
     expect(hist).toMatch(/leftIcon=\{<CaixaAberto \/>\} onClick=\{\(\) => setReopenTarget\(c\)\}/);
-    const confirmar = hist.slice(hist.indexOf('<ConfirmDialog'));
+    const confirmar = hist.slice(hist.indexOf('open={!!reopenTarget}'));
     expect(confirmar).toMatch(/icon=\{<CaixaAberto \/>\}/);
   });
 

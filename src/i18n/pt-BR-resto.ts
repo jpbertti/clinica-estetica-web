@@ -1219,7 +1219,14 @@ const ptBRResto: Dict = {
   'caixaHistorico.reopened': 'Caixa reaberto.',
   'caixaHistorico.reopenError': 'Erro ao reabrir.',
   'caixaHistorico.reopenTitle': 'Reabrir caixa?',
-  'caixaHistorico.reopenMsg': 'Apenas é possível reabrir se não houver outro caixa atualmente aberto.',
+  'caixaHistorico.reopenMsg': 'Só dá para reabrir se não houver outro caixa aberto. O motivo fica no histórico deste caixa.',
+  'caixaHistorico.reopenReason': 'Motivo',
+  'caixaHistorico.reopenReasonExample': 'Ex.: troco lançado errado',
+  'caixaHistorico.changes': 'Mudanças depois de lançado',
+  'caixaHistorico.changeReopened': 'Caixa reaberto',
+  'caixaHistorico.changeEdited': 'Lançamento alterado',
+  'caixaHistorico.changeRemoved': 'Lançamento removido',
+  'caixaHistorico.changeFromTo': 'de {de} para {para}',
 
   // Admin — Relatórios (catálogo + resumo)
   'relatorios.section.clientes': 'Clientes',

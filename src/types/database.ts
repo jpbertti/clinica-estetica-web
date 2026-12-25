@@ -150,6 +150,64 @@ export type Database = {
           },
         ]
       }
+      financeiro_auditoria: {
+        Row: {
+          acao: string
+          antes: Json | null
+          caixa_id: string | null
+          clinica_id: string
+          criado_em: string
+          depois: Json | null
+          id: number
+          motivo: string | null
+          registro_id: string
+          tabela: string
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          antes?: Json | null
+          caixa_id?: string | null
+          clinica_id: string
+          criado_em?: string
+          depois?: Json | null
+          id?: number
+          motivo?: string | null
+          registro_id: string
+          tabela: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          antes?: Json | null
+          caixa_id?: string | null
+          clinica_id?: string
+          criado_em?: string
+          depois?: Json | null
+          id?: number
+          motivo?: string | null
+          registro_id?: string
+          tabela?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financeiro_auditoria_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financeiro_auditoria_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       politica_faltas: {
         Row: {
           atualizado_em: string
@@ -5530,6 +5588,80 @@ export type Database = {
       }
     }
     Functions: {
+      painel_resumo: {
+        Args: { p_clinica: string; p_fim: string; p_inicio: string }
+        Returns: Json
+      }
+      reabrir_caixa: {
+        Args: { p_caixa: string; p_motivo: string }
+        Returns: undefined
+      }
+      relatorio_clientes: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+        }
+        Returns: Json
+      }
+      relatorio_financeiro_clinica: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+        }
+        Returns: Json
+      }
+      relatorio_financeiro_profissional: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+          p_profissional: string
+        }
+        Returns: Json
+      }
+      relatorio_linhas_comissao: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+          p_origem: string
+        }
+        Returns: Json
+      }
+      relatorio_operacional: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+          p_profissional?: string | null
+        }
+        Returns: Json
+      }
+      relatorio_vendas_produtos: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_inicio: string
+          p_profissional?: string | null
+        }
+        Returns: Json
+      }
+      relatorio_vendas_servicos: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_inicio: string
+          p_profissional?: string | null
+        }
+        Returns: Json
+      }
       salvar_politica_faltas: {
         Args: {
           p_bloqueio_ativo: boolean

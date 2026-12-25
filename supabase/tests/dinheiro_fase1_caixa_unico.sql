@@ -93,15 +93,13 @@ INSERT INTO _ctx SELECT 'antigo', id FROM x;
 
 SELECT pg_temp.como(pg_temp.id('a1'));
 SELECT pg_temp.ok('B1 reabrir um caixa fechado com outro aberto é recusado',
-                  pg_temp.chamar(format(
-                    'UPDATE public.caixas SET status = %L, fechado_em = NULL WHERE id = %L',
-                    'aberto', pg_temp.id('antigo'))) = '23505');
+                  pg_temp.chamar(format('SELECT public.reabrir_caixa(%L, %L)',
+                                        pg_temp.id('antigo'), 'Troco errado')) = '23514');
 UPDATE public.caixas SET status = 'fechado', fechado_em = now()
  WHERE clinica_id = pg_temp.id('c1') AND status = 'aberto';
 SELECT pg_temp.ok('B2 depois de fechar, reabrir o antigo passa',
-                  pg_temp.chamar(format(
-                    'UPDATE public.caixas SET status = %L, fechado_em = NULL WHERE id = %L',
-                    'aberto', pg_temp.id('antigo'))) IS NULL);
+                  pg_temp.chamar(format('SELECT public.reabrir_caixa(%L, %L)',
+                                        pg_temp.id('antigo'), 'Troco errado')) IS NULL);
 RESET ROLE;
 
 -- ---------------------------------------------------------------------------
