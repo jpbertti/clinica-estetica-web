@@ -2565,7 +2565,6 @@ const enUS: Dict = {
   'assinar.pixQr': 'Pix QR code',
   'assinar.pixHow': 'Copy the code and paste it in the Pix area of your bank app.',
   'assinar.payInvoiceSub': '{valor} due {data}',
-  'assinar.payInvoice': 'Pay invoice',
   'assinar.payNow': 'Pay now',
   'assinar.pay': 'Pay',
   'assinar.invoice': 'Invoice',

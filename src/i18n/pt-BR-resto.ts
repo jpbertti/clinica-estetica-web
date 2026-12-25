@@ -2546,7 +2546,6 @@ const ptBRResto: Dict = {
   'assinar.pixQr': 'QR Code do Pix',
   'assinar.pixHow': 'Copie o código e cole na área Pix do app do seu banco.',
   'assinar.payInvoiceSub': '{valor} com vencimento em {data}',
-  'assinar.payInvoice': 'Pagar fatura',
   'assinar.payNow': 'Pagar agora',
   'assinar.pay': 'Pagar',
   'assinar.invoice': 'Fatura',
