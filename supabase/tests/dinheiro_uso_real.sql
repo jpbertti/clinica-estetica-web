@@ -214,6 +214,12 @@ BEGIN
     PERFORM pg_temp.ok('C9 e dá para receber de novo', v IS NULL AND pg_temp.liquido('ag3') = 180, format('%s %s', v, pg_temp.liquido('ag3')));
     v := pg_temp.erro(format('UPDATE public.agendamentos SET pago = false WHERE id = %L', pg_temp.id('ag3')));
     PERFORM pg_temp.ok('C10 e desfazer de novo', v IS NULL AND pg_temp.liquido('ag3') = 0, format('%s %s', v, pg_temp.liquido('ag3')));
+    -- De graça não cria lançamento: desfazer não pode estornar o antigo outra vez.
+    v := pg_temp.receber('ag3', 'cx3', 0);
+    v := COALESCE(v, pg_temp.erro(format('UPDATE public.agendamentos SET pago = false WHERE id = %L', pg_temp.id('ag3'))));
+    SELECT count(*) INTO n FROM public.contas WHERE metadata ->> 'agendamento_id' = pg_temp.id('ag3')::text AND categoria = 'estorno';
+    PERFORM pg_temp.ok('C10b receber de graça e desfazer não estorna de novo',
+        v IS NULL AND n = 1 AND pg_temp.liquido('ag3') = 0, format('%s n=%s %s', v, n, pg_temp.liquido('ag3')));
 END $$;
 RESET ROLE;
 -- Sinal pago online: o que entrou online fica.

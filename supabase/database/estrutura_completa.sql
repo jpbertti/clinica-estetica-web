@@ -29484,12 +29484,19 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    SELECT * INTO v_conta FROM public.contas
-     WHERE clinica_id = NEW.clinica_id
-       AND categoria = 'procedimento'
-       AND (metadata ->> 'agendamento_id') = NEW.id::text
-       AND (metadata ->> 'fase') IS DISTINCT FROM 'sinal'
-     ORDER BY criado_em DESC, id
+    -- O que já foi estornado não é o pagamento atual: sem isso, desfazer pela
+    -- segunda vez devolveria o mesmo dinheiro de novo.
+    SELECT * INTO v_conta FROM public.contas c
+     WHERE c.clinica_id = NEW.clinica_id
+       AND c.categoria = 'procedimento'
+       AND (c.metadata ->> 'agendamento_id') = NEW.id::text
+       AND (c.metadata ->> 'fase') IS DISTINCT FROM 'sinal'
+       AND NOT EXISTS (SELECT 1 FROM public.contas e
+                        WHERE e.clinica_id = NEW.clinica_id
+                          AND e.categoria = 'estorno'
+                          AND (e.metadata ->> 'agendamento_id') = NEW.id::text
+                          AND (e.metadata ->> 'conta_id') = c.id::text)
+     ORDER BY c.criado_em DESC, c.id
      LIMIT 1
        FOR UPDATE;
     v_achou := FOUND;
