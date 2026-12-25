@@ -92,6 +92,10 @@ ALTER TABLE public.assinaturas_trocas
 --    Devolve a recorrência que valia antes (para encerrar no Asaas) ou NULL
 --    quando a contratação já não aguarda. Chamar de novo não muda nada.
 -- ----------------------------------------------------------------------------
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('assinatura.nao_encontrada', 'A clínica não tem assinatura cadastrada.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
 CREATE OR REPLACE FUNCTION public.fn_contratacao_no_pagamento(
     p_troca      UUID,
     p_vencimento DATE,
@@ -114,7 +118,7 @@ BEGIN
     END IF;
     SELECT * INTO v_antes FROM public.assinaturas_clinicas a WHERE a.clinica_id = v.clinica_id FOR UPDATE;
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'Clínica sem assinatura.' USING ERRCODE = 'P0002';
+        RAISE EXCEPTION '%', public.msg('assinatura.nao_encontrada') USING ERRCODE = 'P0002';
     END IF;
 
     v_prox := (COALESCE(p_vencimento, (now() AT TIME ZONE 'UTC')::date)

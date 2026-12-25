@@ -1,6 +1,9 @@
 // Regras do pagamento online do cliente (process-payment), fora do Deno.serve
 // para poderem ser testadas no vitest (src/security/pagamentoPush.test.ts).
 
+import type * as Asaas from './asaas.ts';
+import type { AsaasAmbiente } from './asaas.ts';
+
 export type MetodoCliente = 'pix' | 'cartao_credito';
 
 export type ConfigMetodos = {
@@ -127,3 +130,35 @@ export function valorRecebidoCobre(valorRecebido: number, parcelas: number, espe
   const n = Math.max(1, Math.trunc(Number(parcelas) || 1));
   return valorRecebido * n + 0.01 * n >= esperado;
 }
+
+/**
+ * Cancela no Asaas a cobrança que vai ser trocada por outra. Devolve false
+ * quando ela pode continuar valendo (Asaas fora do ar, cartão em análise):
+ * criar outra nesse caso deixa a pessoa pagar em dobro (auditoria, P-05).
+ */
+export async function cobrancaCancelada(
+  asaas: Pick<typeof Asaas, 'cancelPayment' | 'getPayment'>,
+  ambiente: AsaasAmbiente,
+  chave: string,
+  paymentId: string,
+): Promise<boolean> {
+  try {
+    await asaas.cancelPayment(ambiente, chave, paymentId);
+    return true;
+  } catch (e) {
+    if (naoExisteNoAsaas(e)) return true;
+  }
+  try {
+    return (await asaas.getPayment(ambiente, chave, paymentId)).deleted === true;
+  } catch (e) {
+    return naoExisteNoAsaas(e);
+  }
+}
+
+/** O erro é "não encontrado" no Asaas? (formato do asaasFetch) */
+function naoExisteNoAsaas(e: unknown): boolean {
+  return /→ 404\]/.test((e as Error)?.message ?? '');
+}
+
+export const MENSAGEM_NAO_CANCELOU =
+  'A cobrança anterior ainda está ativa e não deu para cancelar agora. Pague por ela ou tente de novo em alguns minutos.';

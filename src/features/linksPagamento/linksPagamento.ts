@@ -228,6 +228,7 @@ const ERROS_PAGAR: Record<string, string> = {
   gateway_not_configured: 'pagar.erro.semGateway',
   method_not_accepted: 'pagar.erro.forma',
   cpf_required: 'pagar.erro.cpf',
+  previous_charge_active: 'pagar.erro.anteriorAtiva',
   payment_in_progress: 'pagar.erro.emAndamento',
   payment_not_found: 'pagar.erro.generico',
 };

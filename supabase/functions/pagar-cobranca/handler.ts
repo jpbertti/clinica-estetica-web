@@ -9,7 +9,9 @@ import type * as Asaas from '../_shared/asaas.ts';
 import type { AsaasAmbiente } from '../_shared/asaas.ts';
 import { markAppointmentPaid } from '../_shared/appointmentPayment.ts';
 import {
+  MENSAGEM_NAO_CANCELOU,
   cartaoPendenteServe,
+  cobrancaCancelada,
   linkAsaasSeguro,
   metodoAceito,
   parcelasDaCobranca,
@@ -192,7 +194,9 @@ export async function pagarCobranca(req: Request, deps: DepsCobranca): Promise<R
     }
     // Não serve mais (outro dia, outras parcelas) ou trocou de forma: cancela.
     if (p.gateway_payment_id) {
-      await asaas.cancelPayment(ambiente, chave, p.gateway_payment_id).catch(() => {});
+      if (!(await cobrancaCancelada(asaas, ambiente, chave, p.gateway_payment_id))) {
+        return fail('previous_charge_active', MENSAGEM_NAO_CANCELOU);
+      }
     }
     await svc
       .from('pagamentos_transacoes')
@@ -336,7 +340,9 @@ async function cancelarCobranca(transacaoId: string, cob: Cobranca, deps: DepsCo
     if (statusAsaas !== null && asaas.isPaidStatus(statusAsaas)) {
       return fail('payment_in_progress', 'Já recebemos este pagamento. A confirmação chega em instantes.');
     }
-    await asaas.cancelPayment(seg.ambiente, seg.chave, tx.gateway_payment_id).catch(() => {});
+    if (!(await cobrancaCancelada(asaas, seg.ambiente, seg.chave, tx.gateway_payment_id))) {
+      return fail('previous_charge_active', MENSAGEM_NAO_CANCELOU);
+    }
   }
   await svc
     .from('pagamentos_transacoes')
@@ -376,7 +382,8 @@ async function limparPendentes(cobrancaId: string, deps: DepsCobranca): Promise<
       }
       // Já pago: o webhook confirma, e o banco deixa o valor para devolver.
       if (statusAsaas !== null && asaas.isPaidStatus(statusAsaas)) continue;
-      await asaas.cancelPayment(seg.ambiente, seg.chave, p.gateway_payment_id).catch(() => {});
+      // Não cancelou agora: segue pendente. Se for paga, o banco marca o valor para devolver.
+      if (!(await cobrancaCancelada(asaas, seg.ambiente, seg.chave, p.gateway_payment_id))) continue;
     }
     await svc
       .from('pagamentos_transacoes')

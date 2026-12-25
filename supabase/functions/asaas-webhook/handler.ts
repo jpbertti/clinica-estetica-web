@@ -112,8 +112,8 @@ export async function processarWebhook(req: Request, deps: DepsWebhook): Promise
       }
       if (tx.status !== 'confirmado') {
         // Marca a transação e aplica no agendamento (só se ainda estiver ativo).
-        await markAppointmentPaid(svc, tx.id);
-        await enviarRecibo(deps, tx.id);
+        // Segundo pagamento do mesmo atendimento: fica para devolver, sem recibo.
+        if (await markAppointmentPaid(svc, tx.id)) await enviarRecibo(deps, tx.id);
       }
     } else if (isRefundStatus(status)) {
       // Desfaz o pagamento do agendamento, o caixa e os pontos.

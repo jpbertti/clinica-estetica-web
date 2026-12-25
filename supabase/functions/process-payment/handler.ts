@@ -9,7 +9,9 @@ import type * as Asaas from '../_shared/asaas.ts';
 import type { AsaasAmbiente } from '../_shared/asaas.ts';
 import { markAppointmentPaid } from '../_shared/appointmentPayment.ts';
 import {
+  MENSAGEM_NAO_CANCELOU,
   cartaoPendenteServe,
+  cobrancaCancelada,
   linkAsaasSeguro,
   metodoAceito,
   parcelasDaCobranca,
@@ -259,7 +261,9 @@ export async function processarPagamento(req: Request, deps: DepsPagamento): Pro
     // forma de pagamento: cancela no Asaas. Se ainda assim for pago, o webhook
     // confirma.
     if (p.gateway_payment_id) {
-      await asaas.cancelPayment(ambiente, chave, p.gateway_payment_id).catch(() => {});
+      if (!(await cobrancaCancelada(asaas, ambiente, chave, p.gateway_payment_id))) {
+        return fail('previous_charge_active', MENSAGEM_NAO_CANCELOU);
+      }
     }
     await svc
       .from('pagamentos_transacoes')
@@ -421,7 +425,9 @@ async function cancelarCobranca(transacaoId: string, clienteId: string, deps: De
     if (statusAsaas !== null && asaas.isPaidStatus(statusAsaas)) {
       return fail('payment_in_progress', 'Já recebemos este pagamento. A confirmação chega em instantes.');
     }
-    await asaas.cancelPayment(ambiente, chave, tx.gateway_payment_id).catch(() => {});
+    if (!(await cobrancaCancelada(asaas, ambiente, chave, tx.gateway_payment_id))) {
+      return fail('previous_charge_active', MENSAGEM_NAO_CANCELOU);
+    }
   }
   await svc
     .from('pagamentos_transacoes')
