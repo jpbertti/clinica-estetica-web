@@ -24,7 +24,10 @@ export function emailDeVerdade(email: string | null | undefined): string {
 export interface ClientWithStats extends ProfileModel {
   ativo: boolean;
   /** ISO da última data_hora de qualquer agendamento (qualquer status). */
+  /** Último atendimento concluído. */
   ultimoAgendamento?: string | null;
+  /** Próximo horário marcado (pendente ou confirmado). */
+  proximoAgendamento?: string | null;
   /** True se possui pelo menos 1 agendamento status=concluido. */
   temConcluido: boolean;
 }
@@ -147,6 +150,7 @@ export const clientsRepo = {
       ...mapClient(row),
       ativo: row.ativo ?? true,
       ultimoAgendamento: row.ultimo_agendamento ?? null,
+      proximoAgendamento: row.proximo_agendamento ?? null,
       temConcluido: !!row.tem_concluido,
     }));
   },

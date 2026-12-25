@@ -19,6 +19,7 @@ import { ResumoAniversarios } from '@/features/aniversarios/ResumoAniversarios';
 import { ResumoOrcamentos } from '@/features/orcamentos/ResumoOrcamentos';
 import { ResumoInsumos } from '@/features/insumos/ResumoInsumos';
 import { ResumoSemConfirmacao } from '@/features/confirmacao/ResumoSemConfirmacao';
+import { useCartoesProntos } from '@/features/painel/useCartoesProntos';
 import { moeda, dataBR, diaMes, horaMin } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useI18n, useT } from '@/i18n';
@@ -147,7 +148,8 @@ export default function AdminDashboardPage() {
 
   const stats = data?.stats ?? null;
   const activities = data?.activities ?? EMPTY_ACTIVITIES;
-  const loading = (isLoading && !aguardandoDatas && !!clinicaAtivaId);
+  const cartoesProntos = useCartoesProntos(clinicaAtivaId);
+  const loading = !!clinicaAtivaId && ((isLoading && !aguardandoDatas) || !cartoesProntos);
 
   const { start: rangeStart, end: rangeEnd } = rangeFor(period, customStart, customEnd);
   const periodLabel =

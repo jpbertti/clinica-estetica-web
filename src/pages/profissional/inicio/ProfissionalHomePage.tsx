@@ -35,6 +35,7 @@ import { useT, useI18n } from '@/i18n';
 import { resumoDasNotas, textoIndice, textoMedia } from '@/features/satisfacao/satisfacao';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
 
@@ -76,6 +77,7 @@ export default function ProfissionalHomePage() {
   const [listView, setListView] = useState<'hoje' | 'proximos' | null>(null);
 
   const { data: upcoming = [], isLoading: loading } = useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: ['prof', 'upcoming', userId],
     queryFn: () => appointmentsRepo.getUpcoming(userId as string),
     enabled: !!userId,

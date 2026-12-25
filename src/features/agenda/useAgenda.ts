@@ -15,6 +15,7 @@ import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useT } from '@/i18n';
 import { useAuth } from '@/stores/auth';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 export type EscopoAgenda = 'admin' | 'profissional';
 export type ViewMode = 'list' | 'grid' | 'monthly';
@@ -107,6 +108,7 @@ export function useAgenda({
   const profIdsKey = professionals.map((p) => p.id).join(',');
   const multiProfGrid = viewMode === 'grid' && todos;
   const apptQuery = useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: [chave, 'agenda', clinicaId, selectedProfId, dayKey, viewMode, statusFilter, multiProfGrid ? profIdsKey : ''],
     enabled: habilitado,
     queryFn: async () => {

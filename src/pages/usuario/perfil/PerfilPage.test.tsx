@@ -145,7 +145,7 @@ describe('perfil da cliente', () => {
 
   it('ícones ilustrados nos dados e nos atalhos (24/12)', () => {
     const { container } = abrir();
-    const icone = (texto: string) => screen.getAllByText(texto)[0].closest('div,button,li')!.parentElement!.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema');
+    const icone = (texto: string) => screen.getAllByText(texto)[0].closest('dt')!.querySelector('[data-icone-sistema]')?.getAttribute('data-icone-sistema');
     expect(icone('Nome completo')).toBe('user');
     expect(icone('E-mail')).toBe('email');
     expect(icone('Telefone')).toBe('telefone');

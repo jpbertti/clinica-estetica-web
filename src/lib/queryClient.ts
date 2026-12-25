@@ -11,6 +11,13 @@
  */
 import { QueryClient } from '@tanstack/react-query';
 
+/**
+ * Repetição a cada 45s com a aba em foco, para a tela mostrar o que outra pessoa mudou.
+ * Só nas telas em que isso importa (agenda, caixa e quem espera um pagamento cair):
+ * em todas, cada aba parada custava uma dezena de consultas por ciclo.
+ */
+export const ATUALIZA_SOZINHA = { refetchInterval: 45_000, refetchIntervalInBackground: false } as const;
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -24,10 +31,6 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,
       refetchOnMount: true,
-      // Polling leve enquanto a aba está em foco (não roda em background),
-      // pra refletir mudanças feitas por outros usuários sem recarregar.
-      refetchInterval: 45_000,
-      refetchIntervalInBackground: false,
     },
     mutations: {
       retry: 0,

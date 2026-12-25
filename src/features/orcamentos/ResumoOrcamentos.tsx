@@ -3,22 +3,18 @@
 // quando há). Some sem o recurso do plano e sem orçamento em aberto, ou se der erro.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { orcamentosRepo } from '@/repositories/orcamentos';
 import { useFeature } from '@/features/flags/useFeature';
-import { hojeLocal } from '@/features/financeiro/despesas';
 import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-import { DIAS_VENCENDO, resumoAbertos } from './conversao';
+import { DIAS_VENCENDO } from './conversao';
+import { consultaOrcamentos } from '@/features/painel/consultas';
 
 export function ResumoOrcamentos({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const navigate = useNavigate();
   const { enabled: temRecurso } = useFeature('pacotes_produtos');
-  const { data, isError } = useQuery({
-    queryKey: ['orcamentos', 'inicio', clinicaId],
-    queryFn: async () => resumoAbertos(await orcamentosRepo.abertos(clinicaId), hojeLocal()),
-  });
+  const { data, isError } = useQuery(consultaOrcamentos(clinicaId));
   if (isError || !data || (!temRecurso && data.quantidade === 0)) return null;
 
   const abrir = () => navigate('/admin/orcamentos');

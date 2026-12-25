@@ -3,22 +3,16 @@
 // ninguém na semana ou se der erro.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { aniversariosRepo } from '@/repositories/aniversarios';
-import { hojeLocal } from '@/features/aniversarios/nascimento';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-import { somarDias } from './aniversarios';
+import { consultaAniversarios } from '@/features/painel/consultas';
 
 const LINK = '/admin/aniversarios';
 
 export function ResumoAniversarios({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const navigate = useNavigate();
-  const hoje = hojeLocal();
-  const { data, isError } = useQuery({
-    queryKey: ['aniversarios', 'inicio', clinicaId, hoje],
-    queryFn: () => aniversariosRepo.daSemana(clinicaId, hoje, somarDias(hoje, 6)),
-  });
+  const { data, isError } = useQuery(consultaAniversarios(clinicaId));
   if (isError || !data || data.total === 0) return null;
 
   const tile = (valor: number, rotulo: string, destaque: boolean) => (

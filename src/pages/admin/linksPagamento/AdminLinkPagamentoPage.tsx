@@ -33,6 +33,7 @@ import { linkWhatsApp } from '@/utils/links';
 import { dataBR, dataHoraBR, mascaraTelefone, moeda } from '@/utils/format';
 import { useI18n, useT } from '@/i18n';
 import { copiarTexto } from '@/lib/copiar';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 const CopiarLink = iconeSistema('copiar-link');
 const Usuario = iconeSistema('user');
@@ -54,6 +55,7 @@ export default function AdminLinkPagamentoPage() {
   const hoje = hojeLocal();
 
   const { data: l, isLoading } = useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: ['linksPagamento', 'detalhe', id],
     enabled: !!id,
     queryFn: () => linksPagamentoRepo.obter(id),

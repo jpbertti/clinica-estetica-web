@@ -14,6 +14,7 @@ import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
 import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { consultaPendentes } from '@/features/painel/consultas';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
 const CalendarioHorario = iconeSistema('calendario-horario');
@@ -49,16 +50,7 @@ export function PendingAppointmentsCard({
   const [menu, setMenu] = useState<MenuState>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { data: pendentes = EMPTY, refetch } = useQuery({
-    queryKey: ['pendentes', clinicaAtivaId, profissionalId ?? null],
-    enabled: !!clinicaAtivaId,
-    queryFn: () =>
-      appointmentsRepo.listAll({
-        clinicaId: clinicaAtivaId as string,
-        status: 'pendente',
-        ...(profissionalId ? { profissionalId } : {}),
-      }),
-  });
+  const { data: pendentes = EMPTY, refetch } = useQuery({ ...consultaPendentes(clinicaAtivaId ?? '', profissionalId), enabled: !!clinicaAtivaId });
 
   const total = pendentes.length;
   // Quando há pendentes, o card inteiro fica em cor de destaque (âmbar) para

@@ -129,11 +129,11 @@ export function NotificationCenter({ atividades = false }: { atividades?: boolea
         className={cn('icon-btn relative text-primary hover:bg-bg', VIDRO_CELULAR)}
         data-guia="sino"
         title={t('comum.notificacoes')}
-        aria-label={total > 0 ? `${t('comum.notificacoes')} (${total})` : t('comum.notificacoes')}
       >
+        <span className="sr-only">{total > 0 ? `${t('comum.notificacoes')} (${total})` : t('comum.notificacoes')}</span>
         <Sino />
         {total > 0 && (
-          <span className="num absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
+          <span aria-hidden className="num absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-status-error px-1 text-xs font-bold leading-none text-white ring-2 ring-white">
             {total > 99 ? '99+' : total}
           </span>
         )}

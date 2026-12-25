@@ -5678,6 +5678,7 @@ export type Database = {
       }
     }
     Functions: {
+      clinica_primeiros_passos: { Args: { p_clinica: string }; Returns: Json }
       painel_resumo: {
         Args: { p_clinica: string; p_fim: string; p_inicio: string }
         Returns: Json
@@ -6739,6 +6740,7 @@ export type Database = {
           email: string
           id: string
           nome_completo: string
+          proximo_agendamento: string
           telefone: string
           tem_concluido: boolean
           tipo: string

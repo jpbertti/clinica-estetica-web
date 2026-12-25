@@ -116,7 +116,8 @@ export function FluxoCaixa({ clinicaId }: { clinicaId: string }) {
 
       {/* Tabela com os mesmos números (só os períodos com movimento) */}
       {!isLoading && (
-        <div className="table-scroll overflow-x-auto rounded-2xl bg-bg-card shadow-card">
+        // Com foco, quem usa o teclado rola a tabela para o lado.
+        <div className="table-scroll overflow-x-auto rounded-2xl bg-bg-card shadow-card" role="region" aria-label={t('financeiro.abaFluxo')} tabIndex={0}>
           <table className="w-full min-w-[560px] text-sm">
             <thead>
               <tr className="border-b border-divider text-left text-ink-muted">
