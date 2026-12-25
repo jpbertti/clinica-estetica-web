@@ -47,6 +47,8 @@ import { moeda, dataHoraBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
 import { podeTerEvolucao } from '@/features/evolucao/evolucao';
+import { useVeProntuario } from '@/features/clientes/useVeProntuario';
+import { useT } from '@/i18n';
 
 const STATUS_OPCOES: { value: AppointmentStatus; label: string; icon: typeof CheckCircle; color: string }[] = [
   { value: 'confirmado', label: 'Confirmar', icon: CheckCircle, color: 'text-status-info' },
@@ -67,6 +69,8 @@ interface Props {
 
 export function AppointmentActionsModal({ appointment, basePath, clinicaId, actorId, onClose, onChanged }: Props) {
   const navigate = useNavigate();
+  const t = useT();
+  const semProntuario = useVeProntuario(clinicaId, appointment.clienteId) === false;
   const { descontoMaximoPercentual, nomeComercial, logoUrl, endereco, cidade, uf } = useAppConfig();
   const descontoMaximo = descontoMaximoPercentual;
 
@@ -280,45 +284,54 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
             )}
           </Section>
 
-          {/* Ficha */}
-          <Section title="Ficha / prontuário">
-            {fichas.map((f) => (
-              <DocRow key={f.id} icon={<FileText className="h-4 w-4" />} label={`Ficha ${f.modeloNome ?? f.tipo}`} onClick={() => go(`${basePath}/anamnese/${f.id}`)} />
-            ))}
-            <LinkBtn label="Nova ficha" onClick={() => go(`${basePath}?tab=prontuario&novo=1&ag=${ag}`)} />
-          </Section>
+          {/* Prontuário: só quem atende a cliente e o admin da clínica (P-07) */}
+          {semProntuario ? (
+            <Section title="Ficha / prontuário">
+              <p className="px-3 py-2 text-sm text-ink-muted">{t('prontuario.restritoDesc')}</p>
+            </Section>
+          ) : (
+            <>
+              {/* Ficha */}
+              <Section title="Ficha / prontuário">
+                {fichas.map((f) => (
+                  <DocRow key={f.id} icon={<FileText className="h-4 w-4" />} label={`Ficha ${f.modeloNome ?? f.tipo}`} onClick={() => go(`${basePath}/anamnese/${f.id}`)} />
+                ))}
+                <LinkBtn label="Nova ficha" onClick={() => go(`${basePath}?tab=prontuario&novo=1&ag=${ag}`)} />
+              </Section>
 
-          {/* Evolução (item 11.3): uma por atendimento */}
-          <Section title="Evolução">
-            {temEvolucao ? (
-              <DocRow icon={<NotebookPen className="h-4 w-4" />} label="Ver evolução" onClick={() => go(`${basePath}/evolucao/${ag}`)} />
-            ) : podeTerEvolucao(appointment) ? (
-              <>
-                {appointment.status === 'concluido' && temEvolucao === false && (
-                  <p className="px-3 py-1 text-sm font-semibold text-status-warning">Evolução pendente</p>
+              {/* Evolução (item 11.3): uma por atendimento */}
+              <Section title="Evolução">
+                {temEvolucao ? (
+                  <DocRow icon={<NotebookPen className="h-4 w-4" />} label="Ver evolução" onClick={() => go(`${basePath}/evolucao/${ag}`)} />
+                ) : podeTerEvolucao(appointment) ? (
+                  <>
+                    {appointment.status === 'concluido' && temEvolucao === false && (
+                      <p className="px-3 py-1 text-sm font-semibold text-status-warning">Evolução pendente</p>
+                    )}
+                    <LinkBtn label="Registrar evolução" onClick={() => go(`${basePath}/evolucao/${ag}`)} />
+                  </>
+                ) : (
+                  <p className="px-3 py-2 text-sm text-ink-muted">Disponível a partir do dia do atendimento.</p>
                 )}
-                <LinkBtn label="Registrar evolução" onClick={() => go(`${basePath}/evolucao/${ag}`)} />
-              </>
-            ) : (
-              <p className="px-3 py-2 text-sm text-ink-muted">Disponível a partir do dia do atendimento.</p>
-            )}
-          </Section>
+              </Section>
 
-          {/* Termos */}
-          <Section title="Termos de consentimento">
-            {termos.map((t) => (
-              <DocRow key={t.id} icon={<FileSignature className="h-4 w-4" />} label={t.invalidadoEm ? `${t.titulo} (invalidado)` : t.titulo} onClick={() => go(`${basePath}/termo/${t.id}`)} />
-            ))}
-            <LinkBtn label="Assinar termo" onClick={() => go(`${basePath}?tab=termos&novo=1&ag=${ag}`)} />
-          </Section>
+              {/* Termos */}
+              <Section title="Termos de consentimento">
+                {termos.map((termo) => (
+                  <DocRow key={termo.id} icon={<FileSignature className="h-4 w-4" />} label={termo.invalidadoEm ? `${termo.titulo} (invalidado)` : termo.titulo} onClick={() => go(`${basePath}/termo/${termo.id}`)} />
+                ))}
+                <LinkBtn label="Assinar termo" onClick={() => go(`${basePath}?tab=termos&novo=1&ag=${ag}`)} />
+              </Section>
 
-          {/* Fotos */}
-          <Section title="Fotos antes/depois">
-            {fotos.map((s) => (
-              <DocRow key={s.id} icon={<Images className="h-4 w-4" />} label={s.titulo} onClick={() => go(`${basePath}/foto/${s.id}`)} />
-            ))}
-            <LinkBtn label="Nova sessão de fotos" onClick={() => go(`${basePath}?tab=fotos&novo=1&ag=${ag}`)} />
-          </Section>
+              {/* Fotos */}
+              <Section title="Fotos antes/depois">
+                {fotos.map((s) => (
+                  <DocRow key={s.id} icon={<Images className="h-4 w-4" />} label={s.titulo} onClick={() => go(`${basePath}/foto/${s.id}`)} />
+                ))}
+                <LinkBtn label="Nova sessão de fotos" onClick={() => go(`${basePath}?tab=fotos&novo=1&ag=${ag}`)} />
+              </Section>
+            </>
+          )}
 
           {/* NFS-e */}
           <Section title="NFS-e">

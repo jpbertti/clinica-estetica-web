@@ -6335,6 +6335,10 @@ export type Database = {
       }
       fn_clinica_suspensa: { Args: { p_clinica: string }; Returns: boolean }
       fn_cpf_valido: { Args: { p_cpf: string }; Returns: boolean }
+      pode_ver_prontuario: {
+        Args: { p_clinica: string; p_cliente: string }
+        Returns: boolean
+      }
       fn_contratacao_no_pagamento: {
         Args: { p_troca: string; p_valor: number; p_vencimento: string }
         Returns: Json

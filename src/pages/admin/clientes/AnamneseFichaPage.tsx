@@ -11,6 +11,8 @@ import { SecaoForm } from '@/components/common/SecaoForm';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ProntuarioRestrito } from '@/features/clientes/ProntuarioRestrito';
+import { useVeProntuario } from '@/features/clientes/useVeProntuario';
 import type { AppointmentModel } from '@/types/models';
 import type { FichaSchema } from '@/features/anamnese/schema/types';
 import { getSchema, type FichaAudience } from '@/features/anamnese/schema';
@@ -68,6 +70,7 @@ export default function AnamneseFichaPage() {
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
 
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const semProntuario = useVeProntuario(clinicaAtivaId, id) === false;
   const userId = useAuth((s) => s.userId);
   const userNome = useAuth((s) => s.userNome);
   const isProfRole = useAuth((s) => s.isProfissional());
@@ -208,6 +211,7 @@ export default function AnamneseFichaPage() {
   };
 
   if (loading) return <Loading />;
+  if (semProntuario) return <ProntuarioRestrito onVoltar={() => navigate(basePath)} />;
   if (erro) {
     return (
       <div className="mx-auto w-full max-w-6xl">

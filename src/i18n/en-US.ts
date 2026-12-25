@@ -4572,6 +4572,8 @@ const enUS: Dict = {
   'evolucao.erro.quantidadeInvalida': 'Check the product quantity (a number greater than zero).',
   'evolucao.erro.muitosProdutos': 'At most 20 products per entry.',
   'evolucao.erro.textoLongo': 'Texts are at most 2,000 characters.',
+  'prontuario.restrito': 'Restricted record',
+  'prontuario.restritoDesc': 'Only the professional who sees this client and the clinic admin can open the form, notes, consent terms and photos.',
   'evolucao.listaVazia': 'No treatment notes yet',
   'evolucao.listaVaziaDesc': 'Treatment notes are written from the appointment: in the schedule or in the Appointments tab.',
   'evolucao.badgeAberta': 'Editable',

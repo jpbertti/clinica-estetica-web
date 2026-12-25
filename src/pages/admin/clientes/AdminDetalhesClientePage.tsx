@@ -13,8 +13,10 @@ import { LinhaDoTempo } from '@/features/linhaTempo/LinhaDoTempo';
 import { AcessosProntuario } from '@/features/lgpd/AcessosProntuario';
 import { AppointmentActionsModal } from '@/features/atendimentos/AppointmentActionsModal';
 import { packageContractAmount } from '@/features/atendimentos/packagePayment';
-import type { AbaFicha } from '@/features/clientes/fichaCliente';
+import { ABAS_PRONTUARIO, type AbaFicha } from '@/features/clientes/fichaCliente';
 import { useFichaCliente } from '@/features/clientes/useFichaCliente';
+import { ProntuarioRestrito } from '@/features/clientes/ProntuarioRestrito';
+import { useVeProntuario } from '@/features/clientes/useVeProntuario';
 import { InfoCliente } from '@/features/clientes/InfoCliente';
 import { AppointmentsList, EvaluationsList, PackagesList, ProductsList } from '@/features/clientes/ListasCliente';
 import { EvaluationDetailModal, PackageDetailModal, ProductDetailModal } from '@/features/clientes/ModaisCliente';
@@ -55,6 +57,10 @@ export default function AdminDetalhesClientePage() {
     buscaDaUrl: searchParams.toString(),
   });
   const { tab, loading, client, dados, actionAppt, evaluationDetail, productDetail, pacote, payPackage } = estado;
+
+  // P-07: prontuário só para quem atende a cliente e o admin da clínica.
+  const semProntuario = useVeProntuario(clinicaAtivaId, id) === false;
+  const abaRestrita = semProntuario && ABAS_PRONTUARIO.includes(tab);
 
   // Pacote: cobra o valor do contrato, não o preço atual do modelo (item 2.4).
   const packageAmount = (pkg: PacoteContratadoModel) => packageContractAmount(pkg);
@@ -145,7 +151,9 @@ export default function AdminDetalhesClientePage() {
         />
       )}
 
-      {tab === 'linha' && clinicaAtivaId && id && (
+      {abaRestrita && <ProntuarioRestrito />}
+
+      {tab === 'linha' && !abaRestrita && clinicaAtivaId && id && (
         <LinhaDoTempo
           clinicaId={clinicaAtivaId}
           clienteId={id}
@@ -156,7 +164,7 @@ export default function AdminDetalhesClientePage() {
         />
       )}
 
-      {tab === 'prontuario' && (
+      {tab === 'prontuario' && !abaRestrita && (
         <ProntuarioList
           fichas={dados.fichas}
           basePath={basePath}
@@ -170,10 +178,10 @@ export default function AdminDetalhesClientePage() {
         />
       )}
 
-      {tab === 'evolucoes' && clinicaAtivaId && id && <EvolucoesLista clinicaId={clinicaAtivaId} clienteId={id} basePath={basePath} />}
+      {tab === 'evolucoes' && !abaRestrita && clinicaAtivaId && id && <EvolucoesLista clinicaId={clinicaAtivaId} clienteId={id} basePath={basePath} />}
       {tab === 'orientacoes' && clinicaAtivaId && id && <OrientacoesCliente clinicaId={clinicaAtivaId} clienteId={id} base={isProf ? '/profissional' : '/admin'} />}
 
-      {tab === 'termos' && (
+      {tab === 'termos' && !abaRestrita && (
         <TermosList
           termos={dados.termos}
           canInvalidate={isAdmin()}
@@ -186,7 +194,7 @@ export default function AdminDetalhesClientePage() {
         />
       )}
 
-      {tab === 'fotos' && (
+      {tab === 'fotos' && !abaRestrita && (
         <FotosList
           fotos={dados.fotos}
           canDelete={isAdmin()}

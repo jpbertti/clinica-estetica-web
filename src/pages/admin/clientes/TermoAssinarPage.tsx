@@ -12,6 +12,8 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ProntuarioRestrito } from '@/features/clientes/ProntuarioRestrito';
+import { useVeProntuario } from '@/features/clientes/useVeProntuario';
 import type { AppointmentModel, TermoAssinadoModel } from '@/types/models';
 import { SignaturePad, type SignaturePadHandle } from '@/features/termos/components/SignaturePad';
 import { TermoPrint } from '@/features/termos/components/TermoPrint';
@@ -30,6 +32,7 @@ export default function TermoAssinarPage() {
   const basePath = `${isProf ? '/profissional' : '/admin'}/clientes/${id}`;
 
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const semProntuario = useVeProntuario(clinicaAtivaId, id) === false;
   const userId = useAuth((s) => s.userId);
   const userNome = useAuth((s) => s.userNome);
   const isProfRole = useAuth((s) => s.isProfissional());
@@ -140,6 +143,7 @@ export default function TermoAssinarPage() {
   const imprimir = tr('foto.print');
 
   if (loading) return <Loading />;
+  if (semProntuario) return <ProntuarioRestrito onVoltar={() => navigate(basePath)} />;
   if (erro) {
     return (
       <div className="mx-auto w-full max-w-6xl">

@@ -4174,6 +4174,8 @@ const ptBRResto: Dict = {
   'evolucao.erro.quantidadeInvalida': 'Confira a quantidade do produto (um número maior que zero).',
   'evolucao.erro.muitosProdutos': 'São no máximo 20 produtos por evolução.',
   'evolucao.erro.textoLongo': 'Os textos têm no máximo 2.000 letras.',
+  'prontuario.restrito': 'Prontuário restrito',
+  'prontuario.restritoDesc': 'Só quem atende esta cliente e o admin da clínica veem ficha, evolução, termos e fotos.',
   'evolucao.listaVazia': 'Nenhuma evolução registrada',
   'evolucao.listaVaziaDesc': 'A evolução é registrada no atendimento: pela agenda ou pela aba Agendamentos.',
   'evolucao.badgeAberta': 'Editável',

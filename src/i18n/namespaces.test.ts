@@ -20,7 +20,7 @@ const NAMESPACES = [
   'notificacoesUsuario', 'novoAgendamento', 'opcoesPagamento', 'orientacoes', 'pacoteForm', 'pagar', 'painel',
   'papel', 'pedidosVinculo', 'presenca', 'periodo', 'periodoTeste', 'plano', 'primeirosPassos',
   'procedimentoForm', 'produtoForm', 'produtos', 'profissionaisAdmin', 'profissional',
-  'orcamento', 'profissionalForm', 'promocoes', 'reagendar', 'recursoBloqueado', 'retornos', 'registrarPagamento',
+  'orcamento', 'profissionalForm', 'prontuario', 'promocoes', 'reagendar', 'recursoBloqueado', 'retornos', 'registrarPagamento',
   'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'satisfacao', 'seletorCliente', 'senha',
   'servicos', 'status', 'sucesso', 'superClientes', 'superClinicas', 'superCupons',
   'superMenu', 'superPainel', 'taxa', 'termo', 'tipoAtividade', 'trocarClinica',
