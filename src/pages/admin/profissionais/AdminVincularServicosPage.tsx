@@ -30,6 +30,7 @@ export default function AdminVincularServicosPage() {
   const [prof, setProf] = useState<ProfessionalModel | null>(state?.professional ?? null);
   const [services, setServices] = useState<ServiceModel[]>([]);
   const [linkedIds, setLinkedIds] = useState<Set<string>>(new Set());
+  const [salvos, setSalvos] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -52,6 +53,7 @@ export default function AdminVincularServicosPage() {
           professionalsRepo.getLinkedServiceIds(atual.id),
         ]);
         setServices(all);
+        setSalvos(linked);
         setLinkedIds(new Set(linked));
       } catch (e) {
         toast.error(humanizeError(e, t('vincular.loadServicesError')));
@@ -66,7 +68,7 @@ export default function AdminVincularServicosPage() {
     if (!prof) return;
     setSaving(true);
     try {
-      await professionalsRepo.linkServices(prof.id, Array.from(linkedIds));
+      await professionalsRepo.linkServices(prof.id, salvos, linkedIds);
       if (userId) {
         try {
           await adminLogRepo.log(userId, 'Vincular Serviços', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'serviço vinculado' : 'serviços vinculados'}.`);

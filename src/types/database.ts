@@ -4399,6 +4399,7 @@ export type Database = {
           preco_mensal: number
           preco_original: number | null
           recursos: Json | null
+          recursos_codigos: string[]
         }
         ComputedFields: never
         Insert: {
@@ -4415,6 +4416,7 @@ export type Database = {
           preco_mensal?: number
           preco_original?: number | null
           recursos?: Json | null
+          recursos_codigos?: string[]
         }
         Update: {
           ativo?: boolean
@@ -4430,6 +4432,7 @@ export type Database = {
           preco_mensal?: number
           preco_original?: number | null
           recursos?: Json | null
+          recursos_codigos?: string[]
         }
         Relationships: []
       }

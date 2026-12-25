@@ -306,6 +306,7 @@ const ptBRResto: Dict = {
   'agenda.nfseRequested': 'NFS-e já solicitada, aguardando o processamento do provedor.',
   'agenda.nfseRegistered': 'NFS-e registrada. Processamento pendente do provedor.',
   'agenda.nfseError': 'Erro na NFS-e.',
+  'agenda.nfseSemPermissao': 'Emitir nota fiscal pede a permissão Financeiro.',
   'agenda.emptyMonth': 'Nenhum agendamento neste mês.',
   'agenda.emptyDay': 'Nenhum agendamento para este dia.',
   'agenda.confirmChange': 'Confirmar alteração',

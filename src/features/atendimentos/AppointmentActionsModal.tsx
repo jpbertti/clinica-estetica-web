@@ -48,6 +48,7 @@ import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
 import { podeTerEvolucao } from '@/features/evolucao/evolucao';
 import { useVeProntuario } from '@/features/clientes/useVeProntuario';
+import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 
 const STATUS_OPCOES: { value: AppointmentStatus; label: string; icon: typeof CheckCircle; color: string }[] = [
@@ -77,6 +78,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
+  const podeNota = useAuth((s) => s.hasPermissao('financeiro'));
   const [notas, setNotas] = useState<NfseNotaModel[]>([]);
   const [temEvolucao, setTemEvolucao] = useState<boolean | null>(null);
 
@@ -369,8 +371,12 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
                 <p className={`px-3 py-2 text-sm ${nota.status === 'erro' ? 'text-status-error' : 'text-ink-muted'}`}>
                   {nota.status === 'erro' ? `Não emitida: ${nota.mensagem ?? 'erro no emissor.'}` : 'NFS-e ainda não enviada.'}
                 </p>
-                <ActionBtn icon={<Receipt className="h-4 w-4" />} label="Tentar de novo" onClick={emitirNfe} disabled={busy} />
+                {podeNota && (
+                  <ActionBtn icon={<Receipt className="h-4 w-4" />} label="Tentar de novo" onClick={emitirNfe} disabled={busy} />
+                )}
               </>
+            ) : pago && !podeNota ? (
+              <p className="px-3 py-2 text-sm text-ink-muted">{t('agenda.nfseSemPermissao')}</p>
             ) : pago ? (
               <ActionBtn icon={<Receipt className="h-4 w-4" />} label="Emitir NFS-e" onClick={emitirNfe} disabled={busy} />
             ) : (

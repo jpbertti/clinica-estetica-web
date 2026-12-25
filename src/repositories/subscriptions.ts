@@ -135,22 +135,22 @@ export const subscriptionsRepo = {
   },
 
   /**
-   * Plano efetivo de uma clínica (nome + recursos) — usado pelo gating de
+   * Plano efetivo de uma clínica (nome + códigos dos recursos) — usado pelo gating de
    * features (`useFeature`). Retorna null se a clínica não tem assinatura.
    */
   async getPlanByClinica(
     clinicaId: string
-  ): Promise<{ nome: string; recursos: string[] } | null> {
+  ): Promise<{ nome: string; recursosCodigos: string[] } | null> {
     const data = await unwrap(supabase
       .from('assinaturas_clinicas')
-      .select('plano:plano_id(nome, recursos)')
+      .select('plano:plano_id(nome, recursos_codigos)')
       .eq('clinica_id', clinicaId)
       .maybeSingle());
     const plano = data?.plano;
     if (!plano) return null;
     return {
       nome: plano.nome,
-      recursos: Array.isArray(plano.recursos) ? plano.recursos.map(String) : [],
+      recursosCodigos: plano.recursos_codigos ?? [],
     };
   },
 

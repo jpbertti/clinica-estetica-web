@@ -233,6 +233,9 @@ SELECT pg_temp.ok('L4 aceite repetido não duplica',
 -- ===========================================================================
 -- C26: feed de atividades só para leitura (e marcar como lida)
 -- ===========================================================================
+-- Emitir nota pede a permissão financeiro (P-30 da auditoria de dezembro).
+UPDATE public.profissional_clinicas SET permissoes = COALESCE(permissoes, '{}') || '{"financeiro": true}'
+ WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 SELECT pg_temp.como(pg_temp.id('p1'));
 SELECT pg_temp.ok('F1 profissional não cria atividade em nome do admin',
     pg_temp.chamar(format(

@@ -29,6 +29,7 @@ import {
 } from '@/features/insumos/insumos';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Insumos = iconeSistema('insumos');
 
@@ -88,6 +89,7 @@ export default function AdminInsumoFormPage() {
     setErros(e);
     if (Object.values(e).some(Boolean)) {
       toast.error(t('insumos.erro.confira'));
+      focarPrimeiroErro();
       return;
     }
     setSalvando(true);

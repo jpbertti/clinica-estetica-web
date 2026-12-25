@@ -185,6 +185,8 @@ export function ProcedimentoForm({
             </div>
             <select
               id="procf-categoria"
+              aria-invalid={errors?.categoriaId ? true : undefined}
+              aria-describedby={errors?.categoriaId ? 'procf-categoria-erro' : undefined}
               value={values.categoriaId}
               onChange={(e) => {
                 update({ categoriaId: e.target.value });
@@ -204,7 +206,7 @@ export function ProcedimentoForm({
               ))}
             </select>
             {errors?.categoriaId && (
-              <p className="mt-1 text-xs text-status-error">{errors.categoriaId}</p>
+              <p id="procf-categoria-erro" className="mt-1 text-xs text-status-error">{errors.categoriaId}</p>
             )}
             <CategoriaFormModal
               open={novaCategoria}

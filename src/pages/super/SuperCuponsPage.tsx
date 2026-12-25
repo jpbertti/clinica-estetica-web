@@ -23,6 +23,7 @@ import { useT } from '@/i18n';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Adicionar = iconeSistema('adicionar');
 const Cupom = iconeSistema('cupom');
@@ -364,7 +365,7 @@ function CupomModal({
     if (form.duracao === 'n' && !(cobrancasNum >= 2)) e.cobrancas = t('superCupons.errCharges');
     setErros(e);
     if (Object.keys(e).length) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
+      focarPrimeiroErro();
       return;
     }
 
@@ -450,7 +451,7 @@ function CupomModal({
             <div>
               <span className="label">{t('superCupons.value')}</span>
               <MoneyInput value={Number(form.valor) || null} onChange={(v) => set('valor', v == null ? '' : v.toFixed(2))} />
-              {erros.valor && <p className="mt-1 text-xs text-status-error">{erros.valor}</p>}
+              {erros.valor && <p data-erro className="mt-1 text-xs text-status-error">{erros.valor}</p>}
             </div>
           ) : (
             <Input

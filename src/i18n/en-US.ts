@@ -345,6 +345,7 @@ const enUS: Dict = {
   'agenda.nfseRequested': 'Invoice already requested, awaiting provider processing.',
   'agenda.nfseRegistered': 'Invoice registered. Awaiting provider processing.',
   'agenda.nfseError': 'Invoice error.',
+  'agenda.nfseSemPermissao': 'Issuing an invoice requires the Finance permission.',
   'agenda.emptyMonth': 'No appointments this month.',
   'agenda.emptyDay': 'No appointments for this day.',
   'agenda.confirmChange': 'Confirm Change',

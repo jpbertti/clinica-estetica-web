@@ -17,6 +17,7 @@ import { emailValido } from '@/utils/validacao';
 import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
 import { atualizarTelas } from '@/lib/queryClient';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Email = iconeSistema('email');
 const Usuario = iconeSistema('user');
@@ -76,6 +77,7 @@ export default function AdminAddClientePage() {
     if (!nascimentoValido(nascimento, hojeLocal())) newErrors.nascimento = t('aniversarios.nascimentoInvalido');
     if (newErrors.nome || newErrors.email || newErrors.telefone || newErrors.nascimento) {
       setErrors(newErrors);
+      focarPrimeiroErro();
       return;
     }
     if (saving || !clinicaAtivaId) return;

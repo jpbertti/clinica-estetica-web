@@ -12,7 +12,7 @@ import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { featureOverride, onFeatureFlags } from '@/lib/analytics';
 import { planHasFeature, type FeatureKey } from './catalog';
 
-/** Plano efetivo (nome + recursos) da clínica ativa. */
+/** Plano efetivo (nome + códigos dos recursos) da clínica ativa. */
 export function useActivePlan() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   return useQuery({
@@ -40,7 +40,7 @@ export function useFeature(key: FeatureKey): FeatureState {
   useEffect(() => onFeatureFlags(() => force((n) => n + 1)), []);
 
   const override = featureOverride(key);
-  const fromPlan = planHasFeature(plano?.recursos, key);
+  const fromPlan = planHasFeature(plano?.recursosCodigos, key);
   const enabled = override ?? fromPlan;
 
   return { enabled, loading: isLoading, planoNome: plano?.nome };

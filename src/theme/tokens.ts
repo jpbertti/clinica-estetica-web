@@ -21,7 +21,8 @@ export const COLOR_BG = '#F6F4EF';
 export const COLOR_BG_CARD = '#FFFFFF';
 
 export const COLOR_INK = '#2B2B2B';
-export const COLOR_INK_MUTED = '#6E8F7B';
+/** Texto de apoio: pelo menos 4,5:1 no creme, no branco e nos fundos suaves (ver contraste.test.ts). */
+export const COLOR_INK_MUTED = '#4E6F5D';
 export const COLOR_DIVIDER = 'rgb(0 0 0 / 0.12)'; // borda transparente (DESIGN.md › Bordas)
 export const COLOR_INK_LIGHT = 'rgba(0,0,0,0.54)';
 export const COLOR_WHITE = '#FFFFFF';
@@ -47,7 +48,7 @@ export const CHART_ENTRADA = '#2F7A50';
 export const CHART_SAIDA = '#C08A2E';
 
 export const CHART_PALETTE = [
-  COLOR_PRIMARY, COLOR_ACCENT, COLOR_INK_MUTED, COLOR_INFO, COLOR_WARNING, COLOR_ERROR, '#6B5B95', '#3E8A84',
+  COLOR_PRIMARY, COLOR_ACCENT, '#6E8F7B', COLOR_INFO, COLOR_WARNING, COLOR_ERROR, '#6B5B95', '#3E8A84',
 ];
 
 /** Cores por profissional na grade da agenda (só para diferenciar colunas e blocos). */

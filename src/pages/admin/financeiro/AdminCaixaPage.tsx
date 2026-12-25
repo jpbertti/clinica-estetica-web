@@ -23,6 +23,7 @@ import { PixIcon } from '@/components/icons/MarcaIcons';
 import { humanizeError } from '@/lib/errors';
 import { errosSangria } from '@/utils/validacao';
 import type { ContaCaixa } from '@/repositories/caixa';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Dinheiro = iconeSistema('dinheiro');
 const Cartao = iconeSistema('cartao');
@@ -602,7 +603,7 @@ function SangriaModal({
             onClick={async () => {
               const novos = errosSangria({ valor, motivo });
               setErros(novos);
-              if (Object.keys(novos).length) return;
+              if (Object.keys(novos).length) return focarPrimeiroErro();
               setSaving(true);
               try {
                 await onConfirm({ valor, motivo: motivo.trim(), meio });

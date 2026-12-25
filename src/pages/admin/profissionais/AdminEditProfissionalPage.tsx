@@ -20,6 +20,7 @@ import {
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Brilho = iconeSistema('brilho');
 const Pacotes = iconeSistema('vazio-pacotes');
@@ -128,6 +129,7 @@ export default function AdminEditProfissionalPage() {
     const fieldErrors = buildErrors();
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
+      focarPrimeiroErro();
       return;
     }
     if (lockTipoIfAdmin && values.tipo === 'profissional') {

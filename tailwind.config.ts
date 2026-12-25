@@ -40,7 +40,7 @@ const config: Config = {
         },
         ink: {
           DEFAULT: 'oklch(28.9% 0 0 / <alpha-value>)',
-          muted: 'oklch(61.9% calc(var(--green-c) * 0.73) var(--green-h) / <alpha-value>)',
+          muted: 'oklch(51% calc(var(--green-c) * 0.73) var(--green-h) / <alpha-value>)',
           light: 'oklch(0% 0 0 / calc(0.54 * <alpha-value>))',
         },
         status: {

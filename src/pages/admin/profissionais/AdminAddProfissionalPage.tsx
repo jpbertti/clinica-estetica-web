@@ -12,6 +12,7 @@ import { useT } from '@/i18n';
 import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from '@/components/admin/ProfissionalForm';
 import { humanizeError } from '@/lib/errors';
 import { atualizarTelas } from '@/lib/queryClient';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 export default function AdminAddProfissionalPage() {
   const navigate = useNavigate();
@@ -90,6 +91,7 @@ export default function AdminAddProfissionalPage() {
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
+      focarPrimeiroErro();
       return;
     }
     if (!clinicaAtivaId) {

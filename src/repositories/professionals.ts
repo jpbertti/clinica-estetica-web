@@ -92,6 +92,13 @@ async function perfisPublicos(ids: string[]): Promise<ProfessionalModel[]> {
   return (data ?? []).map(mapProfessional);
 }
 
+/** O que entrou e o que saiu entre duas listas de ids. */
+function diferenca(antes: Iterable<string>, depois: Iterable<string>) {
+  const de = new Set(antes);
+  const para = new Set(depois);
+  return { novos: [...para].filter((id) => !de.has(id)), tirados: [...de].filter((id) => !para.has(id)) };
+}
+
 export const professionalsRepo = {
   /**
    * Lista profissionais/admins de UMA clínica via `profissional_clinicas`.
@@ -458,36 +465,40 @@ export const professionalsRepo = {
       .eq('clinica_id', clinicaId));
   },
 
-  async linkServices(profId: string, serviceIds: string[]) {
+  /**
+   * Grava só o que mudou em relação a `antes`. Quem atende em duas clínicas tem vínculos das
+   * duas na mesma tabela: os da outra ficam como estão (o banco nem deixaria regravar).
+   */
+  async linkServices(profId: string, antes: Iterable<string>, depois: Iterable<string>) {
+    const { novos, tirados } = diferenca(antes, depois);
     // Insere primeiro e só depois tira os desmarcados: uma falha no meio não apaga tudo.
-    if (serviceIds.length > 0) {
+    if (novos.length > 0) {
       await unwrap(supabase
         .from('profissional_servicos')
-        .upsert(serviceIds.map((sid) => ({ profissional_id: profId, servico_id: sid })), {
+        .upsert(novos.map((sid) => ({ profissional_id: profId, servico_id: sid })), {
           onConflict: 'profissional_id,servico_id',
           ignoreDuplicates: true,
         }));
     }
-    let remover = supabase.from('profissional_servicos').delete().eq('profissional_id', profId);
-    if (serviceIds.length > 0) remover = remover.not('servico_id', 'in', `(${serviceIds.join(',')})`);
-    const { error: delErr } = await remover;
-    if (delErr) throw delErr;
+    if (tirados.length > 0) {
+      await unwrap(supabase.from('profissional_servicos').delete().eq('profissional_id', profId).in('servico_id', tirados));
+    }
   },
 
-  async linkPackages(profId: string, packageIds: string[]) {
-    // Insere primeiro e só depois tira os desmarcados: uma falha no meio não apaga tudo.
-    if (packageIds.length > 0) {
+  /** Mesma regra de `linkServices`, para os pacotes. */
+  async linkPackages(profId: string, antes: Iterable<string>, depois: Iterable<string>) {
+    const { novos, tirados } = diferenca(antes, depois);
+    if (novos.length > 0) {
       await unwrap(supabase
         .from('profissional_pacotes')
-        .upsert(packageIds.map((pid) => ({ profissional_id: profId, pacote_id: pid })), {
+        .upsert(novos.map((pid) => ({ profissional_id: profId, pacote_id: pid })), {
           onConflict: 'profissional_id,pacote_id',
           ignoreDuplicates: true,
         }));
     }
-    let remover = supabase.from('profissional_pacotes').delete().eq('profissional_id', profId);
-    if (packageIds.length > 0) remover = remover.not('pacote_id', 'in', `(${packageIds.join(',')})`);
-    const { error: delErr } = await remover;
-    if (delErr) throw delErr;
+    if (tirados.length > 0) {
+      await unwrap(supabase.from('profissional_pacotes').delete().eq('profissional_id', profId).in('pacote_id', tirados));
+    }
   },
 
   async getLinkedServiceIds(profId: string): Promise<string[]> {

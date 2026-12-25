@@ -14,6 +14,7 @@ import { useCaptcha } from '@/hooks/useCaptcha';
 import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 type Campo = 'nome' | 'telefone' | 'nascimento' | 'email' | 'senha' | 'aceite';
 type Erros = Partial<Record<Campo, string>>;
@@ -50,7 +51,7 @@ export default function CadastroPage() {
     if (!aceito) novos.aceite = t('autenticacao.register.mustAccept');
     setErros(novos);
     if (Object.keys(novos).length) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      focarPrimeiroErro();
       return;
     }
     if (!captcha.pronto) {

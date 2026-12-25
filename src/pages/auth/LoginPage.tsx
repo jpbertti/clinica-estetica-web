@@ -12,6 +12,7 @@ import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { destinoAposLogin } from '@/lib/destinoAposLogin';
 import type { EstadoLogin } from '@/types/navegacao';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 type Erros = Partial<Record<'email' | 'senha', string>>;
 
@@ -42,7 +43,7 @@ export default function LoginPage() {
     if (!password) novos.senha = t('autenticacao.error.passwordRequired');
     setErros(novos);
     if (Object.keys(novos).length) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      focarPrimeiroErro();
       return;
     }
     if (!captcha.pronto) {

@@ -205,7 +205,7 @@ export function ActionMenu({
   activeCaixaId: string | null;
 }) {
   const t = useT();
-  const podeLink = useAuth((s) => s.hasPermissao)('financeiro');
+  const podeFinanceiro = useAuth((s) => s.hasPermissao)('financeiro');
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -282,7 +282,7 @@ export function ActionMenu({
                 {t('agendaVisao.addPayment')}
               </MenuItem>
               {/* Link de pagamento: cobra o que falta pelo Pix ou cartão (14.3); sessão de pacote fica de fora. */}
-              {podeLink && !appt.pacoteContratadoId && (
+              {podeFinanceiro && !appt.pacoteContratadoId && (
                 <MenuItem icon={<CopiarLinkMenu className="h-4 w-4 text-primary" />} onClick={() => handle('link_pagamento')}>
                   {t('agendaVisao.linkPagamento')}
                 </MenuItem>
@@ -326,9 +326,11 @@ export function ActionMenu({
               {t('agendaVisao.printReceipt')}
             </MenuItem>
           )}
-          <MenuItem icon={<NfeMenu className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
-            {t('agendaVisao.nfse')}
-          </MenuItem>
+          {podeFinanceiro && (
+            <MenuItem icon={<NfeMenu className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
+              {t('agendaVisao.nfse')}
+            </MenuItem>
+          )}
           <div className="my-1 border-t border-divider" />
           <MenuItem icon={<UsuarioMenu className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
             {t('agendaVisao.viewClient')}

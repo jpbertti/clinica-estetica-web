@@ -68,7 +68,7 @@
   --color-bg: oklch(96.7% var(--cream-c) var(--cream-h));
   --color-card: oklch(100% 0 0);
   --color-ink: oklch(28.9% 0 0);
-  --color-ink-muted: oklch(61.9% calc(var(--green-c) * 0.73) var(--green-h));
+  --color-ink-muted: oklch(51% calc(var(--green-c) * 0.73) var(--green-h));
   --border: rgb(0 0 0 / 0.12);
 }
 

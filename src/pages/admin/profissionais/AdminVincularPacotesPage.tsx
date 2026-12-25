@@ -28,6 +28,7 @@ export default function AdminVincularPacotesPage() {
   const [prof, setProf] = useState<ProfessionalModel | null>(state?.professional ?? null);
   const [packages, setPackages] = useState<PacoteTemplateModel[]>([]);
   const [linkedIds, setLinkedIds] = useState<Set<string>>(new Set());
+  const [salvos, setSalvos] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -50,6 +51,7 @@ export default function AdminVincularPacotesPage() {
           professionalsRepo.getLinkedPackageIds(atual.id),
         ]);
         setPackages(all);
+        setSalvos(linked);
         setLinkedIds(new Set(linked));
       } catch (e) {
         toast.error(humanizeError(e, t('vincular.loadPackagesError')));
@@ -64,7 +66,7 @@ export default function AdminVincularPacotesPage() {
     if (!prof) return;
     setSaving(true);
     try {
-      await professionalsRepo.linkPackages(prof.id, Array.from(linkedIds));
+      await professionalsRepo.linkPackages(prof.id, salvos, linkedIds);
       if (userId) {
         try {
           await adminLogRepo.log(userId, 'Vincular Pacotes', `${prof.nomeCompleto}: ${linkedIds.size} ${linkedIds.size === 1 ? 'pacote vinculado' : 'pacotes vinculados'}.`);
