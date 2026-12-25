@@ -14,6 +14,16 @@ export interface OnboardingStatus {
   // Opcionais
   temPagamento: boolean;
   temIdentidade: boolean;
+  /** A clínica está no ar (não suspensa). */
+  ativa: boolean;
+  /** Alguém da equipe faz pelo menos um serviço ativo. */
+  temServicoLigado: boolean;
+  /** Quantos serviços ativos ninguém da equipe faz (não dá para reservar). */
+  servicosSemProfissional: number;
+  /** Quem atende e deve receber os serviços, para abrir a tela de vincular. */
+  ligarA: string | null;
+  /** A cliente já consegue reservar pela página da clínica. */
+  pronta: boolean;
   /** Quantos dos passos essenciais foram concluídos. */
   feitos: number;
   /** Total de passos essenciais. */
@@ -47,6 +57,11 @@ export const onboardingRepo = {
       temHorario,
       temPagamento,
       temIdentidade,
+      ativa: d.ativa !== false,
+      temServicoLigado: d.ligado === true,
+      servicosSemProfissional: Number(d.sem_profissional ?? 0),
+      ligarA: typeof d.ligar_a === 'string' ? d.ligar_a : null,
+      pronta: d.pronta === true,
       feitos,
       total: TOTAL_STEPS,
       completo: feitos === TOTAL_STEPS,

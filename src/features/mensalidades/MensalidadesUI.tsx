@@ -22,7 +22,7 @@ import { useDetalheFatura } from './useDetalheFatura';
 export function LinhaMensalidade({ linha, onAbrir }: { linha: LinhaMes; onAbrir: () => void }) {
   const t = useT();
   const detalhe = useDetalheFatura();
-  const { clinica, fatura, situacao } = linha;
+  const { clinica, faturas, fatura, situacao, valor } = linha;
   return (
     <li>
       <button type="button" onClick={onAbrir} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg">
@@ -32,10 +32,11 @@ export function LinhaMensalidade({ linha, onAbrir }: { linha: LinhaMes; onAbrir:
             <Badge tone={SITUACAO_TOM[situacao]}>{t(`mensalidades.s.${situacao}`)}</Badge>
           </span>
           <span className={cn('block text-sm', situacao === 'vencido' ? 'text-status-error' : 'text-ink-muted')}>
+            {faturas.length > 1 && `${t('mensalidades.nCobrancas', { n: faturas.length })} · `}
             {detalhe(situacao, fatura, clinica)}
           </span>
         </span>
-        {fatura && <span className="num shrink-0 text-base font-semibold text-ink">{moeda(fatura.valor)}</span>}
+        {fatura && <span className="num shrink-0 text-base font-semibold text-ink">{moeda(faturas.length > 1 ? valor : fatura.valor)}</span>}
         <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
       </button>
     </li>

@@ -12,12 +12,16 @@ import { useT } from '@/i18n';
 import { ProfissionalForm, type ProfissionalFormValues, type ProfissionalFormErrors } from '@/components/admin/ProfissionalForm';
 import { humanizeError } from '@/lib/errors';
 import { atualizarTelas } from '@/lib/queryClient';
+import { VoceAtende } from '@/features/equipe/VoceAtende';
+import { incluirNaEquipe } from '@/features/equipe/incluirNaEquipe';
 import { focarPrimeiroErro } from '@/lib/focarErro';
 
 export default function AdminAddProfissionalPage() {
   const navigate = useNavigate();
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const userId = useAuth((s) => s.userId);
+  const userEmail = useAuth((s) => s.userEmail);
   const [values, setValues] = useState<ProfissionalFormValues>({
     nomeCompleto: '',
     email: '',
@@ -87,7 +91,16 @@ export default function AdminAddProfissionalPage() {
     return errs;
   };
 
+  const voltar = () => navigate('/admin/profissionais');
+
   const handleSave = async () => {
+    // O próprio e-mail: a conta já existe, basta passar a atender (T-52).
+    if (userId && clinicaAtivaId && userEmail && values.email.trim().toLowerCase() === userEmail.toLowerCase()) {
+      setSaving(true);
+      if (await incluirNaEquipe(userId, clinicaAtivaId)) voltar();
+      setSaving(false);
+      return;
+    }
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -126,6 +139,8 @@ export default function AdminAddProfissionalPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={() => navigate('/admin/profissionais')} title={t('profissionalForm.newTitle')} />
+
+      <VoceAtende onIncluida={voltar} />
 
       <ProfissionalForm
         values={values}

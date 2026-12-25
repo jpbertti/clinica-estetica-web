@@ -74,6 +74,8 @@ const mapAssinatura = (
   cardBrand: row.card_brand ?? null,
   cardLast4: row.card_last4 ?? null,
   cardExp: row.card_exp ?? null,
+  // Parcelado grava a cobrança (pay_...), não uma assinatura recorrente (sub_...).
+  parcelado: !!row.gateway_subscription_id?.startsWith('pay_'),
 });
 
 const mapFatura = (row: Tables<'assinaturas_faturas'>): AssinaturaFaturaModel => ({
@@ -299,6 +301,8 @@ export const subscriptionsRepo = {
     clinicaNumero?: string;
     clinicaBairro?: string;
     planoId: string;
+    /** Ciclo escolhido; sem ele, a dona pulou a escolha do plano. */
+    ciclo?: CicloCobranca;
     captchaToken: string | null;
     /** Versão dos Termos para clínicas e do DPA aceita na revisão. */
     aceiteVersao: string;

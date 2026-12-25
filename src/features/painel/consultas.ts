@@ -7,6 +7,7 @@ import { confirmacaoRepo } from '@/repositories/confirmacao';
 import { insumosRepo } from '@/repositories/insumos';
 import { onboardingRepo } from '@/repositories/onboarding';
 import { orcamentosRepo } from '@/repositories/orcamentos';
+import { professionalsRepo } from '@/repositories/professionals';
 import { retornosRepo } from '@/repositories/retornos';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { somarDias } from '@/features/aniversarios/aniversarios';
@@ -24,6 +25,12 @@ export const consultaPendentes = (clinicaId: string, profissionalId?: string) =>
 export const consultaPrimeirosPassos = (clinicaId: string) => ({
   queryKey: ['admin', 'primeiros-passos', clinicaId],
   queryFn: () => onboardingRepo.getStatus(clinicaId),
+});
+
+/** A pessoa logada é admin e ainda não atende: o convite "Você também atende?" (T-52). */
+export const consultaAdminSemAtender = (userId: string, clinicaId: string) => ({
+  queryKey: ['admin', 'sem-atender', clinicaId, userId],
+  queryFn: () => professionalsRepo.adminSemAtender(userId, clinicaId),
 });
 
 export const consultaMeuPlano = (clinicaId: string) => ({

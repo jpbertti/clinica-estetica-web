@@ -11,6 +11,7 @@ import { useCaptcha } from '@/hooks/useCaptcha';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { destinoAposLogin } from '@/lib/destinoAposLogin';
+import { esquecerVolta, guardarVolta, lerVolta } from '@/lib/voltaDepois';
 import type { EstadoLogin } from '@/types/navegacao';
 import { focarPrimeiroErro } from '@/lib/focarErro';
 
@@ -21,8 +22,13 @@ export default function LoginPage() {
   const location = useLocation();
   // Quando o login foi acionado a partir de outra tela (ex.: agendamento),
   // voltamos pra lá após autenticar, preservando o estado de navegação.
-  const from = (location.state as EstadoLogin | null)?.from;
-  const fromState = (location.state as EstadoLogin | null)?.fromState;
+  // Quem criou a conta no meio da reserva volta pelo destino guardado (T-31).
+  const [volta] = useState(() => {
+    const estado = location.state as EstadoLogin | null;
+    return estado?.from ? estado : lerVolta();
+  });
+  const from = volta?.from;
+  const fromState = volta?.fromState;
   // Veio de uma tela que pede login (ex.: favoritar clínica): mostra o motivo.
   const aviso = (location.state as EstadoLogin | null)?.aviso;
   const login = useAuth((s) => s.login);
@@ -52,6 +58,8 @@ export default function LoginPage() {
     }
 
     setLoading(true);
+    // O guard das rotas também lê o destino assim que a sessão abre.
+    if (from) guardarVolta({ from, fromState });
     try {
       const etapa = await login(email.trim(), password, captcha.usar());
       if (etapa === 'codigo') {
@@ -60,6 +68,7 @@ export default function LoginPage() {
         return;
       }
       const destino = destinoAposLogin(from);
+      if (destino !== from) esquecerVolta();
       navigate(destino, { replace: true, state: destino === from ? fromState : undefined });
     } catch (err) {
       const raw = lerErro(err).msg.toLowerCase();
@@ -137,7 +146,7 @@ export default function LoginPage() {
       <div className="mt-10 space-y-3 border-t border-divider pt-6 text-center text-sm text-ink-muted">
         <p>
           {t('autenticacao.login.noAccount')}{' '}
-          <Link to="/cadastro" className="link-action">
+          <Link to="/cadastro" state={from ? ({ from, fromState } satisfies EstadoLogin) : undefined} className="link-action">
             {t('autenticacao.login.register')}
           </Link>
         </p>

@@ -43,6 +43,7 @@ const BRANCO_DE_PROPOSITO: Record<string, number> = {
   'pages/usuario/agenda/AgendaPage.tsx': 1, // selo da clínica no banner, sobre a foto
   'pages/usuario/agenda/DetalhesAgendamentoPage.tsx': 1, // selo de status sobre a foto
   'pages/usuario/perfil/DuasEtapasPage.tsx': 1, // fundo do QR code: o app autenticador precisa do branco para ler
+  'features/pagina/QrDaPagina.tsx': 1, // fundo do QR code da página: a câmera precisa do branco para ler
   'pages/publico/OrcamentoPublicoPage.tsx': 1, // fundo do logo da clínica sobre o topo escuro
   'pages/publico/PagarLinkPage.tsx': 1, // fundo do logo da clínica sobre o topo escuro
 };

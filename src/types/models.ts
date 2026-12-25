@@ -80,6 +80,8 @@ export interface AssinaturaModel {
   cardBrand: string | null;
   cardLast4: string | null;
   cardExp: string | null;
+  /** Período pago em parcelas no cartão: é uma compra só e não renova sozinha. */
+  parcelado: boolean;
 }
 
 /** Preço de um plano para um ciclo (fonte única — planos_precos_ciclo). */
@@ -250,6 +252,8 @@ export interface ProfessionalModel extends ProfileModel {
   comissaoAgendamentosPercentual?: number | null;
   observacoesInternas?: string | null;
   ativo?: boolean;
+  /** Admin que também atende nesta clínica (aparece na agenda e na reserva). */
+  atende?: boolean;
 }
 
 export type AppointmentStatus =

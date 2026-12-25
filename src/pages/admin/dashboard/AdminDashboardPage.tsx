@@ -14,6 +14,7 @@ import { Loading } from '@/components/common/Loading';
 import { OnboardingChecklist } from '@/components/common/OnboardingChecklist';
 import { ActivityRow } from '@/components/common/ActivityRow';
 import { PendingAppointmentsCard } from '@/components/admin/PendingAppointmentsCard';
+import { SuaPagina } from '@/features/pagina/SuaPagina';
 import { ResumoRetornos } from '@/features/retornos/ResumoRetornos';
 import { ResumoAniversarios } from '@/features/aniversarios/ResumoAniversarios';
 import { ResumoOrcamentos } from '@/features/orcamentos/ResumoOrcamentos';
@@ -321,8 +322,9 @@ export default function AdminDashboardPage() {
           </div>
 
           <aside className="contents lg:flex lg:flex-col lg:gap-8">
-            {/* Primeiros passos e ações rápidas: lista e ações; fechada ou pronta, ações e Meu plano. */}
+            {/* Sua página, primeiros passos e ações rápidas: lista e ações; fechada ou pronta, ações e Meu plano. */}
             <div className="order-3 lg:order-none flex flex-col gap-8">
+              {clinicaAtivaId && <SuaPagina clinicaId={clinicaAtivaId} />}
               {clinicaAtivaId ? <OnboardingChecklist clinicaId={clinicaAtivaId} acoes={acoesRapidas} /> : acoesRapidas}
             </div>
 

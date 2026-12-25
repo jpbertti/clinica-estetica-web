@@ -36,7 +36,7 @@ function montar(c: Cenario = {}) {
   avisarPorEmail = vi.fn(async () => ('email' in c ? c.email : { ok: true }));
   gerarLinkAuth = vi.fn(async () => ('link' in c ? c.link : 'https://auth.test/confirmar'));
   const banco = supabaseFalso(
-    { consentimentos: [], configuracoes_clinica: [{ id: 'cfg-1', clinica_id: 'cl-novo' }], clinicas: [{ id: 'cl-novo' }] },
+    { consentimentos: [], configuracoes_clinica: [{ id: 'cfg-1', clinica_id: 'cl-novo' }], clinicas: [{ id: 'cl-novo' }], assinaturas_clinicas: [{ id: 'as-1', clinica_id: 'cl-novo', ciclo: 'mensal' }] },
     {
       rpc: {
         cadastro_clinica_tentativa: () =>
@@ -182,6 +182,21 @@ describe('cadastrar-clinica: cadastro', () => {
     const { corpo } = await cadastrar(PEDIDO, { erroCadastro: 'relation "x" does not exist' });
     expect(corpo).toMatchObject({ ok: false, code: 'server_error' });
     expect(JSON.stringify(corpo)).not.toContain('relation');
+  });
+
+  it('guarda o ciclo escolhido e o WhatsApp da página (T-53)', async () => {
+    const { banco } = await cadastrar({ ...PEDIDO, ciclo: 'anual', ownerTelefone: '(11) 98888-7777' });
+    expect(banco.tabelas.assinaturas_clinicas[0].ciclo).toBe('anual');
+    expect(banco.tabelas.clinicas[0].whatsapp).toBe('(11) 98888-7777');
+    expect(banco.tabelas.configuracoes_clinica[0].whatsapp).toBe('(11) 98888-7777');
+  });
+
+  it('ciclo desconhecido ou ausente: fica o padrão', async () => {
+    for (const ciclo of ['semanal', undefined]) {
+      const { banco, corpo } = await cadastrar({ ...PEDIDO, ciclo });
+      expect(corpo.ok).toBe(true);
+      expect(banco.tabelas.assinaturas_clinicas[0].ciclo).toBe('mensal');
+    }
   });
 
   it('cria a conta, grava os aceites e o endereço e manda a confirmação com a senha escolhida', async () => {

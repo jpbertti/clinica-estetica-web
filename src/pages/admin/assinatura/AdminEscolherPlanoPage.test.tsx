@@ -149,3 +149,25 @@ describe('quem está no teste e assina', () => {
     expect(botao('Gerar Pix')).toBeEnabled();
   });
 });
+
+describe('parcelas no cartão (T-54)', () => {
+  const anualNoCartao = async (a: object) => {
+    repo.getByClinica.mockResolvedValue(a);
+    const { user } = abrir();
+    await user.click(await screen.findByRole('radio', { name: /Pro/ }));
+    await user.click(screen.getByText('Anual'));
+    await user.click(botao('Continuar'));
+    await user.click(await screen.findByRole('radio', { name: /Cartão/ }));
+    return user;
+  };
+
+  it('no teste grátis não oferece parcelas: nada é cobrado agora', async () => {
+    await anualNoCartao(teste());
+    expect(screen.queryByLabelText('Parcelamento')).not.toBeInTheDocument();
+  });
+
+  it('com o teste vencido oferece', async () => {
+    await anualNoCartao({ ...teste(), trialAte: '2026-01-01T12:00:00Z' });
+    expect(await screen.findByLabelText('Parcelamento')).toBeInTheDocument();
+  });
+});

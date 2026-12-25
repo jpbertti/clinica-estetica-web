@@ -19,6 +19,9 @@ import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { FiltroChips, ItemCard, ItemDado, ItemGrid } from '@/components/common/ItemCard';
 import { useT } from '@/i18n';
+import { VoceAtende } from '@/features/equipe/VoceAtende';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { atualizarTelas } from '@/lib/queryClient';
 import { humanizeError } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { MenuSuspenso } from '@/components/ui/MenuSuspenso';
@@ -31,6 +34,7 @@ const Brilho = iconeSistema('brilho', { tamanho: 'menu' });
 const Pacotes = iconeSistema('vazio-pacotes', { tamanho: 'menu' });
 const HorarioTrabalho = iconeSistema('horario-trabalho', { tamanho: 'menu' });
 const HorarioAlmoco = iconeSistema('horario-almoco', { tamanho: 'menu' });
+const Equipe = iconeSistema('equipe', { tamanho: 'menu' });
 const VazioProfissionais = iconeSistema('vazio-profissionais');
 
 const EMPTY_PROFS: ProfessionalModel[] = [];
@@ -89,6 +93,8 @@ export default function AdminProfissionaisPage() {
           </>
         }
       />
+
+      <VoceAtende />
 
       <div className="mb-8 flex flex-col gap-4">
         <CampoBusca
@@ -153,6 +159,27 @@ function ProfessionalCard({
     return false;
   };
 
+  // Admin que atende: entra na agenda e na página da clínica (T-52).
+  const alternarAtende = async () => {
+    if (blockIfInactive() || !clinicaAtivaId) return;
+    if (prof.atende) {
+      const ok = await confirmar({
+        title: t('profissionaisAdmin.pararTitulo', { nome: prof.nomeCompleto }),
+        message: t('profissionaisAdmin.pararTexto'),
+        confirmLabel: t('profissionaisAdmin.pararDeAtender'),
+      });
+      if (!ok) return;
+    }
+    try {
+      await professionalsRepo.definirAtende(prof.id, clinicaAtivaId, !prof.atende);
+      toast.success(t(prof.atende ? 'profissionaisAdmin.naoAtende' : 'profissionaisAdmin.agoraAtende'));
+      void atualizarTelas();
+      onChanged();
+    } catch (e) {
+      toast.error(humanizeError(e, t('servicos.statusError')));
+    }
+  };
+
   const editar = () => navigate('/admin/profissionais/editar', { state: { professional: prof } });
 
   return (
@@ -164,6 +191,7 @@ function ProfessionalCard({
       selos={
         <>
           {isAdmin && <Badge tone="info">{t('profissionaisAdmin.badgeAdmin')}</Badge>}
+          {isAdmin && prof.atende && <Badge tone="success">{t('profissionaisAdmin.badgeAtende')}</Badge>}
           {!isActive && <Badge tone="neutral">{t('appCliente.badgeInactive')}</Badge>}
         </>
       }
@@ -215,6 +243,11 @@ function ProfessionalCard({
                 >
                   {t('profissionaisAdmin.lunchTime')}
                 </MenuItem>
+                {isAdmin && (
+                  <MenuItem icon={<Equipe />} onClick={() => { setMenuOpen(false); void alternarAtende(); }}>
+                    {prof.atende ? t('profissionaisAdmin.pararDeAtender') : t('profissionaisAdmin.passarAAtender')}
+                  </MenuItem>
+                )}
                 <div className="my-1 border-t border-divider" />
                 <MenuItem
                   icon={isActive ? <X className="h-4 w-4 text-status-error" /> : <Check className="h-4 w-4 text-status-success" />}

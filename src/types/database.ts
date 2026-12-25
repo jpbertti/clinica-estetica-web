@@ -1299,6 +1299,7 @@ export type Database = {
           logo_url: string | null
           nome_comercial: string
           slug: string
+          suspensa_manual: boolean
           telefone: string | null
           uf: string | null
           whatsapp: string | null
@@ -1318,6 +1319,7 @@ export type Database = {
           logo_url?: string | null
           nome_comercial: string
           slug: string
+          suspensa_manual?: boolean
           telefone?: string | null
           uf?: string | null
           whatsapp?: string | null
@@ -1336,6 +1338,7 @@ export type Database = {
           logo_url?: string | null
           nome_comercial?: string
           slug?: string
+          suspensa_manual?: boolean
           telefone?: string | null
           uf?: string | null
           whatsapp?: string | null
@@ -4552,6 +4555,7 @@ export type Database = {
       }
       profissional_clinicas: {
         Row: {
+          atende: boolean
           ativo: boolean
           clinica_id: string
           comissao_agendamentos_percentual: number
@@ -4565,6 +4569,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          atende?: boolean
           ativo?: boolean
           clinica_id: string
           comissao_agendamentos_percentual?: number
@@ -4577,6 +4582,7 @@ export type Database = {
           profissional_id: string
         }
         Update: {
+          atende?: boolean
           ativo?: boolean
           clinica_id?: string
           comissao_agendamentos_percentual?: number
@@ -6982,6 +6988,10 @@ export type Database = {
       }
       super_admin_clientes: { Args: { p_busca?: string }; Returns: Json }
       super_admin_dashboard: { Args: { p_desde?: string }; Returns: Json }
+      super_iniciar_teste: {
+        Args: { p_clinica: string; p_dias?: number; p_plano: string }
+        Returns: string
+      }
       super_remover_2fa: { Args: { p_usuario: string }; Returns: number }
       update_clinic_address: {
         Args: {

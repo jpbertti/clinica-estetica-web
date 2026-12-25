@@ -66,6 +66,7 @@ const ptBRInicial: Dict = {
 
   // autenticacao
   'autenticacao.register.doneBody': 'Pronto! Entre com {email} e a senha que você criou.',
+  'autenticacao.register.voltaReserva': 'Quando você entrar, a reserva continua de onde parou.',
   'autenticacao.register.doneTitle': 'Conta criada',
   'autenticacao.register.errName': 'Digite seu nome.',
   'autenticacao.register.passwordHint': 'Pelo menos 8 caracteres.',
@@ -365,6 +366,7 @@ const ptBRInicial: Dict = {
   'cadastroClinica.emailPlaceholder': 'seuemail@exemplo.com',
   'cadastroClinica.pwdLabel': 'Senha',
   'cadastroClinica.phoneLabel': 'Telefone (WhatsApp)',
+  'cadastroClinica.phoneHint': 'Aparece na página da clínica para as clientes falarem com você. Dá para trocar depois.',
   'cadastroClinica.step2Title': 'Sua clínica',
   'cadastroClinica.step2Sub': 'Informações que aparecem para seus clientes na plataforma.',
   'cadastroClinica.clinicNamePlaceholder': 'Nome da sua clínica',
@@ -399,7 +401,7 @@ const ptBRInicial: Dict = {
   'cadastroClinica.skipHint': 'Teste a melhor versão por 30 dias grátis',
   'cadastroClinica.skipModalTitle': 'Pular a escolha do plano?',
   'cadastroClinica.skipModalDesc': 'Você terá 30 dias para testar a versão mais completa, com todos os recursos liberados. Para continuar depois, escolha um plano em Assinatura, no painel.',
-  'cadastroClinica.skipModalWarn': 'Se não assinar um plano, após os 30 dias você perde o acesso e fica apenas com a versão grátis do sistema.',
+  'cadastroClinica.skipModalWarn': 'Se não assinar um plano depois dos 30 dias, sua página sai do ar e o painel fica só para consulta. Seus dados ficam guardados.',
   'cadastroClinica.trial30': '30 dias grátis',
   'cadastroClinica.days30': '30 dias',
   'cadastroClinica.trialStartsAt': 'Começa em',

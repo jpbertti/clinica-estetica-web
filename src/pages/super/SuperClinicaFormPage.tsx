@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { Building2, Mail, Phone, Power } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
-import type { ClinicaModel } from '@/types/models';
+import type { ClinicaModel, PlanoModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -17,6 +18,8 @@ import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { humanizeError } from '@/lib/errors';
 import { mascaraTelefone } from '@/utils/format';
 import { useEvento } from '@/hooks/useEvento';
+import { subscriptionsRepo } from '@/repositories/subscriptions';
+import { atualizarTelas } from '@/lib/queryClient';
 
 function slugify(s: string) {
   return s
@@ -28,6 +31,7 @@ function slugify(s: string) {
     .slice(0, 60);
 }
 
+const SEM_PLANOS: PlanoModel[] = [];
 const CARTAO = 'flex flex-col gap-4 rounded-2xl bg-bg-card p-4 shadow-card';
 
 export default function SuperClinicaFormPage() {
@@ -50,6 +54,18 @@ export default function SuperClinicaFormPage() {
   const [logoUrl, setLogoUrl] = useState('');
   const [capaUrl, setCapaUrl] = useState('');
   const [ativo, setAtivo] = useState(true);
+  // Teste grátis (T-16): na criação e na clínica que ficou sem assinatura.
+  const [planoId, setPlanoId] = useState('');
+  const [dias, setDias] = useState('30');
+  const [iniciando, setIniciando] = useState(false);
+  const { data: planos = SEM_PLANOS } = useQuery({ queryKey: ['super', 'planos-ativos'], queryFn: () => subscriptionsRepo.listAtivos() });
+  const { data: assinatura, isSuccess: assinaturaLida, refetch: relerAssinatura } = useQuery({
+    queryKey: ['super', 'assinatura', params.id],
+    enabled: isEdit,
+    queryFn: () => subscriptionsRepo.getByClinica(params.id as string),
+  });
+  const planoDoTeste = planoId || planos[Math.min(1, planos.length - 1)]?.id || '';
+  const diasValidos = /^\d+$/.test(dias) && Number(dias) >= 1 && Number(dias) <= 365;
 
   useEffect(() => {
     if (!isEdit || !params.id) return;
@@ -94,6 +110,10 @@ export default function SuperClinicaFormPage() {
       toast.error(t('superClinicas.slugRequired'));
       return;
     }
+    if (!isEdit && !diasValidos) {
+      toast.error(t('superClinicas.testePrazoErro'));
+      return;
+    }
     setSaving(true);
     try {
       const payload: Omit<ClinicaModel, 'id' | 'criadoEm'> = {
@@ -115,7 +135,14 @@ export default function SuperClinicaFormPage() {
         toast.success(t('superClinicas.updated'));
       } else {
         const created = await clinicasRepo.create(payload);
-        toast.success(t('superClinicas.created'));
+        // A clínica já existe: se o teste falhar, a tela dela oferece iniciar de novo.
+        try {
+          await clinicasRepo.iniciarTeste(created.id, planoDoTeste, Number(dias));
+          toast.success(t('superClinicas.created'));
+        } catch (e) {
+          toast.error(`${t('superClinicas.criadaSemTeste')} ${humanizeError(e)}`);
+        }
+        void atualizarTelas();
         navigate(`/super/clinicas/${created.id}`, { replace: true });
         return;
       }
@@ -124,6 +151,25 @@ export default function SuperClinicaFormPage() {
       toast.error(humanizeError(e, t('modelos.saveError')));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const iniciarTeste = async () => {
+    if (!params.id) return;
+    if (!diasValidos) {
+      toast.error(t('superClinicas.testePrazoErro'));
+      return;
+    }
+    setIniciando(true);
+    try {
+      await clinicasRepo.iniciarTeste(params.id, planoDoTeste, Number(dias));
+      toast.success(t('superClinicas.testeIniciado'));
+      await relerAssinatura();
+      void atualizarTelas();
+    } catch (e) {
+      toast.error(humanizeError(e, t('superClinicas.testeErro')));
+    } finally {
+      setIniciando(false);
     }
   };
 
@@ -241,6 +287,39 @@ export default function SuperClinicaFormPage() {
             <Input label={t('superClinicas.coverUrl')} value={capaUrl} onChange={(e) => setCapaUrl(e.target.value)} placeholder="https://..." />
           </div>
         </SecaoForm>
+
+        {(!isEdit || (assinaturaLida && !assinatura)) && (
+          <SecaoForm
+            eyebrow={t('superClinicas.testeEyebrow')}
+            titulo={t('superClinicas.testeTitulo')}
+            apoio={isEdit ? t('superClinicas.testeSemPlano') : t('superClinicas.testeApoio')}
+          >
+            <div className={CARTAO}>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="label" htmlFor="supf-plano">{t('superClinicas.testePlano')}</label>
+                  <select id="supf-plano" className="input-field" value={planoDoTeste} onChange={(e) => setPlanoId(e.target.value)}>
+                    {planos.map((p) => (
+                      <option key={p.id} value={p.id}>{p.nome}</option>
+                    ))}
+                  </select>
+                </div>
+                <Input
+                  label={t('superClinicas.testeDias')}
+                  inputMode="numeric"
+                  value={dias}
+                  onChange={(e) => setDias(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                  hint={t('superClinicas.testeDiasDica')}
+                />
+              </div>
+              {isEdit && (
+                <Button className="self-start" onClick={iniciarTeste} loading={iniciando} disabled={!planoDoTeste}>
+                  {t('superClinicas.testeIniciar')}
+                </Button>
+              )}
+            </div>
+          </SecaoForm>
+        )}
 
         <SecaoForm eyebrow={t('superClinicas.eyebrowStatus')} titulo={t('superClinicas.statusTitle')}>
           <div className="overflow-hidden rounded-2xl bg-bg-card shadow-card">
