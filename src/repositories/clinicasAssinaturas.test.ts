@@ -97,10 +97,8 @@ describe('assinatura da clínica', () => {
 
   it('assinatura e plano da clínica', async () => {
     sb.responder({
-      assinaturas_clinicas: (c) =>
-        chamou(c, 'select', '*, plano:plano_id(nome)')
-          ? { data: { id: 'a1', clinica_id: 'c1', status: 'ativa', valor_pago_ultimo: '99', plano: { nome: 'Pro' } } }
-          : { data: { plano: { nome: 'Pro', recursos_codigos: ['nfe'] } } },
+      assinaturas_clinicas: { data: { id: 'a1', clinica_id: 'c1', status: 'ativa', valor_pago_ultimo: '99', plano: { nome: 'Pro' } } },
+      'rpc:plano_da_clinica': { data: [{ nome: 'Pro', recursos_codigos: ['nfe'] }] },
     });
     expect(await subscriptionsRepo.getByClinica('c1')).toMatchObject({ planoNome: 'Pro', valorPagoUltimo: 99, ciclo: null, cardLast4: null });
     expect(await subscriptionsRepo.getPlanByClinica('c1')).toEqual({ nome: 'Pro', recursosCodigos: ['nfe'] });

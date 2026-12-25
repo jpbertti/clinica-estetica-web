@@ -18,6 +18,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { confirmar } from '@/components/dialogs/ConfirmDialog';
+import { useAgendarPelaEquipe } from '@/features/atendimentos/useAgendarPelaEquipe';
 import { abaInicial, estadoInicialFicha, fichaReducer } from './fichaCliente';
 import { useEvento } from '@/hooks/useEvento';
 import { copiarTexto } from '@/lib/copiar';
@@ -36,6 +37,7 @@ export function useFichaCliente({
   buscaDaUrl?: string;
 }) {
   const t = useT();
+  const agendar = useAgendarPelaEquipe();
   const [estado, dispatch] = useReducer(fichaReducer, abaInicial(abaDaUrl), estadoInicialFicha);
 
   // Os atalhos do modal do agendamento (Nova ficha, Assinar termo, Nova sessão
@@ -130,5 +132,10 @@ export function useFichaCliente({
     }
   };
 
-  return { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote };
+  /** Leva para o horário da próxima sessão livre do pacote. */
+  const agendarSessao = (contrato: PacoteContratadoModel) => {
+    if (estado.client && contrato.template) void agendar({ cliente: estado.client, pacote: contrato.template, contrato });
+  };
+
+  return { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote, agendarSessao };
 }

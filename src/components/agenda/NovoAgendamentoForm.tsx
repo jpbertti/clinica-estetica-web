@@ -89,10 +89,10 @@ export function NovoAgendamentoForm(props: {
         <Button
           onClick={props.onNext}
           disabled={!podeAvancar}
-          leftIcon={step === 'procedure' ? <Usuario className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
+          leftIcon={step === 'procedure' && !props.selectedClient ? <Usuario className="h-4 w-4" /> : <CalendarDays className="h-4 w-4" />}
           className="w-full"
         >
-          {step === 'procedure' ? t('novoAgendamento.nextClient') : t('novoAgendamento.nextTime')}
+          {step === 'procedure' && !props.selectedClient ? t('novoAgendamento.nextClient') : t('novoAgendamento.nextTime')}
         </Button>
         {step === 'procedure' ? (
           <Button variant="cancel" onClick={props.onCancel}>
@@ -118,6 +118,23 @@ function PassoProcedimento(p: Props) {
   const vazio = p.services.length === 0 && p.packages.length === 0;
   return (
     <section>
+      {/* A cliente já escolhida (veio de outra tela, ou voltou do passo 2), com atalho para trocar */}
+      {p.selectedClient && (
+        <div className="mb-6 flex items-center gap-3 rounded-2xl bg-bg-card p-4 shadow-card">
+          <Avatar src={p.selectedClient.avatarUrl} name={p.selectedClient.nomeCompleto} size={48} />
+          <div className="min-w-0 flex-1">
+            <p className="meta-label">{t('novoAgendamento.clientTitle')}</p>
+            <p className="truncate text-base font-semibold text-primary">{p.selectedClient.nomeCompleto}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => p.onStepChange('client')}
+            className="min-h-10 shrink-0 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            {t('novoAgendamento.change')}
+          </button>
+        </div>
+      )}
       <p className="eyebrow">{t('novoAgendamento.stepOf', { n: 1 })}</p>
       <h2 className="mb-4 font-display text-xl font-bold text-primary md:text-2xl">{t('novoAgendamento.whatTitle')}</h2>
 
@@ -176,7 +193,13 @@ function PassoCliente(p: Props) {
   const t = useT();
   const svc = p.selectedService;
   const pk = p.selectedPackage;
-  const daClinica = p.clients.filter((c) => c.vinculado !== false);
+  // A escolhida aparece sempre, mesmo fora da primeira página da lista.
+  const escolhida = p.selectedClient;
+  const falta = !!escolhida && !p.clientSearch.trim() && !p.clients.some((c) => c.id === escolhida.id);
+  const daClinica: ClienteOpcao[] = [
+    ...(falta ? [escolhida] : []),
+    ...p.clients.filter((c) => c.vinculado !== false),
+  ];
   const deFora = p.clients.filter((c) => c.vinculado === false);
   return (
     <div className="flex flex-col gap-6">
@@ -220,7 +243,7 @@ function PassoCliente(p: Props) {
         </div>
         {p.loadingClients && p.clients.length === 0 ? (
           <Loading label={t('profissional.novoag.loadingClients')} />
-        ) : p.clients.length === 0 ? (
+        ) : daClinica.length + deFora.length === 0 ? (
           <EmptyState variant="compact" icon={<VazioClientes />} title={t('profissional.novoag.noClients')} />
         ) : (
           <div className="flex flex-col gap-6">

@@ -365,6 +365,7 @@ Telas de quem trabalha na clínica, pensadas primeiro para 390px. O teste `src/t
   - Título fixo "Novo agendamento"; o passo vai no `.eyebrow` ("Passo 1 de 2") com dois traços de progresso, nunca bolinhas numeradas.
   - Passo 1 "O que vai ser feito": serviços e pacotes em listas de cartão único (`role="radiogroup"`), linha com miniatura de 48px, nome em até 2 linhas (`line-clamp-2`), apoio em `.num` cinza e marcador redondo de 20px. Pacote com fundo `bg-soft-gold`. Busca só com mais de 6 opções.
   - Passo 2 "Para quem": cartão com o procedimento escolhido e "Trocar", depois busca e lista de clientes (avatar, nome, telefone).
+  - Cliente já escolhida (veio da lista de espera, de aniversariantes ou de retornos): aparece num cartão no topo do passo 1 com "Trocar", e o botão vai direto para "Escolher horário".
   - Botão diz o próximo passo ("Escolher cliente", "Escolher horário"), nunca "Agendar" antes do horário. Cancelar dourado no passo 1, Voltar no passo 2.
 - **Listas em cartão único:** `rounded-2xl bg-bg-card shadow-card` com `divide-y`. Nunca `.concentric` em lista dividida: ele põe padding e arredonda cada linha.
 
@@ -459,6 +460,7 @@ O `CookieConsentBanner` aparece até a pessoa aceitar ou recusar os cookies de a
 - **No celular ocupa pouco** (cerca de 10% da tela; antes eram 25%): texto curto (`cookies.textCurto`), sem o ícone, e Recusar e Aceitar ao lado do texto.
 - **A partir do `sm`:** volta o texto completo e o ícone.
 - **Fica acima da barra de baixo** (`bottom: var(--bottom-nav-h)`), sem cobrir a navegação.
+- **Não cobre botão:** publica a própria altura em `--aviso-cookies-h`, e a `StickyActionBar`, o fim do `<main>` e o botão flutuante sobem junto. A faixa vazia ao lado do cartão deixa o clique passar. Fica abaixo dos diálogos.
 - O teste `CookieConsentBanner.test.tsx` cobra.
 
 ## Avisos e confirmações

@@ -136,22 +136,16 @@ export const subscriptionsRepo = {
 
   /**
    * Plano efetivo de uma clínica (nome + códigos dos recursos) — usado pelo gating de
-   * features (`useFeature`). Retorna null se a clínica não tem assinatura.
+   * features (`useFeature`). Vem de uma função do banco porque a assinatura (valores e
+   * cobrança) só o admin lê, e o recurso vale para a equipe toda. Retorna null se a clínica não tem assinatura.
    */
   async getPlanByClinica(
     clinicaId: string
   ): Promise<{ nome: string; recursosCodigos: string[] } | null> {
-    const data = await unwrap(supabase
-      .from('assinaturas_clinicas')
-      .select('plano:plano_id(nome, recursos_codigos)')
-      .eq('clinica_id', clinicaId)
-      .maybeSingle());
-    const plano = data?.plano;
+    const data = await unwrap(supabase.rpc('plano_da_clinica', { p_clinica: clinicaId }));
+    const plano = data?.[0];
     if (!plano) return null;
-    return {
-      nome: plano.nome,
-      recursosCodigos: plano.recursos_codigos ?? [],
-    };
+    return { nome: plano.nome, recursosCodigos: plano.recursos_codigos ?? [] };
   },
 
   /** Preços por ciclo de todos os planos (fonte única — planos_precos_ciclo). */

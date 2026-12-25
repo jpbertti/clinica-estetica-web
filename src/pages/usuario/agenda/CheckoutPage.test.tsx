@@ -20,6 +20,9 @@ vi.mock('@/repositories/pagamentos', () => ({ pagamentosRepo: pag }));
 const fid = vi.hoisted(() => ({ listRedeemable: vi.fn(), resgatar: vi.fn(), desfazerResgate: vi.fn() }));
 vi.mock('@/repositories/fidelidade', () => ({ fidelidadeRepo: fid }));
 
+const perfil = vi.hoisted(() => ({ setCpf: vi.fn(async () => undefined) }));
+vi.mock('@/repositories/perfil', () => ({ perfilRepo: perfil }));
+
 import { useAuth } from '@/stores/auth';
 import CheckoutPage from './CheckoutPage';
 
@@ -174,6 +177,21 @@ describe('checkout', () => {
     expect(fid.resgatar).toHaveBeenCalledWith('c1', 'cl1', 'r1', 'ag1');
     await waitFor(() => expect(fid.desfazerResgate).toHaveBeenCalledWith('ag1'));
     expect(t.onde()).toBeNull();
+  });
+
+  it('sem CPF no cadastro: pede o CPF, salva e tenta de novo', async () => {
+    pag.processPayment
+      .mockResolvedValueOnce({ ok: false, code: 'cpf_required' })
+      .mockResolvedValueOnce({ ok: true, status: 'confirmado' });
+    const t = abrir();
+    await pagar(t);
+    const campo = await screen.findByLabelText('CPF');
+    expect(toast.error).not.toHaveBeenCalled();
+    await t.user.type(campo, '52998224725');
+    await t.user.click(screen.getByRole('button', { name: 'Próximo' }));
+    await waitFor(() => expect(t.onde()).toBe('/sucesso-agendamento'));
+    expect(perfil.setCpf).toHaveBeenCalledWith('cl1', '529.982.247-25');
+    expect(pag.processPayment).toHaveBeenCalledTimes(2);
   });
 
   it('serviço grátis de outro serviço não aparece entre as recompensas', async () => {

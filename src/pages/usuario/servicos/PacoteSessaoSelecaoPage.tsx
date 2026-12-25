@@ -21,6 +21,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
+import { diaSeguinteDe } from '@/features/atendimentos/proximaSessao';
 import { humanizeError } from '@/lib/errors';
 import { horaMin } from '@/utils/format';
 import { iconeSistema } from '@/components/icons/IconeSistema';
@@ -121,16 +122,12 @@ export default function PacoteSessaoSelecaoPage() {
           a.status !== 'cancelado' &&
           (service == null || a.servicoId === service.servicoId),
       );
-      const diaSeguinte = anterior ? new Date(anterior.dataHora) : null;
-      if (diaSeguinte) diaSeguinte.setDate(diaSeguinte.getDate() + 1);
-      const iso = (d: Date) =>
-        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       navigate(`${prefix}/agendamento`, {
         state: {
           pacote,
           profissional,
           sessaoNumero,
-          aPartirDe: diaSeguinte ? iso(diaSeguinte) : undefined,
+          aPartirDe: anterior ? diaSeguinteDe(anterior.dataHora) : undefined,
           sessaoAnteriorEm: anterior?.dataHora,
           serviceId: service?.servicoId,
           serviceName: service?.nome,

@@ -291,7 +291,8 @@ export default function ConfirmacaoAgendamentoPage() {
           });
         } catch (e) {
           // Sem contrato, a sessão ficaria como avulsa e sem cobrança (item 2.2).
-          throw new Error(t('confirmacao.errPackage'), { cause: e });
+          // Mostra o motivo que o banco deu; sem um texto para pessoas, o aviso geral.
+          throw new Error(humanizeError(e, t('confirmacao.errPackage')), { cause: e });
         }
       }
 
