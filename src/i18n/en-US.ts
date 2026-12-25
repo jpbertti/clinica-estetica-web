@@ -1153,6 +1153,7 @@ const enUS: Dict = {
   'clienteDetalhe.pkgRefundPending': 'Refund pending',
   'clienteDetalhe.pkgRefundHint': 'The client canceled after paying. Return the amount and record it here: it leaves the open cash register.',
   'clienteDetalhe.pkgRefundOnline': 'The client canceled after paying online. Refund it through Asaas: this notice clears by itself.',
+  'clienteDetalhe.pkgRefundParte': 'The client canceled after paying, partly online. Refund the online part through Asaas and record here only what entered the cash register.',
   'clienteDetalhe.pkgRefundTitle': 'Record refund',
   'clienteDetalhe.pkgRefundMsg': 'Confirm only after returning the money to the client. It will be recorded as an outflow in the open cash register.',
   'clienteDetalhe.pkgRefundConfirm': 'Already refunded',

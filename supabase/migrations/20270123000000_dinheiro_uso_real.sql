@@ -29,7 +29,7 @@ INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
     ('pagamento.estorno_sem_caixa', 'O caixa deste pagamento já foi fechado. Abra o caixa de hoje para registrar a devolução.'),
     ('pagamento.sessao_de_pacote', 'Esta sessão faz parte de um pacote pago. O pagamento é do pacote, não da sessão.'),
     ('pacote.sem_reembolso', 'Este pacote não tem devolução pendente.'),
-    ('pacote.reembolso_online', 'Este pacote foi pago online. Devolva pelo Asaas e o aviso sai sozinho.')
+    ('pacote.reembolso_online', 'O que falta devolver deste pacote foi pago online. Devolva pelo Asaas e o aviso sai sozinho.')
 ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
 
 -- ---------- T-10 e T-12: o que cada pessoa pode mudar no pagamento ----------
@@ -517,20 +517,34 @@ ALTER TABLE public.pacotes_contratados
     ADD COLUMN IF NOT EXISTS reembolsado_em     TIMESTAMPTZ;
 
 -- As duas colunas são do servidor: o app não grava direto.
+-- A pendência sai quando as duas partes voltaram: a online e a do caixa.
 CREATE OR REPLACE FUNCTION public.fn_reembolso_pacote_do_servidor()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = ''
 AS $$
+DECLARE
+    v_na_clinica NUMERIC := 0;
 BEGIN
     IF public.fn_requisicao_do_app() THEN
         NEW.reembolso_pendente := CASE WHEN TG_OP = 'UPDATE' THEN OLD.reembolso_pendente ELSE false END;
         NEW.reembolsado_em     := CASE WHEN TG_OP = 'UPDATE' THEN OLD.reembolsado_em END;
-    ELSIF TG_OP = 'UPDATE' AND OLD.reembolso_pendente
-          AND COALESCE(OLD.pago, false) AND NOT COALESCE(NEW.pago, false) THEN
-        -- O Asaas devolveu o pagamento online.
-        NEW.reembolso_pendente := false;
-        NEW.reembolsado_em     := now();
+    ELSIF TG_OP = 'UPDATE' AND OLD.reembolso_pendente AND NEW.valor_pago_online = 0
+          AND ((OLD.pago_online AND NOT NEW.pago_online) OR OLD.valor_pago_online > 0) THEN
+        -- O Asaas devolveu tudo o que era online. O lançamento do estorno entra
+        -- depois deste update, então o que sobra além do online é o do caixa.
+        IF OLD.valor_pago_online > 0 THEN
+            SELECT COALESCE(SUM(CASE WHEN categoria = 'estorno' THEN -valor ELSE valor END), 0)
+                   - OLD.valor_pago_online
+              INTO v_na_clinica
+              FROM public.contas
+             WHERE clinica_id = NEW.clinica_id AND categoria IN ('pacote', 'estorno')
+               AND (metadata ->> 'pacote_contratado_id') = NEW.id::text;
+        END IF;
+        IF v_na_clinica <= 0 THEN
+            NEW.reembolso_pendente := false;
+            NEW.reembolsado_em     := now();
+        END IF;
     END IF;
     RETURN NEW;
 END;
@@ -628,6 +642,9 @@ BEGIN
       FROM public.contas
      WHERE clinica_id = v.clinica_id AND categoria IN ('pacote', 'estorno')
        AND (metadata ->> 'pacote_contratado_id') = v.id::text;
+    IF v_valor <= 0 AND v.valor_pago_online > 0 THEN
+        RAISE EXCEPTION '%', public.msg('pacote.reembolso_online') USING ERRCODE = 'check_violation';
+    END IF;
     IF v_valor > 0 THEN
         SELECT id INTO v_caixa FROM public.caixas
          WHERE clinica_id = v.clinica_id AND status = 'aberto' LIMIT 1;
@@ -647,9 +664,12 @@ BEGIN
         );
     END IF;
 
-    UPDATE public.pacotes_contratados
-       SET reembolso_pendente = false, reembolsado_em = now()
-     WHERE id = v.id;
+    -- Com parte paga online, a pendência continua até o Asaas devolver.
+    IF v.valor_pago_online = 0 THEN
+        UPDATE public.pacotes_contratados
+           SET reembolso_pendente = false, reembolsado_em = now()
+         WHERE id = v.id;
+    END IF;
 
     SELECT COALESCE(SUM(pontos), 0)::INT INTO v_pontos
       FROM public.fidelidade_transacoes WHERE origem = 'pacote' AND ref_id = v.id;

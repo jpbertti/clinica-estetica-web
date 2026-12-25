@@ -96,6 +96,18 @@ describe('devolução do pacote que a cliente cancelou (T-15)', () => {
     expect(registrar()).toBeNull();
   });
 
+  it('só o sinal online: também é pelo Asaas, sem botão', () => {
+    abrirDevolucao({ reembolsoPendente: true, pago: false, valorPagoOnline: 100 });
+    expect(screen.getByText(/Devolva pelo Asaas/)).toBeInTheDocument();
+    expect(registrar()).toBeNull();
+  });
+
+  it('parte online e parte na clínica: explica as duas e registra a do caixa', () => {
+    abrirDevolucao({ reembolsoPendente: true, valorPagoOnline: 100 });
+    expect(screen.getByText(/Devolva a parte online pelo Asaas/)).toBeInTheDocument();
+    expect(registrar()).toBeInTheDocument();
+  });
+
   it('já devolvido: mostra a data e nenhum botão', () => {
     abrirDevolucao({ reembolsadoEm: '2026-12-20T15:00:00Z' });
     expect(screen.getByText(/Valor devolvido em 20\/12\/2026/)).toBeInTheDocument();

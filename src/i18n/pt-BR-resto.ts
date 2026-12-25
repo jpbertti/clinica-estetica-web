@@ -1136,6 +1136,7 @@ const ptBRResto: Dict = {
   'clienteDetalhe.pkgRefundPending': 'Devolução pendente',
   'clienteDetalhe.pkgRefundHint': 'A cliente cancelou depois de pagar. Devolva o valor e registre aqui: a saída entra no caixa aberto.',
   'clienteDetalhe.pkgRefundOnline': 'A cliente cancelou depois de pagar online. Devolva pelo Asaas: este aviso sai sozinho.',
+  'clienteDetalhe.pkgRefundParte': 'A cliente cancelou depois de pagar, com uma parte online. Devolva a parte online pelo Asaas e registre aqui só o que entrou no caixa.',
   'clienteDetalhe.pkgRefundTitle': 'Registrar devolução',
   'clienteDetalhe.pkgRefundMsg': 'Confirme só depois de devolver o dinheiro à cliente. A saída será lançada no caixa aberto.',
   'clienteDetalhe.pkgRefundConfirm': 'Já devolvi',

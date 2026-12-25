@@ -111,7 +111,7 @@ BEGIN
     INSERT INTO public.pacotes_templates (clinica_id, titulo, valor_total, quantidade_sessoes, ativo)
     VALUES (c1, 'Pacote T15', 400, 4, true) RETURNING id INTO v;
     INSERT INTO _ctx VALUES ('tpl', v);
-    FOREACH k IN ARRAY ARRAY['pc_pago', 'pc_aberto', 'pc_online'] LOOP
+    FOREACH k IN ARRAY ARRAY['pc_pago', 'pc_aberto', 'pc_online', 'pc_sinal', 'pc_misto1', 'pc_misto2'] LOOP
         INSERT INTO public.pacotes_contratados (clinica_id, cliente_id, template_id, profissional_id, valor_pago, sessoes_totais, status)
         VALUES (c1, cli, pg_temp.id('tpl'), pg_temp.id('prof'), 400, 4, 'ativo') RETURNING id INTO v;
         INSERT INTO _ctx VALUES (k, v);
@@ -347,13 +347,77 @@ BEGIN
     v := public.cliente_cancelar_pacote(pg_temp.id('pc_online'));
     PERFORM pg_temp.como('adm');
     e := pg_temp.erro(format('SELECT public.registrar_reembolso_pacote(%L)', pg_temp.id('pc_online')));
-    PERFORM pg_temp.ok('H9 o pago online volta pelo Asaas, não pelo caixa', e LIKE 'Este pacote foi pago online%', e);
+    PERFORM pg_temp.ok('H9 o pago online volta pelo Asaas, não pelo caixa', e LIKE 'O que falta devolver deste pacote foi pago online%', e);
     RESET ROLE;
     PERFORM set_config('app.pagamento_gateway', 'on', true);
     UPDATE public.pacotes_contratados SET pago = false, pago_online = false, pago_em = NULL WHERE id = pg_temp.id('pc_online');
     PERFORM set_config('app.pagamento_gateway', 'off', true);
     SELECT * INTO c FROM public.pacotes_contratados WHERE id = pg_temp.id('pc_online');
     PERFORM pg_temp.ok('H10 e o estorno do Asaas baixa a pendência', NOT c.reembolso_pendente AND c.reembolsado_em IS NOT NULL);
+END $$;
+RESET ROLE;
+-- Parte online: a pendência só sai quando as duas partes voltaram.
+CREATE FUNCTION pg_temp.pacote_entrada(p TEXT, p_valor NUMERIC) RETURNS VOID LANGUAGE sql AS $$
+    INSERT INTO public.contas (clinica_id, titulo, valor, tipo_conta, categoria, status_pagamento, data_vencimento, metadata)
+    VALUES (pg_temp.id('c1'), 'Pacote', p_valor, 'receber', 'pacote', 'pago', public.fn_hoje_sp(),
+            jsonb_build_object('pacote_contratado_id', pg_temp.id(p)));
+$$;
+CREATE FUNCTION pg_temp.asaas_devolve(p TEXT) RETURNS VOID LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM set_config('app.pagamento_gateway', 'on', true);
+    UPDATE public.pacotes_contratados SET pago = false, valor_pago_online = 0 WHERE id = pg_temp.id(p);
+    PERFORM set_config('app.pagamento_gateway', 'off', true);
+    INSERT INTO public.contas (clinica_id, titulo, valor, tipo_conta, categoria, status_pagamento, data_vencimento, metadata)
+    VALUES (pg_temp.id('c1'), 'Estorno online', 100, 'pagar', 'estorno', 'pago', public.fn_hoje_sp(),
+            jsonb_build_object('pacote_contratado_id', pg_temp.id(p)));
+END $$;
+CREATE FUNCTION pg_temp.situacao(p TEXT) RETURNS TEXT LANGUAGE sql SECURITY DEFINER AS $$
+    SELECT (CASE WHEN pc.reembolso_pendente THEN 'pendente' ELSE 'em dia' END) || ' ' ||
+           (SELECT SUM(CASE WHEN tipo_conta = 'pagar' THEN -valor ELSE valor END)::int FROM public.contas
+             WHERE metadata ->> 'pacote_contratado_id' = pc.id::text)
+      FROM public.pacotes_contratados pc WHERE pc.id = pg_temp.id(p);
+$$;
+DO $$
+DECLARE k TEXT; e TEXT; v JSONB;
+BEGIN
+    PERFORM set_config('app.pagamento_gateway', 'on', true);
+    UPDATE public.pacotes_contratados SET valor_pago_online = 100 WHERE id IN (pg_temp.id('pc_sinal'), pg_temp.id('pc_misto1'), pg_temp.id('pc_misto2'));
+    PERFORM set_config('app.pagamento_gateway', 'off', true);
+    FOREACH k IN ARRAY ARRAY['pc_sinal', 'pc_misto1', 'pc_misto2'] LOOP PERFORM pg_temp.pacote_entrada(k, 100); END LOOP;
+    -- Os 300 que faltam entram pelo caminho normal.
+    PERFORM pg_temp.como('adm');
+    FOREACH k IN ARRAY ARRAY['pc_misto1', 'pc_misto2'] LOOP
+        PERFORM public.receber_pacote(pg_temp.id(k), pg_temp.id('cx3'), '{"forma_pagamento": "dinheiro", "parcelas": 1}'::jsonb);
+        PERFORM pg_temp.ok('H11a entram 300 no caixa', pg_temp.situacao(k) = 'em dia 400', pg_temp.situacao(k));
+    END LOOP;
+    PERFORM pg_temp.como('cli');
+    FOREACH k IN ARRAY ARRAY['pc_sinal', 'pc_misto1', 'pc_misto2'] LOOP
+        v := public.cliente_cancelar_pacote(pg_temp.id(k));
+    END LOOP;
+
+    PERFORM pg_temp.como('adm');
+    e := pg_temp.erro(format('SELECT public.registrar_reembolso_pacote(%L)', pg_temp.id('pc_sinal')));
+    PERFORM pg_temp.ok('H11 só com sinal online, o caixa não baixa a pendência',
+        e LIKE 'O que falta devolver%' AND pg_temp.situacao('pc_sinal') = 'pendente 100', format('%s %s', e, pg_temp.situacao('pc_sinal')));
+    e := pg_temp.erro(format('SELECT public.registrar_reembolso_pacote(%L)', pg_temp.id('pc_misto1')));
+    PERFORM pg_temp.ok('H12 devolvido o do caixa, segue pendente o online',
+        e IS NULL AND pg_temp.situacao('pc_misto1') = 'pendente 100', format('%s %s', e, pg_temp.situacao('pc_misto1')));
+    e := pg_temp.erro(format('SELECT public.registrar_reembolso_pacote(%L)', pg_temp.id('pc_misto1')));
+    PERFORM pg_temp.ok('H13 e o do caixa não sai duas vezes',
+        e LIKE 'O que falta devolver%' AND pg_temp.situacao('pc_misto1') = 'pendente 100', e);
+    RESET ROLE;
+    PERFORM pg_temp.asaas_devolve('pc_sinal');
+    PERFORM pg_temp.asaas_devolve('pc_misto1');
+    PERFORM pg_temp.asaas_devolve('pc_misto2');
+    PERFORM pg_temp.ok('H14 o estorno do Asaas baixa quando não falta mais nada',
+        pg_temp.situacao('pc_sinal') = 'em dia 0' AND pg_temp.situacao('pc_misto1') = 'em dia 0',
+        pg_temp.situacao('pc_sinal') || ', ' || pg_temp.situacao('pc_misto1'));
+    PERFORM pg_temp.ok('H15 e não baixa enquanto falta a parte do caixa',
+        pg_temp.situacao('pc_misto2') = 'pendente 300', pg_temp.situacao('pc_misto2'));
+    PERFORM pg_temp.como('adm');
+    e := pg_temp.erro(format('SELECT public.registrar_reembolso_pacote(%L)', pg_temp.id('pc_misto2')));
+    PERFORM pg_temp.ok('H16 que sai no registro da clínica',
+        e IS NULL AND pg_temp.situacao('pc_misto2') = 'em dia 0', format('%s %s', e, pg_temp.situacao('pc_misto2')));
 END $$;
 RESET ROLE;
 SELECT pg_temp.ok('I1 sem login ninguém chama', NOT has_function_privilege('anon', f, 'EXECUTE'))

@@ -127,6 +127,14 @@ export function PackageDetailModal({
   const pago = !!pkg?.pago || !!pkg?.caixaId;
   const cancelado = pkg?.status === 'cancelado';
   const temPagamento = pago || !!pkg?.pagoOnline || appts.some((a) => a.pago || Number(a.valorPagoOnline ?? 0) > 0);
+  // Só com pagamento online não há o que registrar no caixa (o banco confere).
+  const parteOnline = Number(pkg?.valorPagoOnline ?? 0) > 0;
+  const soOnline = !!pkg?.pagoOnline || (parteOnline && !pago);
+  const textoDevolucao = soOnline
+    ? 'clienteDetalhe.pkgRefundOnline'
+    : parteOnline
+      ? 'clienteDetalhe.pkgRefundParte'
+      : 'clienteDetalhe.pkgRefundHint';
   const podeAgendar =
     !!onSchedule && !loading && pkg?.status === 'ativo' && !!pkg.template && proximaSessao(pkg.template, appts) !== null;
   const podeCancelar = !!onCancel && canReceive && pkg?.status === 'ativo' && !temPagamento;
@@ -164,9 +172,9 @@ export function PackageDetailModal({
         <div className="mb-4 rounded-xl bg-status-warning-light px-4 py-3">
           <p className="text-sm font-semibold text-status-warning">{t('clienteDetalhe.pkgRefundPending')}</p>
           <p className="mt-0.5 text-sm text-ink">
-            {t(pkg.pagoOnline ? 'clienteDetalhe.pkgRefundOnline' : 'clienteDetalhe.pkgRefundHint')}
+            {t(textoDevolucao)}
           </p>
-          {canReceive && onRefund && !pkg.pagoOnline && (
+          {canReceive && onRefund && !soOnline && (
             <Button size="sm" className="mt-3" onClick={() => onRefund(pkg)}>
               {t('clienteDetalhe.pkgRefundTitle')}
             </Button>
