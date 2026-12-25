@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { FlowSteps } from '@/components/common/FlowSteps';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { linkPagamentoSeguro } from '@/utils/linkPagamento';
+import { CpfModal } from '@/components/dialogs/CpfModal';
 import { EmptyState } from '@/components/common/EmptyState';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
 import { Button } from '@/components/ui/Button';
@@ -130,6 +131,8 @@ export default function CheckoutPage() {
   const [tipo, setTipo] = useState<'total' | 'sinal'>('total');
   const [parcelas, setParcelas] = useState(1);
   const [loading, setLoading] = useState(false);
+  // A cobrança online exige CPF; quem ainda não tem informa aqui e segue pagando.
+  const [pedirCpf, setPedirCpf] = useState(false);
 
   // Fidelidade: recompensas resgatáveis do cliente nesta clínica.
   const userId = useAuth((s) => s.userId);
@@ -339,6 +342,11 @@ export default function CheckoutPage() {
             return;
           }
           await desfazerResgate();
+          // Falta o CPF: pede aqui mesmo e tenta de novo.
+          if (res.code === 'cpf_required') {
+            setPedirCpf(true);
+            return;
+          }
           toast.error(humanizeError(res, t('checkout.payError')));
           return;
         }
@@ -642,6 +650,17 @@ export default function CheckoutPage() {
             </Button>
           </div>
         </StickyActionBar>
+      )}
+
+      {pedirCpf && userId && (
+        <CpfModal
+          userId={userId}
+          onDone={() => {
+            setPedirCpf(false);
+            void confirmar();
+          }}
+          onClose={() => setPedirCpf(false)}
+        />
       )}
     </div>
   );

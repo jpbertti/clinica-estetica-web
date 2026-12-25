@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { clientsRepo, type ClienteBusca } from '@/repositories/clients';
 import { servicesRepo } from '@/repositories/services';
@@ -8,6 +8,8 @@ import { useAuth } from '@/stores/auth';
 import type { PacoteTemplateModel, ProfileModel, ServiceModel } from '@/types/models';
 import { NovoAgendamentoForm, type NovoAgendamentoStep } from '@/components/agenda/NovoAgendamentoForm';
 import { useT } from '@/i18n';
+import { useAgendarPelaEquipe } from '@/features/atendimentos/useAgendarPelaEquipe';
+import { useClienteEscolhida } from '@/features/atendimentos/useClienteEscolhida';
 import { humanizeError } from '@/lib/errors';
 
 type Step = NovoAgendamentoStep;
@@ -15,14 +17,8 @@ type Step = NovoAgendamentoStep;
 export default function AdminNovoAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
-  // Encaixe vindo da Lista de espera: pré-seleciona cliente e serviço.
-  const waitlist = (
-    useLocation().state as {
-      waitlist?: { clienteId?: string; clienteNome?: string; servicoId?: string | null; profissionalId?: string | null };
-    } | null
-  )?.waitlist;
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const clinicasAcessiveis = useAuth((s) => s.clinicasAcessiveis);
+  const agendar = useAgendarPelaEquipe();
   const [step, setStep] = useState<Step>('procedure');
 
   // Step 0
@@ -58,28 +54,14 @@ export default function AdminNovoAgendamentoPage() {
     })();
   }, [clinicaAtivaId, t]);
 
-  // Aplica o encaixe da lista de espera assim que os procedimentos carregam.
-  const waitlistApplied = useRef(false);
-  useEffect(() => {
-    if (!waitlist || waitlistApplied.current || loadingProcedures) return;
-    waitlistApplied.current = true;
-    if (waitlist.servicoId) {
-      const svc = services.find((s) => s.id === waitlist.servicoId);
-      if (svc) {
-        setSelectedService(svc);
-        setSelectedPackage(null);
-      }
-    }
-    if (waitlist.clienteId) {
-      setSelectedClient({
-        id: waitlist.clienteId,
-        nomeCompleto: waitlist.clienteNome ?? t('comum.cliente'),
-        email: '',
-        tipo: 'cliente',
-      } as ProfileModel);
-      setStep('client');
-    }
-  }, [waitlist, loadingProcedures, services, t]);
+  // Lista de espera, aniversariantes e retornos já mandam a cliente (e às vezes o serviço).
+  useClienteEscolhida({
+    pronto: !loadingProcedures,
+    services,
+    onService: setSelectedService,
+    onClient: setSelectedClient,
+    onStep: setStep,
+  });
 
   useEffect(() => {
     if (step !== 'client' || !clinicaAtivaId) return;
@@ -108,35 +90,19 @@ export default function AdminNovoAgendamentoPage() {
     return packages.filter((p) => p.titulo.toLowerCase().includes(q));
   }, [packages, procedureSearch]);
 
-  const goNext = () => {
-    if (step === 'procedure') {
-      if (!selectedService && !selectedPackage) {
-        toast.error(t('profissional.novoag.errSelectProc'));
-        return;
-      }
-      setStep('client');
+  const goNext = async () => {
+    if (!selectedService && !selectedPackage) {
+      toast.error(t('profissional.novoag.errSelectProc'));
+      setStep('procedure');
       return;
     }
     if (!selectedClient) {
-      toast.error(t('profissional.novoag.errSelectClient'));
+      if (step === 'client') toast.error(t('profissional.novoag.errSelectClient'));
+      setStep('client');
       return;
     }
-    // A página de agendamento vive sob /c/:slug — sem o slug, o router cai na
-    // home (Clínicas). Resolve o slug da clínica ativa do admin.
-    const slug = clinicasAcessiveis.find((c) => c.clinicaId === clinicaAtivaId)?.slug;
-    if (!slug) {
-      toast.error(t('adminNovoAgendamento.noClinic'));
-      return;
-    }
-    // Admin não pré-seleciona profissional — a página de agendamento irá escolher.
-    navigate(`/c/${slug}/agendamento`, {
-      state: {
-        service: selectedService ?? undefined,
-        pacote: selectedPackage ?? undefined,
-        clientId: selectedClient.id,
-        clientName: selectedClient.nomeCompleto,
-      },
-    });
+    // Admin não pré-seleciona profissional: a página de agendamento escolhe.
+    await agendar({ service: selectedService, pacote: selectedPackage, cliente: selectedClient });
   };
 
   return (

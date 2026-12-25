@@ -10,12 +10,14 @@ export default function SucessoAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
   const isAdmin = useAuth((s) => s.isAdmin)();
+  const isProf = useAuth((s) => s.isProfissional)();
   const navState: EstadoSucesso = (useLocation().state as EstadoSucesso | null) ?? {};
   const paid = Boolean(navState.paid);
   const sinal = Boolean(navState.sinal);
 
   const goHome = () => {
     if (isAdmin) navigate('/admin/agendamentos', { replace: true });
+    else if (isProf) navigate('/profissional/agenda', { replace: true });
     else navigate('/agenda', { replace: true });
   };
 
@@ -34,7 +36,7 @@ export default function SucessoAgendamentoPage() {
       description={paid ? t('sucesso.appt.paidDesc') : sinal ? t('sucesso.appt.depositDesc') : t('sucesso.appt.bookedDesc')}
       primary={
         <Button size="lg" className="w-full" onClick={goHome}>
-          {isAdmin ? t('sucesso.appt.backToAgenda') : t('sucesso.backHome')}
+          {isAdmin || isProf ? t('sucesso.appt.backToAgenda') : t('sucesso.backHome')}
         </Button>
       }
     />

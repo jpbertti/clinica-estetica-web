@@ -118,9 +118,11 @@ export function AppShell({
           id="conteudo"
           tabIndex={-1}
           className={cn(
-            'w-full min-w-0 flex-1 overflow-x-clip px-4 pt-6 focus:outline-none md:px-6 md:pb-8 lg:px-8',
-            // Espaço para a barra de baixo no celular (altura publicada pela própria barra).
-            comBarra ? 'pb-[calc(var(--bottom-nav-h,0px)+1.5rem)]' : 'pb-6',
+            'w-full min-w-0 flex-1 overflow-x-clip px-4 pt-6 focus:outline-none md:px-6 md:pb-[calc(var(--aviso-cookies-h,0px)+2rem)] lg:px-8',
+            // Espaço para a barra de baixo no celular (altura publicada pela própria barra) e para o aviso de cookies.
+            comBarra
+              ? 'pb-[calc(var(--bottom-nav-h,0px)+var(--aviso-cookies-h,0px)+1.5rem)]'
+              : 'pb-[calc(var(--aviso-cookies-h,0px)+1.5rem)]',
             larguraMaxima && 'mx-auto max-w-6xl',
           )}
         >

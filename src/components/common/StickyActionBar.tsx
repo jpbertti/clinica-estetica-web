@@ -4,7 +4,8 @@ import { cn } from '@/lib/cn';
 /**
  * Barra de ação fixa no rodapé (DESIGN.md › Barra de ação).
  * Para o botão que conclui a tela (Confirmar, Próximo, Salvar) em telas longas.
- * Gruda acima da navegação inferior (`--bottom-nav-h`) e nunca fica por baixo dela.
+ * Gruda acima da navegação inferior (`--bottom-nav-h`) e do aviso de cookies
+ * (`--aviso-cookies-h`), e nunca fica por baixo deles.
  * - `bleed`: anula o recuo lateral do <main> para ocupar a largura toda.
  * - `mobileOnly`: some no desktop, quando a tela já tem o botão numa coluna lateral.
  * - `stack`: botões um embaixo do outro, largura total (padrão no cliente).
@@ -31,7 +32,7 @@ export function StickyActionBar({
         mobileOnly && 'lg:hidden',
         className,
       )}
-      style={{ bottom: 'var(--bottom-nav-h, 0px)' }}
+      style={{ bottom: 'calc(var(--bottom-nav-h, 0px) + var(--aviso-cookies-h, 0px))' }}
     >
       <div
         className={cn(

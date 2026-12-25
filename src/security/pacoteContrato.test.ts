@@ -48,9 +48,9 @@ describe('Confirmação: contrato do pacote (2.2)', () => {
     await expect(packagesRepo.contratoAtivoOuNovo(entrada)).rejects.toThrow();
   });
 
-  it('para com "Pacote indisponível" sem contrato', () => {
+  it('sem contrato, para e mostra o motivo (ou "Pacote indisponível")', () => {
     expect(fonte).toMatch(
-      /await packagesRepo\.contratoAtivoOuNovo\([\s\S]*?\} catch \(e\) \{[\s\S]*?throw new Error\(t\('confirmacao\.errPackage'\), \{ cause: e \}\)/
+      /await packagesRepo\.contratoAtivoOuNovo\([\s\S]*?\} catch \(e\) \{[\s\S]*?throw new Error\(humanizeError\(e, t\('confirmacao\.errPackage'\)\), \{ cause: e \}\)/
     );
     expect(ptBR['confirmacao.errPackage']).toBe('Pacote indisponível nesta clínica.');
     expect(enUS['confirmacao.errPackage']).toBeTruthy();

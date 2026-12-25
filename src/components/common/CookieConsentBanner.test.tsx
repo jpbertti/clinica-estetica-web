@@ -21,6 +21,7 @@ vi.hoisted(() => {
 });
 
 import { CookieConsentBanner } from './CookieConsentBanner';
+import { StickyActionBar } from './StickyActionBar';
 
 beforeEach(() => localStorage.clear());
 
@@ -29,6 +30,20 @@ describe('aviso de cookies', () => {
     render(<CookieConsentBanner />);
     const regiao = screen.getByRole('region', { name: 'Aviso de cookies' });
     expect(regiao.style.bottom).toBe('var(--bottom-nav-h, 0px)');
+  });
+
+  it('não cobre os botões: publica a altura para a barra de ação subir, e o vão deixa clicar', async () => {
+    render(<CookieConsentBanner />);
+    render(<StickyActionBar><button type="button">Salvar</button></StickyActionBar>);
+    const raiz = document.documentElement.style;
+    expect(raiz.getPropertyValue('--aviso-cookies-h')).toMatch(/px$/);
+    const barra = screen.getByRole('button', { name: 'Salvar' }).closest<HTMLElement>('.sticky')!;
+    expect(barra.style.bottom).toContain('var(--aviso-cookies-h, 0px)');
+    const regiao = screen.getByRole('region', { name: 'Aviso de cookies' });
+    expect(regiao).toHaveClass('pointer-events-none');
+    expect(regiao.firstElementChild).toHaveClass('pointer-events-auto');
+    await userEvent.click(screen.getByRole('button', { name: 'Recusar' }));
+    expect(raiz.getPropertyValue('--aviso-cookies-h')).toBe('');
   });
 
   it('no celular: texto curto, sem ícone; o texto longo só a partir do sm', () => {

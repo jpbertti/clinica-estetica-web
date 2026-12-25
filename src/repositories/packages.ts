@@ -167,9 +167,25 @@ export const packagesRepo = {
     return (data ?? []).map(mapContract);
   },
 
+  /** Contrato ativo mais antigo da cliente para o modelo (null se ela não tem). */
+  async contratoAtivo(input: { clinicaId: string; clienteId: string; templateId: string }) {
+    const data = await unwrap(supabase
+      .from('pacotes_contratados')
+      .select(CONTRACT_SELECT)
+      .eq('clinica_id', input.clinicaId)
+      .eq('cliente_id', input.clienteId)
+      .eq('template_id', input.templateId)
+      .eq('status', 'ativo')
+      .order('criado_em', { ascending: true })
+      .limit(1)
+      .maybeSingle());
+    return data ? mapContract(data) : null;
+  },
+
   /**
    * Id do contrato ativo do cliente para o modelo; sem um, cria o contrato.
-   * Para o cliente, o banco recalcula `valorPago` (fn_guard_pacote_contratado).
+   * Vale para a cliente e para a equipe agendando por ela: nos dois casos o
+   * banco recalcula `valorPago` e as sessões (fn_guard_pacote_contratado).
    */
   async contratoAtivoOuNovo(input: {
     clinicaId: string;

@@ -5678,6 +5678,10 @@ export type Database = {
       }
     }
     Functions: {
+      plano_da_clinica: {
+        Args: { p_clinica: string }
+        Returns: { nome: string; recursos_codigos: string[] }[]
+      }
       clinica_primeiros_passos: { Args: { p_clinica: string }; Returns: Json }
       painel_resumo: {
         Args: { p_clinica: string; p_fim: string; p_inicio: string }

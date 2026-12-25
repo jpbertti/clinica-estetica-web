@@ -9,12 +9,13 @@ import { packagesRepo } from '@/repositories/packages';
 import { professionalsRepo } from '@/repositories/professionals';
 import type {
   PacoteTemplateModel,
-  ProfessionalModel,
   ProfileModel,
   ServiceModel,
 } from '@/types/models';
 import { NovoAgendamentoForm, type NovoAgendamentoStep } from '@/components/agenda/NovoAgendamentoForm';
 import { useT } from '@/i18n';
+import { useAgendarPelaEquipe } from '@/features/atendimentos/useAgendarPelaEquipe';
+import { useClienteEscolhida } from '@/features/atendimentos/useClienteEscolhida';
 import { humanizeError } from '@/lib/errors';
 
 type Step = NovoAgendamentoStep;
@@ -26,7 +27,8 @@ const EMPTY_CLIENTS: ClienteBusca[] = [];
 export default function ProfissionalNovoAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
-  const { userId, userNome, userEmail, userAvatarUrl, userCargo, clinicaAtivaId } = useAuth();
+  const { userId, clinicaAtivaId } = useAuth();
+  const agendar = useAgendarPelaEquipe();
 
   const [step, setStep] = useState<Step>('procedure');
 
@@ -63,6 +65,15 @@ export default function ProfissionalNovoAgendamentoPage() {
   const services = procData?.services ?? EMPTY_SERVICES;
   const packages = procData?.packages ?? EMPTY_PACKAGES;
 
+  // Lista de espera, aniversariantes e retornos já mandam a cliente (e às vezes o serviço).
+  useClienteEscolhida({
+    pronto: !loadingProcedures,
+    services,
+    onService: setSelectedService,
+    onClient: setSelectedClient,
+    onStep: setStep,
+  });
+
   // ====== Load clientes (busca com debounce) =====================
   useEffect(() => {
     const h = setTimeout(() => setDebouncedClientSearch(clientSearch.trim()), 250);
@@ -90,36 +101,18 @@ export default function ProfissionalNovoAgendamentoPage() {
   }, [packages, procedureSearch]);
 
   // ====== Navegação =============================================
-  const goNext = () => {
-    if (step === 'procedure') {
-      if (!selectedService && !selectedPackage) {
-        toast.error(t('profissional.novoag.errSelectProc'));
-        return;
-      }
+  const goNext = async () => {
+    if (!selectedService && !selectedPackage) {
+      toast.error(t('profissional.novoag.errSelectProc'));
+      setStep('procedure');
+      return;
+    }
+    if (!selectedClient) {
+      if (step === 'client') toast.error(t('profissional.novoag.errSelectClient'));
       setStep('client');
       return;
     }
-    if (!selectedClient || !userId) {
-      toast.error(t('profissional.novoag.errSelectClient'));
-      return;
-    }
-    const profissional: ProfessionalModel = {
-      id: userId,
-      nomeCompleto: userNome ?? '',
-      email: userEmail ?? '',
-      tipo: 'profissional',
-      cargo: userCargo,
-      avatarUrl: userAvatarUrl,
-    };
-    navigate('/agendamento', {
-      state: {
-        service: selectedService ?? undefined,
-        pacote: selectedPackage ?? undefined,
-        profissional,
-        clientId: selectedClient.id,
-        clientName: selectedClient.nomeCompleto,
-      },
-    });
+    await agendar({ service: selectedService, pacote: selectedPackage, cliente: selectedClient });
   };
 
   return (

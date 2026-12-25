@@ -1,5 +1,5 @@
 // Diálogos da ficha: resumo da avaliação, detalhe da compra e sessões do pacote.
-import { MessageSquare, Star } from 'lucide-react';
+import { CalendarPlus, MessageSquare, Star } from 'lucide-react';
 import type { CompraCliente } from '@/repositories/products';
 import type { AppointmentModel, EvaluationModel, PacoteContratadoModel } from '@/types/models';
 import { Badge } from '@/components/ui/Badge';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { moeda, dataBR, dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { tomStatusAgendamento } from '@/utils/statusAgendamento';
+import { proximaSessao } from '@/features/atendimentos/proximaSessao';
 import { formaLabel, statusLabel } from './fichaCliente';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
@@ -105,6 +106,7 @@ export function PackageDetailModal({
   canReceive,
   onReceivePayment,
   onCancel,
+  onSchedule,
   onClose,
 }: {
   pkg: PacoteContratadoModel | null;
@@ -114,12 +116,16 @@ export function PackageDetailModal({
   onReceivePayment: (p: PacoteContratadoModel) => void;
   /** Admin cancela o pacote sem pagamento registrado (o servidor confere). */
   onCancel?: (p: PacoteContratadoModel) => void;
+  /** Marca a próxima sessão que ainda não tem horário. */
+  onSchedule?: (p: PacoteContratadoModel) => void;
   onClose: () => void;
 }) {
   const t = useT();
   const pago = !!pkg?.pago || !!pkg?.caixaId;
   const cancelado = pkg?.status === 'cancelado';
   const temPagamento = pago || !!pkg?.pagoOnline || appts.some((a) => a.pago || Number(a.valorPagoOnline ?? 0) > 0);
+  const podeAgendar =
+    !!onSchedule && !loading && pkg?.status === 'ativo' && !!pkg.template && proximaSessao(pkg.template, appts) !== null;
   const podeCancelar = !!onCancel && canReceive && pkg?.status === 'ativo' && !temPagamento;
   return (
     <Modal
@@ -173,6 +179,11 @@ export function PackageDetailModal({
             </li>
           ))}
         </ul>
+      )}
+      {pkg && podeAgendar && (
+        <Button className="mt-4 w-full" leftIcon={<CalendarPlus className="h-4 w-4" />} onClick={() => onSchedule?.(pkg)}>
+          {t('clienteDetalhe.scheduleSession')}
+        </Button>
       )}
       {pkg && podeCancelar && (
         <div className="mt-4 border-t border-divider pt-4">

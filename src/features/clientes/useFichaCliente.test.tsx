@@ -3,6 +3,7 @@
 // ?tab=...&novo=1. A aba tem de seguir a URL, e não só a da primeira carga.
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 vi.mock('@/repositories', () => {
@@ -28,7 +29,7 @@ describe('useFichaCliente: a aba segue a URL', () => {
   it('abre na aba do ?tab e troca quando um atalho muda a URL', async () => {
     const { result, rerender } = renderHook<ReturnType<typeof useFichaCliente>, P>((p) =>
       useFichaCliente({ id: 'c1', clinicaId: 'cl1', abaDaUrl: p.aba, buscaDaUrl: p.busca }), {
-      initialProps: { aba: null, busca: '' },
+      wrapper: MemoryRouter, initialProps: { aba: null, busca: '' },
     });
     expect(result.current.estado.tab).toBe('info');
     await waitFor(() => expect(result.current.estado.loading).toBe(false));
@@ -42,7 +43,7 @@ describe('useFichaCliente: a aba segue a URL', () => {
   it('mesmo ?tab de novo, depois de trocar de aba à mão: volta para a aba do atalho', async () => {
     const { result, rerender } = renderHook<ReturnType<typeof useFichaCliente>, P>((p) =>
       useFichaCliente({ id: 'c1', clinicaId: 'cl1', abaDaUrl: p.aba, buscaDaUrl: p.busca }), {
-      initialProps: { aba: 'termos', busca: 'tab=termos&novo=1&ag=ag1' },
+      wrapper: MemoryRouter, initialProps: { aba: 'termos', busca: 'tab=termos&novo=1&ag=ag1' },
     });
     expect(result.current.estado.tab).toBe('termos');
     result.current.dispatch({ type: 'aba', tab: 'agendamentos' });
@@ -54,7 +55,7 @@ describe('useFichaCliente: a aba segue a URL', () => {
   it('sem ?tab: a troca de aba à mão fica', async () => {
     const { result, rerender } = renderHook<ReturnType<typeof useFichaCliente>, P>((p) =>
       useFichaCliente({ id: 'c1', clinicaId: 'cl1', abaDaUrl: p.aba, buscaDaUrl: p.busca }), {
-      initialProps: { aba: null, busca: '' },
+      wrapper: MemoryRouter, initialProps: { aba: null, busca: '' },
     });
     result.current.dispatch({ type: 'aba', tab: 'pacotes' });
     rerender({ aba: null, busca: '' });
