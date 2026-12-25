@@ -23,6 +23,7 @@ import { useT } from '@/i18n';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { diaLocal } from '@/features/evolucao/evolucao';
 import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Adicionar = iconeSistema('adicionar');
@@ -65,7 +66,7 @@ const VAZIO: Form = {
 const SEM_CUPONS: CupomModel[] = [];
 const SEM_PLANOS: PlanoModel[] = [];
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = () => diaLocal(new Date().toISOString());
 const expirado = (c: CupomModel) => !!c.validade && c.validade.slice(0, 10) < hoje();
 const esgotado = (c: CupomModel) => c.maxUsos != null && c.usos >= c.maxUsos;
 

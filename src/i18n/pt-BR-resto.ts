@@ -1454,6 +1454,8 @@ const ptBRResto: Dict = {
   'produtos.inStock': 'em estoque',
   'produtos.expires': 'vence',
   'produtos.sell': 'Vender',
+  'produtos.menosUm': 'Diminuir a quantidade',
+  'produtos.maisUm': 'Aumentar a quantidade',
   'produtos.checkCashError': 'Erro ao verificar caixa.',
   'produtos.removed': 'Produto removido.',
   'produtos.removeError': 'Erro ao remover.',

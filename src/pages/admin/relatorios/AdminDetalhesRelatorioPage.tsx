@@ -388,38 +388,42 @@ export default function AdminDetalhesRelatorioPage() {
     setLoading(true);
     setError(null);
     setComissaoProf('');
+    // Trocar o período rápido deixa duas buscas no ar: só a última escreve na tela.
+    let atual = true;
+    const guardar = <T,>(gravar: (v: T) => void, v: T) => { if (atual) gravar(v); };
     (async () => {
       try {
         if (category === 'financeiro') {
-          setFinancial(await reportsRepo.getAdminFinancial(clinicaAtivaId, range));
+          guardar(setFinancial, await reportsRepo.getAdminFinancial(clinicaAtivaId, range));
         } else if (category === 'comissoes') {
-          setCommissions(await reportsRepo.getAdminCommissionLinesAtendimentos(clinicaAtivaId, range));
+          guardar(setCommissions, await reportsRepo.getAdminCommissionLinesAtendimentos(clinicaAtivaId, range));
         } else if (category === 'comissoes_produtos') {
-          setCommissions(await reportsRepo.getAdminCommissionLinesProdutos(clinicaAtivaId, range));
+          guardar(setCommissions, await reportsRepo.getAdminCommissionLinesProdutos(clinicaAtivaId, range));
         } else if (category === 'operacional') {
-          setOperational(await reportsRepo.getAdminOperational(clinicaAtivaId, range));
+          guardar(setOperational, await reportsRepo.getAdminOperational(clinicaAtivaId, range));
         } else if (category === 'pico') {
-          setPeak(await reportsRepo.getAdminPeakTime(clinicaAtivaId, range));
+          guardar(setPeak, await reportsRepo.getAdminPeakTime(clinicaAtivaId, range));
         } else if (category === 'clientes') {
-          setClients(await reportsRepo.getAdminClientReport(clinicaAtivaId, range));
+          guardar(setClients, await reportsRepo.getAdminClientReport(clinicaAtivaId, range));
         } else if (category === 'vendas_servicos') {
-          setServiceSales(await reportsRepo.getAdminServiceSales(clinicaAtivaId, range));
+          guardar(setServiceSales, await reportsRepo.getAdminServiceSales(clinicaAtivaId, range));
         } else if (category === 'vendas_produtos') {
-          setProductSales(await reportsRepo.getAdminProductSales(clinicaAtivaId, range));
+          guardar(setProductSales, await reportsRepo.getAdminProductSales(clinicaAtivaId, range));
         } else if (category === 'orcamentos') {
-          setConversao(resumoConversao(await orcamentosRepo.enviadosNoPeriodo(clinicaAtivaId, range.start, range.end)));
+          guardar(setConversao, resumoConversao(await orcamentosRepo.enviadosNoPeriodo(clinicaAtivaId, range.start, range.end)));
         } else if (category === 'cupons') {
-          setCupons(relatorioCupons(await cuponsClinicaRepo.usosNoPeriodo(clinicaAtivaId, range.start, range.end)));
+          guardar(setCupons, relatorioCupons(await cuponsClinicaRepo.usosNoPeriodo(clinicaAtivaId, range.start, range.end)));
         } else if (category === 'margem') {
           const p = periodoDaMargem(range.start, range.end);
-          setMargem({ relatorio: relatorioMargem(await insumosRepo.margem(clinicaAtivaId, p.de, p.ate)), cortado: p.cortado });
+          guardar(setMargem, { relatorio: relatorioMargem(await insumosRepo.margem(clinicaAtivaId, p.de, p.ate)), cortado: p.cortado });
         }
       } catch (e) {
-        setError(humanizeError(e, '__LOAD_ERR__'));
+        if (atual) setError(humanizeError(e, '__LOAD_ERR__'));
       } finally {
-        setLoading(false);
+        if (atual) setLoading(false);
       }
     })();
+    return () => { atual = false; };
   }, [category, range, clinicaAtivaId, tentativa]);
 
   const curto = (d: Date) => d.toLocaleDateString(lang, { day: '2-digit', month: '2-digit' });

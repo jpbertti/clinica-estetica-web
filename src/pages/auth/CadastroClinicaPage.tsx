@@ -829,7 +829,7 @@ function SkipTrialModal({
     d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/ de /g, ' ');
   return (
     <div role="presentation" className="modal-overlay" onClick={onClose}>
-      <div role="presentation" className="modal-panel max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={t('cadastroClinica.skipModalTitle')} className="modal-panel max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-soft-gold text-accent">
           <Gift className="h-7 w-7" />
         </div>

@@ -196,7 +196,8 @@ export const fotosAntesDepoisRepo = {
 
   async removeSessao(sessao: Pick<FotoSessaoModel, 'id' | 'arquivos'>): Promise<void> {
     const paths = (sessao.arquivos ?? []).map((a) => a.storagePath);
-    if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
+    // Primeiro o registro: se o banco recusar, as fotos continuam no lugar.
     await unwrap(supabase.from('fotos_sessoes').delete().eq('id', sessao.id));
+    if (paths.length > 0) await supabase.storage.from(BUCKET).remove(paths);
   },
 };

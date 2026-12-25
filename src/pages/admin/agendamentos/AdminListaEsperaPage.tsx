@@ -419,15 +419,15 @@ export default function AdminListaEsperaPage() {
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <div>
-              <label className="label">{t('listaEspera.serviceOptional')}</label>
-              <select className="input-field" value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
+              <label className="label" htmlFor="espera-servico">{t('listaEspera.serviceOptional')}</label>
+              <select id="espera-servico" className="input-field" value={servicoId} onChange={(e) => setServicoId(e.target.value)}>
                 <option value="">{t('listaEspera.anyService')}</option>
                 {servicos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
               </select>
             </div>
             <div>
-              <label className="label">{t('listaEspera.professionalOptional')}</label>
-              <select className="input-field" value={profissionalId} onChange={(e) => setProfissionalId(e.target.value)}>
+              <label className="label" htmlFor="espera-profissional">{t('listaEspera.professionalOptional')}</label>
+              <select id="espera-profissional" className="input-field" value={profissionalId} onChange={(e) => setProfissionalId(e.target.value)}>
                 <option value="">{t('listaEspera.anyProfessional')}</option>
                 {profissionais
                   .filter((p) => p.ativo !== false)

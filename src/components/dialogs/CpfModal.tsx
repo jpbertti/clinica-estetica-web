@@ -49,11 +49,13 @@ export function CpfModal({
 
   return (
     <div role="presentation" className="modal-overlay" onClick={onClose}>
-      <div role="presentation"
+      <div role="dialog"
+        aria-modal="true"
+        aria-labelledby="cpf-titulo"
         className="modal-panel max-w-sm overflow-y-auto p-6 shadow-elev"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-display text-xl font-bold text-primary">
+        <h2 id="cpf-titulo" className="font-display text-xl font-bold text-primary">
           {t('cpf.title')}
         </h2>
         <p className="mt-1 text-sm text-ink-light">

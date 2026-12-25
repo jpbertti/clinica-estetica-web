@@ -1461,6 +1461,8 @@ const enUS: Dict = {
   'produtos.none': 'No products',
   'produtos.inStock': 'in stock',
   'produtos.expires': 'expires',
+  'produtos.menosUm': 'Decrease quantity',
+  'produtos.maisUm': 'Increase quantity',
   'produtos.sell': 'Sell',
   'produtos.checkCashError': 'Error checking cash register.',
   'produtos.removed': 'Product removed.',
