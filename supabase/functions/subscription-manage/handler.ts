@@ -389,17 +389,22 @@ export async function gerenciarAssinatura(body: Partial<Corpo>, deps: DepsGerenc
     // ---------------------------------------------------------------- cancel
     if (action === 'cancel') {
       if (ass.status === 'cancelada') return fail('already_canceled');
+      // Primeiro o que aguardava pagamento (contratação ou diferença): se a cobrança
+      // continuar viva no Asaas, a cliente ainda poderia pagar por um plano cancelado.
+      const tr = await trocaAguardando();
+      if (tr) {
+        const desfeita = tr.tipo === 'contratacao'
+          ? await desfazerContratacao(tr)
+          : !tr.gateway_payment_id || !apiKey || (await encerrarNoGateway(asaas, ambiente, apiKey, tr.gateway_payment_id));
+        if (!desfeita) {
+          return fail('gateway_error', 'Não foi possível cancelar a cobrança agora. Nada mudou na assinatura. Tente de novo em alguns minutos.');
+        }
+        await svc.from('assinaturas_trocas').update({ status: 'cancelada' }).eq('id', tr.id).eq('status', 'aguardando');
+      }
       // Sem a confirmação do Asaas, a assinatura não é dada como cancelada: a
       // recorrência continuaria cobrando sem ninguém saber.
       if (apiKey && subId && !(await encerrarNoGateway(asaas, ambiente, apiKey, subId))) {
-        return fail('gateway_error', 'Não foi possível cancelar a cobrança agora. Nada mudou na assinatura. Tente de novo em alguns minutos.');
-      }
-      // A troca que aguardava deixa de valer (e a cobrança da diferença some).
-      const tr = await trocaAguardando();
-      if (tr) {
-        if (tr.tipo === 'contratacao') await desfazerContratacao(tr);
-        else if (tr.gateway_payment_id && apiKey) await asaas.cancelPayment(ambiente, apiKey, tr.gateway_payment_id).catch(() => {});
-        await svc.from('assinaturas_trocas').update({ status: 'cancelada' }).eq('id', tr.id).eq('status', 'aguardando');
+        return fail('gateway_error', 'Não foi possível cancelar a cobrança agora. A assinatura continua ativa. Tente de novo em alguns minutos.');
       }
       const acessoAte: string | null = ass.proximo_vencimento ?? ass.trial_ate ?? null;
       // status='cancelada' já; o acesso (clinicas.ativo) segue até o fim do período

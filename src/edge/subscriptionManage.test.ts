@@ -220,6 +220,19 @@ describe('subscription-manage: forma de pagamento e cancelamento', () => {
     expect(m.banco.tabelas.assinaturas_clinicas[0].status).toBe('ativa');
   });
 
+  it.each([
+    ['contratação', { tipo: 'contratacao', gateway_subscription_id: 'sub_2', gateway_payment_id: null }, 'cancelSubscription'],
+    ['diferença do upgrade', {}, 'cancelPayment'],
+  ] as const)('a cobrança pendente (%s) não pôde ser cancelada: nada muda, para ninguém pagar por um plano cancelado', async (_, troca, chamada) => {
+    const m = montar({ troca });
+    asaas[chamada].mockRejectedValue(new Error('Asaas HTTP 500 [DELETE → 500]'));
+    const res = await gerenciarAssinatura({ clinicaId: CLINICA, action: 'cancel' }, m.deps);
+    expect(await res.json()).toMatchObject({ ok: false, code: 'gateway_error' });
+    expect(m.banco.tabelas.assinaturas_clinicas[0].status).toBe('ativa');
+    expect(m.banco.tabelas.assinaturas_trocas[0].status).toBe('aguardando');
+    expect(asaas.cancelSubscription.mock.calls.map((c) => c[2])).not.toContain('sub_1');
+  });
+
   it('a recorrência já não existe no Asaas (404): cancela normalmente', async () => {
     const m = montar({});
     asaas.cancelSubscription.mockRejectedValue(new Error('Asaas HTTP 404 [DELETE /subscriptions/:id → 404]'));
