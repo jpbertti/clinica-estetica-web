@@ -233,7 +233,8 @@ describe('selo do pagamento (registro do servidor)', () => {
 describe('confirmar presença (13.6)', () => {
   it('a cliente confirma pelo cartão; já confirmado mostra o selo e não o botão', async () => {
     vi.spyOn(appointmentsRepo, 'getUpcoming').mockResolvedValue([
-      { ...PROXIMOS[0], presencaConfirmadaEm: null },
+      // Amanhã: só dá para confirmar o que ainda não passou, e hoje às 14h já pode ter passado.
+      { ...PROXIMOS[0], dataHora: em(1, 14), presencaConfirmadaEm: null },
       { ...PROXIMOS[1], presencaConfirmadaEm: em(0, 8) },
     ] as never);
     const { confirmacaoRepo } = await import('@/repositories/confirmacao');
