@@ -19,6 +19,7 @@ import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { CategoriaFormModal } from './CategoriaFormModal';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { Button } from '@/components/ui/Button';
+import { diaDaPromocao } from '@/utils/promocao';
 
 const Adicionar = iconeSistema('adicionar');
 
@@ -377,8 +378,8 @@ export function buildProcedimentoInitial(model?: ServiceModel | null): Procedime
     duracaoMinutos: model?.duracaoMinutos ?? 60,
     ativo: model?.ativo ?? true,
     imagemUrl: model?.imagemUrl ?? null,
-    dataInicioPromocao: model?.dataInicioPromocao ? model.dataInicioPromocao.slice(0, 10) : null,
-    dataFimPromocao: model?.dataFimPromocao ? model.dataFimPromocao.slice(0, 10) : null,
+    dataInicioPromocao: diaDaPromocao(model?.dataInicioPromocao) || null,
+    dataFimPromocao: diaDaPromocao(model?.dataFimPromocao) || null,
     retornoDias: model?.retornoDias ?? null,
   };
 }

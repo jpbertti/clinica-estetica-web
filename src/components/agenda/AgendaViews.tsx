@@ -206,6 +206,7 @@ export function ActionMenu({
 }) {
   const t = useT();
   const podeFinanceiro = useAuth((s) => s.hasPermissao)('financeiro');
+  const podeCaixa = useAuth((s) => s.hasPermissao)('caixa');
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -236,7 +237,13 @@ export function ActionMenu({
 
   const status = appt.status;
   // Pago online: só o servidor mexe (estorno pelo Asaas); a equipe não edita nem desmarca.
-  const isEditablePayment = appt.caixaId === activeCaixaId && seloAgendamento(appt)?.tipo !== 'online';
+  // Sessão de pacote: o pagamento é do pacote. Sem a permissão Caixa, nada de pagamento (T-10).
+  const isEditablePayment =
+    podeCaixa &&
+    !!appt.caixaId &&
+    appt.caixaId === activeCaixaId &&
+    !appt.pacoteContratadoId &&
+    seloAgendamento(appt)?.tipo !== 'online';
 
   const handle = (a: ActionId) => {
     setOpen(false);
@@ -275,12 +282,14 @@ export function ActionMenu({
               </MenuItem>
             </>
           )}
-          {!appt.pago && status !== 'cancelado' && status !== 'no_show' && (
+          {!appt.pago && (podeCaixa || podeFinanceiro) && status !== 'cancelado' && status !== 'no_show' && (
             <>
               <div className="my-1 border-t border-divider" />
-              <MenuItem icon={<DinheiroMenu className="h-4 w-4 text-primary" />} onClick={() => handle('pagar')}>
-                {t('agendaVisao.addPayment')}
-              </MenuItem>
+              {podeCaixa && (
+                <MenuItem icon={<DinheiroMenu className="h-4 w-4 text-primary" />} onClick={() => handle('pagar')}>
+                  {t('agendaVisao.addPayment')}
+                </MenuItem>
+              )}
               {/* Link de pagamento: cobra o que falta pelo Pix ou cartão (14.3); sessão de pacote fica de fora. */}
               {podeFinanceiro && !appt.pacoteContratadoId && (
                 <MenuItem icon={<CopiarLinkMenu className="h-4 w-4 text-primary" />} onClick={() => handle('link_pagamento')}>
@@ -320,7 +329,7 @@ export function ActionMenu({
               {t('orientacoes.agendaAcao')}
             </MenuItem>
           )}
-          <div className="my-1 border-t border-divider" />
+          {(appt.pago || podeFinanceiro) && <div className="my-1 border-t border-divider" />}
           {appt.pago && (
             <MenuItem icon={<Printer className="h-4 w-4 text-primary" />} onClick={() => handle('imprimir_recibo')}>
               {t('agendaVisao.printReceipt')}

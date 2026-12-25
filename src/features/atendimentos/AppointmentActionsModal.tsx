@@ -28,7 +28,6 @@ import {
 } from '@/repositories';
 import { planErrorMessage } from '@/features/flags/planErrors';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
-import { comissaoParaLancamento } from '@/features/atendimentos/comissao';
 import { useAppConfig } from '@/stores/appConfig';
 import type {
   AppointmentModel,
@@ -79,11 +78,12 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   const [termos, setTermos] = useState<TermoAssinadoModel[]>([]);
   const [fotos, setFotos] = useState<FotoSessaoModel[]>([]);
   const podeNota = useAuth((s) => s.hasPermissao('financeiro'));
+  const podeCaixa = useAuth((s) => s.hasPermissao('caixa'));
   const [notas, setNotas] = useState<NfseNotaModel[]>([]);
   const [temEvolucao, setTemEvolucao] = useState<boolean | null>(null);
 
   const [statusOpen, setStatusOpen] = useState(false);
-  const [paymentTarget, setPaymentTarget] = useState<'pagar' | 'concluido' | null>(null);
+  const [paymentTarget, setPaymentTarget] = useState<{ target: 'pagar' | 'concluido'; caixaId: string } | null>(null);
   const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [caixaWarn, setCaixaWarn] = useState(false);
@@ -105,15 +105,16 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   const go = (path: string) => { onClose(); navigate(path); };
 
   const changeStatus = async (value: AppointmentStatus) => {
-    // Concluir sem pagamento → coletar pagamento (caixa + PaymentDialog).
-    if (value === 'concluido' && !pago) {
+    // Concluir sem pagamento → coletar pagamento (caixa + PaymentDialog). Sem a
+    // permissão Caixa, conclui e o pagamento fica para quem cuida do caixa (T-10).
+    if (value === 'concluido' && !pago && podeCaixa) {
       await openPayment('concluido');
       return;
     }
     setBusy(true);
     try {
       await appointmentsRepo.updateStatus(ag, value);
-      toast.success('Status atualizado.');
+      toast.success(value === 'concluido' && !pago ? t('agenda.concluidoSemPagamento') : 'Status atualizado.');
       setStatusOpen(false);
       onChanged();
     } catch (e) {
@@ -124,52 +125,39 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   };
 
   const openPayment = async (target: 'pagar' | 'concluido') => {
-    if (!clinicaId) return;
-    const caixa = await caixaRepo.current(clinicaId).catch(() => null);
+    // O dinheiro entra no caixa da clínica do atendimento (T-12).
+    const cid = appointment.clinicaId ?? clinicaId;
+    if (!cid) return;
+    const caixa = await caixaRepo.current(cid).catch(() => null);
     if (!caixa) { setCaixaWarn(true); return; }
     // Sessão de pacote não pago → cobra o valor do pacote (uma vez).
     const ctx = appointment.pacoteContratadoId ? await loadPackagePayCtx(appointment) : null;
     setPkgCtx(ctx && !ctx.alreadyPaid ? ctx : null);
     setStatusOpen(false);
-    setPaymentTarget(target);
+    setPaymentTarget({ target, caixaId: caixa.id });
   };
 
+  // Erro sobe para a janela de pagamento, que continua aberta (T-36).
   const handlePaymentConfirm = async (result: PaymentResult) => {
-    if (!clinicaId || !paymentTarget) return;
-    const caixa = await caixaRepo.current(clinicaId).catch(() => null);
-    // Pagamento de pacote: registra no contrato (uma entrada no caixa; sessões herdam).
-    if (pkgCtx && !pkgCtx.alreadyPaid) {
-      try {
-        await packagesRepo.registerPayment({
-          contratoId: pkgCtx.contract.id,
-          caixaId: caixa?.id ?? null,
-          formaPagamento: result.forma_pagamento,
-          parcelas: result.parcelas,
-          valor: result.valor_total,
-        });
-        if (paymentTarget === 'concluido') await appointmentsRepo.updateStatus(ag, 'concluido');
-        toast.success('Pagamento do pacote lançado.');
-        setPaymentTarget(null);
-        setPkgCtx(null);
-        onChanged();
-      } catch (e) {
-        toast.error(humanizeError(e, 'Erro ao lançar pagamento do pacote.'));
-      }
-      return;
+    if (!paymentTarget) return;
+    const { target, caixaId } = paymentTarget;
+    const concluir = target === 'concluido';
+    if (pkgCtx) {
+      // Pagamento de pacote: registra no contrato (uma entrada no caixa; sessões herdam).
+      await packagesRepo.registerPayment({
+        contratoId: pkgCtx.contract.id,
+        caixaId,
+        pagamento: result,
+        agendamentoId: ag,
+        concluir,
+      });
+      toast.success('Pagamento do pacote lançado.');
+    } else {
+      await appointmentsRepo.receberPagamento({ agendamentoId: ag, caixaId, pagamento: result, concluir });
+      toast.success('Pagamento lançado.');
     }
-    // Sem a comissão o lançamento para; o diálogo de pagamento mostra o erro e fica aberto.
-    const comissao = await comissaoParaLancamento(appointment.profissionalId, appointment.clinicaId ?? clinicaId);
-    await appointmentsRepo.updateStatusOrPayment({
-      appointmentId: ag,
-      newStatus: paymentTarget,
-      appointmentSnapshot: appointment,
-      paymentData: result,
-      descontoAplicadoPor: actorId ?? undefined,
-      activeCaixaId: caixa?.id ?? null,
-      comissaoPercentualProfissional: comissao,
-    });
-    toast.success('Pagamento lançado.');
     setPaymentTarget(null);
+    setPkgCtx(null);
     onChanged();
   };
 
@@ -257,7 +245,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
           <Section title="Ações">
             <div className="grid grid-cols-2 gap-2">
               <ActionBtn icon={<CheckCircle className="h-4 w-4" />} label="Alterar status" onClick={() => setStatusOpen((v) => !v)} />
-              {!pago && (
+              {!pago && podeCaixa && (
                 <ActionBtn
                   icon={<DollarSign className="h-4 w-4" />}
                   label={payInfo.isSinal ? 'Cobrar restante' : 'Lançar pagamento'}

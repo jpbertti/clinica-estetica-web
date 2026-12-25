@@ -133,11 +133,12 @@ BEGIN
     VALUES (c1, cli, 'proprio'), (c1, cli2, 'proprio') ON CONFLICT DO NOTHING;
 
     ALTER TABLE public.produtos DISABLE TRIGGER trg_feature_produtos;
-    INSERT INTO public.produtos (clinica_id, nome, preco_venda, estoque_atual, estoque_minimo, ativo, comissao_percentual)
-    VALUES (c1, 'Sérum Teste Link', 60, 10, 0, true, 10) RETURNING id INTO prod;
+    INSERT INTO public.produtos (clinica_id, nome, preco_venda, estoque_atual, estoque_minimo, ativo)
+    VALUES (c1, 'Sérum Teste Link', 60, 10, 0, true) RETURNING id INTO prod;
     ALTER TABLE public.produtos ENABLE TRIGGER trg_feature_produtos;
 
-    UPDATE public.profissional_clinicas SET permissoes = '{"vender_produtos": true}'::jsonb
+    -- A comissão de produto é a do vínculo da profissional (T-13).
+    UPDATE public.profissional_clinicas SET permissoes = '{"vender_produtos": true}'::jsonb, comissao_produtos_percentual = 10
      WHERE clinica_id = c1 AND profissional_id = p1;
 
     PERFORM public.pagamento_salvar_segredos(c1, 'sandbox', 'chave-asaas-teste', 'token-webhook-teste', 'wh_teste');

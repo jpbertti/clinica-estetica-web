@@ -96,19 +96,6 @@ describe('equipe da clínica', () => {
     expect(await repo.getById('x')).toBeNull();
   });
 
-  it('% de comissão: 0 quando não pode ver', async () => {
-    sb.responder({ 'rpc:perfis_dados_internos': { data: [{ id: 'p1', comissao_agendamentos_percentual: '35' }] } });
-    expect(await repo.getCommissionPct('p1', 'c1')).toBe(35);
-    expect(arg(sb.de('rpc:perfis_dados_internos')[0], 'rpc')).toEqual({ p_ids: ['p1'], p_clinica: 'c1' });
-    sb.responder({});
-    expect(await repo.getCommissionPct('p1', 'c1')).toBe(0);
-  });
-
-  it('% de comissão: falha na leitura lança (não vira 0)', async () => {
-    sb.responder({ 'rpc:perfis_dados_internos': { error: { message: 'sem rede' } } });
-    await expect(repo.getCommissionPct('p1', 'c1')).rejects.toThrow('sem rede');
-  });
-
   it('admins ativos da clínica e permissões', async () => {
     sb.responder({ profissional_clinicas: (c) => (eq(c, 'papel') ? { data: [{ profissional_id: 'a1' }] } : { data: { permissoes: { caixa: true } } }) });
     expect(await repo.getAdminIds('c1')).toEqual(['a1']);

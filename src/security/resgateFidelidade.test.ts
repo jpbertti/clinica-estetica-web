@@ -80,9 +80,11 @@ describe('desfazer o resgate quando a cobrança falha (2.1)', () => {
     expect(fonte).toContain('descontoDaRecompensa(');
   });
 
-  it('o pagamento no balcão desfaz o resgate quando a gravação falha', () => {
+  it('no balcão, os pontos saem no mesmo pedido do pagamento: não há o que desfazer (T-36)', () => {
     const fonte = ler('src/components/dialogs/PaymentDialog.tsx');
-    expect(fonte).toContain('fidelidadeRepo.desfazerResgate(');
+    expect(fonte).toContain('recompensa_id: rewardId || null');
+    expect(fonte).not.toContain('fidelidadeRepo.resgatar(');
+    expect(ler('supabase/migrations/20270123000000_dinheiro_uso_real.sql')).toContain('PERFORM public.fidelidade_resgatar(v.clinica_id');
     // Produto grátis não vira 100% de desconto.
     expect(fonte).not.toMatch(/r\.tipo === 'produto_gratis'\)\s*\{\s*setDescontoTipo\('percentual'\)/);
   });

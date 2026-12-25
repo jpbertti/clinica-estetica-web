@@ -391,6 +391,23 @@ export interface PacoteTemplateModel {
   dataFimPromocao?: string | null;
 }
 
+/** O que a tela de receber pagamento manda para o banco (receber_atendimento e receber_pacote). */
+export interface PagamentoRecebido {
+  valor_original: number;
+  desconto_valor: number;
+  desconto_tipo: 'reais' | 'percentual' | null;
+  desconto_motivo: string | null;
+  valor_total: number;
+  forma_pagamento: FormaPagamento;
+  parcelas: number;
+  convenio_nome: string | null;
+  observacoes: string;
+  /** Cupom conferido na tela: entra junto com o pagamento, com os valores do banco. */
+  cupom_codigo?: string | null;
+  /** Recompensa de fidelidade: os pontos saem junto com o pagamento. */
+  recompensa_id?: string | null;
+}
+
 export interface PacoteContratadoModel {
   id: string;
   clienteId: string;
@@ -413,6 +430,9 @@ export interface PacoteContratadoModel {
   pagoOnline?: boolean;
   /** Sinal pago online, com o restante a receber na clínica (só o servidor grava). */
   valorPagoOnline?: number;
+  /** A cliente cancelou depois de pagar e a clínica ainda não devolveu (T-15). */
+  reembolsoPendente?: boolean;
+  reembolsadoEm?: string | null;
   /** Como a cliente escolheu pagar na contratação. */
   pagamentoEscolha?: 'online' | 'clinica';
   formaPagamento?: string | null;

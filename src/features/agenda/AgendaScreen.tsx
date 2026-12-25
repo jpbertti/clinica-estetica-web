@@ -30,7 +30,6 @@ export function AgendaScreen({ escopo }: { escopo: EscopoAgenda }) {
     clinicaId: clinicaAtivaId,
     userId,
     userTipo,
-    activeCaixaId: agenda.activeCaixaId,
     recarregar: agenda.recarregar,
   });
   const ehAdmin = escopo === 'admin';

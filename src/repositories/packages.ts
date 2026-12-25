@@ -1,7 +1,8 @@
 import { supabase } from '@/lib/supabase';
 import type { Tables } from '@/types/database';
-import type { PacoteContratadoModel, PacoteTemplateModel, UserType } from '@/types/models';
+import type { PacoteContratadoModel, PacoteTemplateModel, PagamentoRecebido, UserType } from '@/types/models';
 import { AppError, unwrap } from '@/lib/appError';
+import { fimDaPromocao, inicioDaPromocao } from '@/utils/promocao';
 
 type TemplateLinha = Omit<Tables<'pacotes_templates'>, 'clinica_id' | 'criado_em' | 'admin_promocao_id' | 'orcamento_id'> & {
   pacote_servicos?: { servico_id: string; quantidade_sessoes: number | null; servicos: { nome: string } | null }[];
@@ -61,6 +62,8 @@ const mapContract = (row: ContratoLinha): PacoteContratadoModel => ({
   pagoEm: row.pago_em,
   pagoOnline: !!row.pago_online,
   valorPagoOnline: Number(row.valor_pago_online ?? 0),
+  reembolsoPendente: !!row.reembolso_pendente,
+  reembolsadoEm: row.reembolsado_em,
   pagamentoEscolha: row.pagamento_escolha === 'online' ? 'online' : 'clinica',
   formaPagamento: row.forma_pagamento,
   parcelas: row.parcelas ?? 1,
@@ -117,22 +120,30 @@ export const packagesRepo = {
    */
   async registerPayment(input: {
     contratoId: string;
-    caixaId: string | null;
-    formaPagamento: string;
-    parcelas: number;
-    valor: number;
+    caixaId: string;
+    pagamento: PagamentoRecebido;
+    /** Sessão de onde a cobrança partiu. */
+    agendamentoId?: string;
+    /** Conclui essa sessão junto. */
+    concluir?: boolean;
   }) {
-    await unwrap(supabase
-      .from('pacotes_contratados')
-      .update({
-        pago: true,
-        pago_em: new Date().toISOString(),
-        caixa_id: input.caixaId,
-        forma_pagamento: input.formaPagamento,
-        parcelas: Math.max(1, input.parcelas),
-        valor_pago: input.valor,
-      })
-      .eq('id', input.contratoId));
+    const { recompensa_id, ...pagamento } = input.pagamento;
+    await unwrap(supabase.rpc('receber_pacote', {
+      p_contrato: input.contratoId,
+      p_caixa: input.caixaId,
+      p_pagamento: { ...pagamento },
+      p_agendamento: input.agendamentoId,
+      p_concluir: input.concluir ?? false,
+      p_recompensa: recompensa_id ?? undefined,
+    }));
+  },
+
+  /**
+   * Registra que a clínica devolveu o dinheiro do pacote que a cliente cancelou:
+   * o banco lança a saída no caixa aberto e tira a pendência.
+   */
+  async registrarReembolso(id: string): Promise<void> {
+    await unwrap(supabase.rpc('registrar_reembolso_pacote', { p_contrato: id }));
   },
 
   /**
@@ -270,8 +281,8 @@ export const packagesRepo = {
         ativo: input.ativo ?? true,
         comissao_percentual: input.comissaoPercentual,
         valor_promocional: input.precoPromocional,
-        data_inicio_promocao: input.dataInicioPromocao,
-        data_fim_promocao: input.dataFimPromocao,
+        data_inicio_promocao: inicioDaPromocao(input.dataInicioPromocao),
+        data_fim_promocao: fimDaPromocao(input.dataFimPromocao),
       })
       .select('*')
       .single());
@@ -309,8 +320,8 @@ export const packagesRepo = {
         ativo: input.ativo,
         comissao_percentual: input.comissaoPercentual,
         valor_promocional: input.precoPromocional,
-        data_inicio_promocao: input.dataInicioPromocao,
-        data_fim_promocao: input.dataFimPromocao,
+        data_inicio_promocao: inicioDaPromocao(input.dataInicioPromocao),
+        data_fim_promocao: fimDaPromocao(input.dataFimPromocao),
       })
       .eq('id', id));
   },

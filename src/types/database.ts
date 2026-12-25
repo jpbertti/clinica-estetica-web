@@ -3988,6 +3988,8 @@ export type Database = {
       }
       pacotes_contratados: {
         Row: {
+          reembolsado_em: string | null
+          reembolso_pendente: boolean
           valor_pago_online: number
           caixa_id: string | null
           cliente_id: string
@@ -4010,6 +4012,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          reembolsado_em?: string | null
+          reembolso_pendente?: boolean
           valor_pago_online?: number
           caixa_id?: string | null
           cliente_id: string
@@ -4031,6 +4035,8 @@ export type Database = {
           pagamento_escolha?: string
         }
         Update: {
+          reembolsado_em?: string | null
+          reembolso_pendente?: boolean
           valor_pago_online?: number
           caixa_id?: string | null
           cliente_id?: string
@@ -5691,6 +5697,29 @@ export type Database = {
         Args: { p_caixa: string; p_motivo: string }
         Returns: undefined
       }
+      receber_atendimento: {
+        Args: {
+          p_agendamento: string
+          p_caixa: string
+          p_concluir?: boolean
+          p_cupom?: string
+          p_pagamento: Json
+          p_recompensa?: string
+        }
+        Returns: number
+      }
+      receber_pacote: {
+        Args: {
+          p_agendamento?: string
+          p_caixa: string
+          p_concluir?: boolean
+          p_contrato: string
+          p_pagamento: Json
+          p_recompensa?: string
+        }
+        Returns: number
+      }
+      registrar_reembolso_pacote: { Args: { p_contrato: string }; Returns: number }
       relatorio_clientes: {
         Args: {
           p_clinica: string

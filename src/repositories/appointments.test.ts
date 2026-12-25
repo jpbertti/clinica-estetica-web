@@ -75,9 +75,9 @@ describe('leitura', () => {
   it('sessões de um pacote em ordem; profissional por período e status', async () => {
     await repo.listByPackageContract('k1');
     expect(chamou(sb.de('agendamentos')[0], 'order', 'sessao_numero', { ascending: true })).toBe(true);
-    await repo.listForProfessionalInRange('p1', 'A', 'B', 'todos');
+    await repo.listForProfessionalInRange('c1', 'p1', 'A', 'B', 'todos');
     expect(eq(sb.de('agendamentos')[1], 'status')).toBeUndefined();
-    await repo.listForProfessionalInRange('p1', 'A', 'B', 'confirmado');
+    await repo.listForProfessionalInRange('c1', 'p1', 'A', 'B', 'confirmado');
     expect(eq(sb.de('agendamentos')[2], 'status')).toBe('confirmado');
   });
 
@@ -116,6 +116,7 @@ describe('escrita', () => {
   });
 
   it('desfazer pagamento: tira caixa, forma, data e comissão', async () => {
+    sb.responder({ agendamentos: { data: [{ id: 'ag1' }] } });
     await repo.markAsUnpaid('ag1');
     expect(arg(sb.de('agendamentos')[0], 'update')).toEqual({
       pago: false,
@@ -134,61 +135,40 @@ describe('escrita', () => {
   });
 });
 
-describe('cobrar e concluir (updateStatusOrPayment)', () => {
-  const appt = { id: 'ag1', pago: false, valorTotal: 200, servicoPreco: 180 } as AppointmentModel;
-  const enviado = () => arg(sb.de('agendamentos')[0], 'update');
+describe('receber, corrigir e desfazer o pagamento', () => {
+  const pagamento = {
+    valor_original: 200, desconto_valor: 50, desconto_tipo: 'reais' as const, desconto_motivo: 'Amiga', valor_total: 150,
+    forma_pagamento: 'pix' as const, parcelas: 1, convenio_nome: null, observacoes: '',
+  };
 
-  it('pagar: marca pago com data, comissão pelo % e caixa aberto', async () => {
-    await repo.updateStatusOrPayment({
-      appointmentId: 'ag1',
-      newStatus: 'pagar',
-      appointmentSnapshot: appt,
-      paymentData: { forma_pagamento: 'pix', valor_total: 150 },
-      activeCaixaId: 'cx1',
-      comissaoPercentualProfissional: 40,
+  it('receber: uma operação só no banco, com cupom e recompensa no mesmo pedido', async () => {
+    await repo.receberPagamento({
+      agendamentoId: 'ag1', caixaId: 'cx1', concluir: true,
+      pagamento: { ...pagamento, cupom_codigo: 'VERAO', recompensa_id: 'r1' },
     });
-    expect(enviado()).toMatchObject({ pago: true, forma_pagamento: 'pix', valor_comissao: 60, caixa_id: 'cx1' });
-    expect(enviado().data_pagamento).toBeTruthy();
-    expect(enviado().status).toBeUndefined();
-  });
-
-  it('já pago: não troca a data do pagamento', async () => {
-    await repo.updateStatusOrPayment({ appointmentId: 'ag1', newStatus: 'pagar', appointmentSnapshot: { ...appt, pago: true } });
-    expect(enviado().data_pagamento).toBeUndefined();
-  });
-
-  it('concluir sem pagamento lançado: marca pago; comissão só com dados de pagamento', async () => {
-    await repo.updateStatusOrPayment({ appointmentId: 'ag1', newStatus: 'concluido', appointmentSnapshot: appt, comissaoPercentualProfissional: 50 });
-    expect(enviado()).toMatchObject({ status: 'concluido', pago: true });
-    expect(enviado().valor_comissao).toBeUndefined();
-  });
-
-  it('concluir com pagamento: comissão sobre o valor do atendimento', async () => {
-    await repo.updateStatusOrPayment({
-      appointmentId: 'ag1',
-      newStatus: 'concluido',
-      appointmentSnapshot: appt,
-      paymentData: { forma_pagamento: 'dinheiro' },
-      comissaoPercentualProfissional: 50,
+    expect(sb.de('agendamentos')).toHaveLength(0);
+    expect(arg(sb.de('rpc:receber_atendimento')[0], 'rpc')).toEqual({
+      p_agendamento: 'ag1', p_caixa: 'cx1', p_pagamento: pagamento, p_concluir: true, p_cupom: 'VERAO', p_recompensa: 'r1',
     });
-    expect(enviado().valor_comissao).toBe(100);
   });
 
-  it('desconto registra quem deu e quando', async () => {
-    await repo.updateStatusOrPayment({
-      appointmentId: 'ag1',
-      newStatus: 'pagar',
-      appointmentSnapshot: appt,
-      paymentData: { desconto_valor: 20 },
-      descontoAplicadoPor: 'adm1',
-    });
-    expect(enviado()).toMatchObject({ desconto_aplicado_por: 'adm1' });
-    expect(enviado().desconto_aplicado_em).toBeTruthy();
+  it('receber: a recusa do banco sobe com o texto dela', async () => {
+    sb.responder({ 'rpc:receber_atendimento': { error: { code: '23514', message: 'Este atendimento já foi pago.' } } });
+    await expect(repo.receberPagamento({ agendamentoId: 'ag1', caixaId: 'cx1', concluir: false, pagamento })).rejects.toThrow('já foi pago');
   });
 
-  it('outros status (ex.: ausente): não mexe em pagamento nem caixa', async () => {
-    await repo.updateStatusOrPayment({ appointmentId: 'ag1', newStatus: 'ausente', appointmentSnapshot: appt, activeCaixaId: 'cx1' });
-    expect(enviado()).toEqual({ status: 'ausente' });
+  it('corrigir: só o que está pago, sem trocar o caixa nem a data, com quem deu o desconto', async () => {
+    sb.responder({ agendamentos: { data: [{ id: 'ag1' }] } });
+    await repo.corrigirPagamento('ag1', { ...pagamento, cupom_codigo: null, recompensa_id: null }, 'adm1');
+    const c = sb.de('agendamentos')[0];
+    expect(arg(c, 'update')).toEqual({ ...pagamento, desconto_aplicado_por: 'adm1', desconto_aplicado_em: expect.any(String) });
+    expect(eq(c, 'pago')).toBe(true);
+  });
+
+  it('nada gravado (outra pessoa mudou antes): dá erro em vez de sucesso', async () => {
+    sb.responder({ agendamentos: { data: [] } });
+    await expect(repo.corrigirPagamento('ag1', pagamento, 'adm1')).rejects.toThrow('Nada foi alterado');
+    await expect(repo.markAsUnpaid('ag1')).rejects.toThrow('Nada foi alterado');
   });
 });
 

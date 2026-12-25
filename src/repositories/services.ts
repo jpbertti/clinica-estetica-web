@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import type { ServiceModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { unwrap } from '@/lib/appError';
+import { fimDaPromocao, inicioDaPromocao } from '@/utils/promocao';
 
 const _consulta = () => supabase.from('servicos').select(SERVICE_SELECT);
 type Linha = QueryData<ReturnType<typeof _consulta>>[number];
@@ -98,8 +99,8 @@ export const servicesRepo = {
         imagem_url: input.imagemUrl,
         ativo: input.ativo ?? true,
         preco_promocional: input.precoPromocional,
-        data_inicio_promocao: input.dataInicioPromocao,
-        data_fim_promocao: input.dataFimPromocao,
+        data_inicio_promocao: inicioDaPromocao(input.dataInicioPromocao),
+        data_fim_promocao: fimDaPromocao(input.dataFimPromocao),
         retorno_dias: input.retornoDias ?? null,
       })
       .select(SERVICE_SELECT)
@@ -119,8 +120,8 @@ export const servicesRepo = {
         imagem_url: input.imagemUrl,
         ativo: input.ativo,
         preco_promocional: input.precoPromocional,
-        data_inicio_promocao: input.dataInicioPromocao,
-        data_fim_promocao: input.dataFimPromocao,
+        data_inicio_promocao: inicioDaPromocao(input.dataInicioPromocao),
+        data_fim_promocao: fimDaPromocao(input.dataFimPromocao),
         retorno_dias: input.retornoDias,
       })
       .eq('id', id));

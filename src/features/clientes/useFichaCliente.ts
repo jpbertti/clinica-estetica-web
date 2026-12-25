@@ -98,9 +98,7 @@ export function useFichaCliente({
     await packagesRepo.registerPayment({
       contratoId: contrato.id,
       caixaId: caixa.id,
-      formaPagamento: result.forma_pagamento,
-      parcelas: result.parcelas,
-      valor: result.valor_total,
+      pagamento: result,
     });
     toast.success(t('clienteDetalhe.pkgPaymentReceived'));
     dispatch({ type: 'pacotePago' });
@@ -132,10 +130,28 @@ export function useFichaCliente({
     }
   };
 
+  // A clínica devolveu o dinheiro de um pacote que a cliente cancelou (T-15).
+  const registrarReembolso = async (contrato: PacoteContratadoModel) => {
+    const ok = await confirmar({
+      title: t('clienteDetalhe.pkgRefundTitle'),
+      message: t('clienteDetalhe.pkgRefundMsg'),
+      confirmLabel: t('clienteDetalhe.pkgRefundConfirm'),
+    });
+    if (!ok) return;
+    try {
+      await packagesRepo.registrarReembolso(contrato.id);
+      toast.success(t('clienteDetalhe.pkgRefunded'));
+      dispatch({ type: 'fecharPacote' });
+      await load();
+    } catch (e) {
+      toast.error(humanizeError(e, t('comum.updateError')));
+    }
+  };
+
   /** Leva para o horário da próxima sessão livre do pacote. */
   const agendarSessao = (contrato: PacoteContratadoModel) => {
     if (estado.client && contrato.template) void agendar({ cliente: estado.client, pacote: contrato.template, contrato });
   };
 
-  return { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote, agendarSessao };
+  return { estado, dispatch, load, openPackage, handlePackagePayment, copy, cancelarPacote, registrarReembolso, agendarSessao };
 }
