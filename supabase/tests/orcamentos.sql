@@ -546,10 +546,10 @@ INSERT INTO _ctx SELECT 'tok_plano', pg_temp.token(pg_temp.id('o_plano'));
 
 -- O plano da clínica perde o recurso (só nesta transação).
 CREATE TEMP TABLE _plano_antes AS
-SELECT pa.id, pa.recursos FROM public.planos_assinatura pa
+SELECT pa.id, pa.recursos_codigos FROM public.planos_assinatura pa
   JOIN public.assinaturas_clinicas ac ON ac.plano_id = pa.id
  WHERE ac.clinica_id = pg_temp.id('c1');
-UPDATE public.planos_assinatura SET recursos = '["Agenda online"]'::jsonb WHERE id IN (SELECT id FROM _plano_antes);
+UPDATE public.planos_assinatura SET recursos_codigos = '{}' WHERE id IN (SELECT id FROM _plano_antes);
 
 SELECT pg_temp.como(pg_temp.id('p1'));
 SELECT pg_temp.ok('G1 sem o recurso no plano, não se monta, não se envia e não se duplica orçamento',
@@ -566,7 +566,7 @@ RESET ROLE;
 SELECT pg_temp.dono();
 SELECT pg_temp.ok('G3 e o contrato do plano de tratamento nasce',
     (SELECT pacote_contratado_id IS NOT NULL FROM public.orcamentos WHERE id = pg_temp.id('o_plano')));
-UPDATE public.planos_assinatura pa SET recursos = a.recursos FROM _plano_antes a WHERE pa.id = a.id;
+UPDATE public.planos_assinatura pa SET recursos_codigos = a.recursos_codigos FROM _plano_antes a WHERE pa.id = a.id;
 
 -- ---------------------------------------------------------------------------
 -- X. Exclusão da conta da cliente

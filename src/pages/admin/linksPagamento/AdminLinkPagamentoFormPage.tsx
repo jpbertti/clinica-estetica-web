@@ -46,6 +46,7 @@ import { humanizeError } from '@/lib/errors';
 import { dataHoraBR, mascaraTelefone, moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { cn } from '@/lib/cn';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const ValorLivre = iconeSistema('valor-livre');
 const Adicionar = iconeSistema('adicionar');
@@ -163,6 +164,7 @@ export default function AdminLinkPagamentoFormPage() {
     setErros(e);
     if (Object.values(e).some(Boolean)) {
       toast.error(t('link.erroConfira'));
+      focarPrimeiroErro();
       return;
     }
     setSalvando(true);
@@ -388,7 +390,7 @@ export default function AdminLinkPagamentoFormPage() {
                 ))}
               </ul>
             )}
-            {erros.itens && <p className="mt-2 text-sm text-status-error">{t(erros.itens)}</p>}
+            {erros.itens && <p data-erro className="mt-2 text-sm text-status-error">{t(erros.itens)}</p>}
           </div>
         </section>
 
@@ -412,7 +414,7 @@ export default function AdminLinkPagamentoFormPage() {
                   </label>
                 )}
               </div>
-              {erros.formas && <p className="mt-1 text-sm text-status-error">{t(erros.formas)}</p>}
+              {erros.formas && <p data-erro className="mt-1 text-sm text-status-error">{t(erros.formas)}</p>}
             </fieldset>
             <div className="grid gap-3 sm:grid-cols-2">
               {cartao && (

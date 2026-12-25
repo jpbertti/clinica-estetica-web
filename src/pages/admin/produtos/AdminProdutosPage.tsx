@@ -377,7 +377,7 @@ export default function AdminProdutosPage() {
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="text" onClick={() => setClosedCaixaOpen(false)}>{t('comum.fechar')}</Button>
-            <Button onClick={() => navigate('/admin/caixa')}>{t('agenda.openCash')}</Button>
+            <Button onClick={() => navigate(isProf ? '/profissional/caixa' : '/admin/caixa')}>{t('agenda.openCash')}</Button>
           </div>
         }
       >
@@ -568,12 +568,14 @@ function SellProductModal({
         <div className="flex items-center gap-3">
           <button type="button"
             onClick={() => setQty((v) => Math.max(1, v - 1))}
+            aria-label={t('produtos.menosUm')}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-bg-card text-primary hover:bg-bg"
           >
             <Minus className="h-4 w-4" />
           </button>
           <input
             type="number"
+            aria-label={t('comum.quantidade')}
             min={1}
             max={product.estoqueAtual}
             value={qty}
@@ -582,6 +584,7 @@ function SellProductModal({
           />
           <button type="button"
             onClick={() => setQty((v) => Math.min(product.estoqueAtual, v + 1))}
+            aria-label={t('produtos.maisUm')}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-divider bg-bg-card text-primary hover:bg-bg"
           >
             <Plus className="h-4 w-4" />
@@ -592,8 +595,8 @@ function SellProductModal({
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <label className="label">{t('clienteDetalhe.paymentMethod')}</label>
-            <select value={forma} onChange={(e) => setForma(e.target.value)} className="input-field">
+            <label className="label" htmlFor="venda-forma">{t('clienteDetalhe.paymentMethod')}</label>
+            <select id="venda-forma" value={forma} onChange={(e) => setForma(e.target.value)} className="input-field">
               <option value="dinheiro">{t('formaPagamento.dinheiro')}</option>
               <option value="pix">{t('formaPagamento.pix')}</option>
               <option value="cartao_debito">{t('formaPagamento.cartao_debito')}</option>
@@ -603,8 +606,8 @@ function SellProductModal({
           </div>
           {forma === 'cartao_credito' && (
             <div>
-              <label className="label">{t('produtos.installments')}</label>
-              <select value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
+              <label className="label" htmlFor="venda-parcelas">{t('produtos.installments')}</label>
+              <select id="venda-parcelas" value={parcelas} onChange={(e) => setParcelas(Number(e.target.value))} className="input-field">
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
                     {n}x {n > 1 ? `de ${moeda(total / n)}` : `de ${moeda(total)}`}
@@ -628,8 +631,9 @@ function SellProductModal({
             </button>
           </div>
           <div className="md:col-span-2">
-            <label className="label">{t('produtos.sellerProfessional')}</label>
+            <label className="label" htmlFor="venda-profissional">{t('produtos.sellerProfessional')}</label>
             <select
+              id="venda-profissional"
               value={profissionalId}
               onChange={(e) => setProfissionalId(e.target.value)}
               className="input-field"

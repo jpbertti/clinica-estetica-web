@@ -9,7 +9,6 @@ import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useProfBack } from '@/components/common/ProfBackButton';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { MoneyInput } from '@/components/ui/MoneyInput';
@@ -23,6 +22,8 @@ import { PixIcon } from '@/components/icons/MarcaIcons';
 import { humanizeError } from '@/lib/errors';
 import { errosSangria } from '@/utils/validacao';
 import type { ContaCaixa } from '@/repositories/caixa';
+import { focarPrimeiroErro } from '@/lib/focarErro';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 const Dinheiro = iconeSistema('dinheiro');
 const Cartao = iconeSistema('cartao');
@@ -98,6 +99,7 @@ export default function AdminCaixaPage() {
   const [openModal, setOpenModal] = useState<'open' | 'close' | 'sangria' | null>(null);
 
   const { data, isLoading: loading, refetch } = useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: ['admin', 'caixa', clinicaAtivaId],
     enabled: !!clinicaAtivaId,
     queryFn: async () => {
@@ -602,7 +604,7 @@ function SangriaModal({
             onClick={async () => {
               const novos = errosSangria({ valor, motivo });
               setErros(novos);
-              if (Object.keys(novos).length) return;
+              if (Object.keys(novos).length) return focarPrimeiroErro();
               setSaving(true);
               try {
                 await onConfirm({ valor, motivo: motivo.trim(), meio });

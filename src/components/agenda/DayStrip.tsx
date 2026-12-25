@@ -89,6 +89,12 @@ export function DayStrip({
         {days.map((day) => {
           const sel = sameDay(day, value);
           const off = isUnavailable?.(day) ?? false;
+          // Nome por extenso para o leitor de tela; "qui 24" fica só para os olhos.
+          const nome = (
+            <span className="sr-only">
+              {day.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}
+            </span>
+          );
           if (bloqueado(day) && !sel) {
             // Reserva: dia passado ou sem vaga fica apagado e não responde ao toque.
             return (
@@ -96,13 +102,13 @@ export function DayStrip({
                 key={day.toDateString()}
                 type="button"
                 disabled
-                aria-label={day.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}
-                className="flex h-16 flex-col items-center justify-center rounded-2xl border border-transparent text-ink-muted/50"
+                className="relative flex h-16 flex-col items-center justify-center rounded-2xl border border-transparent text-ink-muted/50"
               >
-                <span className="text-xs font-semibold">
+                {nome}
+              <span aria-hidden className="text-xs font-semibold">
                   {day.toLocaleDateString(lang, { weekday: 'short' }).replace('.', '').slice(0, 3)}
                 </span>
-                <span className="num text-lg font-bold leading-tight line-through decoration-1">{day.getDate()}</span>
+                <span aria-hidden className="num text-lg font-bold leading-tight line-through decoration-1">{day.getDate()}</span>
               </button>
             );
           }
@@ -112,9 +118,8 @@ export function DayStrip({
               type="button"
               onClick={() => onChange(day)}
               aria-pressed={sel}
-              aria-label={day.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}
               className={cn(
-                'press flex h-16 flex-col items-center justify-center rounded-2xl border transition-colors duration-fast',
+                'press relative flex h-16 flex-col items-center justify-center rounded-2xl border transition-colors duration-fast',
                 sel
                   ? off
                     ? 'border-status-error bg-status-error text-white'
@@ -124,10 +129,11 @@ export function DayStrip({
                     : 'border-divider bg-bg-card text-primary hover:bg-bg',
               )}
             >
-              <span className="text-xs font-semibold">
+              {nome}
+              <span aria-hidden className="text-xs font-semibold">
                 {day.toLocaleDateString(lang, { weekday: 'short' }).replace('.', '').slice(0, 3)}
               </span>
-              <span className="num text-lg font-bold leading-tight">{day.getDate()}</span>
+              <span aria-hidden className="num text-lg font-bold leading-tight">{day.getDate()}</span>
               {off && !sel ? (
                 <Lock className="h-2.5 w-2.5" aria-hidden />
               ) : (

@@ -205,7 +205,7 @@ export function ActionMenu({
   activeCaixaId: string | null;
 }) {
   const t = useT();
-  const podeLink = useAuth((s) => s.hasPermissao)('financeiro');
+  const podeFinanceiro = useAuth((s) => s.hasPermissao)('financeiro');
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -282,7 +282,7 @@ export function ActionMenu({
                 {t('agendaVisao.addPayment')}
               </MenuItem>
               {/* Link de pagamento: cobra o que falta pelo Pix ou cartão (14.3); sessão de pacote fica de fora. */}
-              {podeLink && !appt.pacoteContratadoId && (
+              {podeFinanceiro && !appt.pacoteContratadoId && (
                 <MenuItem icon={<CopiarLinkMenu className="h-4 w-4 text-primary" />} onClick={() => handle('link_pagamento')}>
                   {t('agendaVisao.linkPagamento')}
                 </MenuItem>
@@ -326,9 +326,11 @@ export function ActionMenu({
               {t('agendaVisao.printReceipt')}
             </MenuItem>
           )}
-          <MenuItem icon={<NfeMenu className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
-            {t('agendaVisao.nfse')}
-          </MenuItem>
+          {podeFinanceiro && (
+            <MenuItem icon={<NfeMenu className="h-4 w-4 text-primary" />} onClick={() => handle('nfse')}>
+              {t('agendaVisao.nfse')}
+            </MenuItem>
+          )}
           <div className="my-1 border-t border-divider" />
           <MenuItem icon={<UsuarioMenu className="h-4 w-4" />} onClick={() => handle('ver_cliente')}>
             {t('agendaVisao.viewClient')}
@@ -470,7 +472,7 @@ export function GridCard({
   activeCaixaId,
   showProfessional,
   tone,
-  hideClient,
+  nomeEmCima,
   compacto,
 }: {
   appt: AppointmentModel;
@@ -481,8 +483,8 @@ export function GridCard({
   compacto?: boolean;
   /** Quando definido, colore o card com a cor do profissional. */
   tone?: ProfTone;
-  /** Esconde o rodapé com o cliente (usado no grid multi-profissional). */
-  hideClient?: boolean;
+  /** O nome da cliente logo abaixo do horário (colunas estreitas), e não no rodapé. */
+  nomeEmCima?: boolean;
 }) {
   const t = useT();
   const date = new Date(appt.dataHora);
@@ -494,7 +496,8 @@ export function GridCard({
   return (
     <div
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-xl shadow-card',
+        // `cartao-agenda`: o que cabe depende do tamanho do próprio cartão (index.css).
+        'cartao-agenda flex h-full flex-col overflow-hidden rounded-xl shadow-card',
         compacto ? 'px-2 py-1.5' : 'px-3 py-3',
         !tone && 'border border-primary/10 bg-bg-card'
       )}
@@ -510,31 +513,48 @@ export function GridCard({
             className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-primary"
             style={tone ? { color: tone.text } : undefined}
           >
-            <Clock className="h-3 w-3" />
-            {horaMin(date)}–{horaMin(endDate)}
+            <Clock className="cartao-agenda-relogio h-3 w-3" />
+            <span>
+              {horaMin(date)}
+              <span className="cartao-agenda-fim">–{horaMin(endDate)}</span>
+            </span>
           </span>
-          <StatusBadge appt={appt} />
-          <SeloEvolucaoPendente appt={appt} compacto />
-          <SeloFaltas appt={appt} compacto />
-          <SeloPresenca appt={appt} compacto />
+          <span className="cartao-agenda-selos contents">
+            <StatusBadge appt={appt} />
+            <SeloEvolucaoPendente appt={appt} compacto />
+            <SeloFaltas appt={appt} compacto />
+            <SeloPresenca appt={appt} compacto />
+          </span>
         </div>
         <div className={cn('-mr-1.5 shrink-0', compacto && '-my-1')}>
           <ActionMenu appt={appt} onAction={onAction} activeCaixaId={activeCaixaId} />
         </div>
       </div>
+      {nomeEmCima && (
+        <p
+          className={cn('shrink-0 truncate text-sm font-bold leading-tight text-ink', compacto ? 'mt-0.5' : 'mt-1.5')}
+          title={appt.clienteNome ?? undefined}
+        >
+          {appt.clienteNome ?? t('comum.cliente')}
+        </p>
+      )}
       <p
-        className={cn('line-clamp-2 text-sm font-semibold leading-tight text-primary', compacto ? 'mt-0.5' : 'mt-1.5')}
+        className={cn(
+          'cartao-agenda-servico line-clamp-2 shrink-0 font-semibold leading-tight text-primary',
+          nomeEmCima ? 'mt-0.5 text-xs' : 'text-sm',
+          !nomeEmCima && (compacto ? 'mt-0.5' : 'mt-1.5'),
+        )}
         style={tone ? { color: tone.text } : undefined}
       >
         {appt.servicoNome ?? t('comum.servico')}
       </p>
       {appt.pacoteNome && (
-        <p className={cn('truncate text-xs font-bold text-accent', compacto ? 'mt-0.5' : 'mt-1')}>
+        <p className={cn('cartao-agenda-pacote truncate text-xs font-bold text-accent', compacto ? 'mt-0.5' : 'mt-1')}>
           {appt.pacoteNome}
           {appt.sessaoNumero ? ` · ${t('agendaVisao.session')} ${appt.sessaoNumero}` : ''}
         </p>
       )}
-      {!hideClient && (
+      {!nomeEmCima && (
         <div className={cn('mt-auto flex items-center gap-2', compacto ? 'pt-0.5' : 'pt-2')}>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-medium text-ink">{appt.clienteNome ?? t('comum.cliente')}</p>
@@ -777,7 +797,7 @@ export function MultiProfGridView({
       <div className="table-scroll overflow-x-auto" style={{ scrollbarWidth: 'thin' }}>
         <div className="flex">
           {/* Coluna de horário — fixa à esquerda no swipe */}
-          <div className="sticky left-0 z-20 w-12 flex-shrink-0 border-r border-divider bg-bg-card md:w-16">
+          <div className="sticky left-0 z-10 w-12 flex-shrink-0 border-r border-divider bg-bg-card md:w-16">
             <div className="h-14 border-b border-divider" />
             {Array.from({ length: totalHours + 1 }, (_, i) => (
               <div
@@ -865,7 +885,7 @@ export function MultiProfGridView({
                         onAction={(a) => onAction(a, appt)}
                         activeCaixaId={activeCaixaId}
                         tone={tone}
-                        hideClient
+                        nomeEmCima
                       />
                     </div>
                   ))}

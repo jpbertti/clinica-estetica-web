@@ -2,7 +2,8 @@ import { supabase } from '@/lib/supabase';
 import type { Json, Tables } from '@/types/database';
 import { diaMes, horaMin } from '@/utils/format';
 import { unwrap } from '@/lib/appError';
-import { resumoDasNotas, type ResumoSatisfacao } from '@/features/satisfacao/satisfacao';
+import { todasAsLinhas } from '@/lib/todasAsLinhas';
+import { resumoDaDistribuicao, type Distribuicao, type ResumoSatisfacao } from '@/features/satisfacao/satisfacao';
 
 export interface DashboardStats {
   /** Faturamento total no período = procedimentos + produtos. */
@@ -111,105 +112,32 @@ export const dashboardRepo = {
    * `contas` (categoria `venda_produto`).
    */
   async getStats(clinicaId: string, start: Date, end: Date): Promise<DashboardStats> {
-    const startIso = start.toISOString();
-    const endIso = end.toISOString();
-
-    const [agAg, contas, agPeriodo, clientesRows, avaliacoes, lembretes] = await Promise.all([
-      // Faturamento de procedimentos = atendimentos pagos no período. Filtra
-      // por `data_pagamento` (entrada real de caixa) e por `pago=true`.
-      supabase
-        .from('agendamentos')
-        .select('valor_total')
-        .eq('clinica_id', clinicaId)
-        .eq('pago', true)
-        .not('status', 'in', '(cancelado,ausente,no_show)')
-        .gte('data_pagamento', startIso)
-        .lte('data_pagamento', endIso),
-      // Faturamento de produtos (vendas registradas em `contas`).
-      supabase
-        .from('contas')
-        .select('valor')
-        .eq('clinica_id', clinicaId)
-        .eq('categoria', 'venda_produto')
-        .gte('data_pagamento', startIso)
-        .lte('data_pagamento', endIso),
-      // Agendamentos do período (por data_hora) — tabula status em memória.
-      supabase
-        .from('agendamentos')
-        .select('status')
-        .eq('clinica_id', clinicaId)
-        .gte('data_hora', startIso)
-        .lte('data_hora', endIso),
-      // Base de clientes da clínica: DISTINTOS por cliente (todo o histórico).
-      supabase
-        .from('agendamentos')
-        .select('cliente_id')
-        .eq('clinica_id', clinicaId),
-      // Notas do período (índice de satisfação do cartão).
-      supabase
-        .from('avaliacoes')
-        .select('nota')
-        .eq('clinica_id', clinicaId)
-        .gte('criado_em', startIso)
-        .lte('criado_em', endIso),
-      // Lembretes (WhatsApp) disparados no período.
-      supabase
-        .from('lembretes_log')
-        .select('status')
-        .eq('clinica_id', clinicaId)
-        .gte('criado_em', startIso)
-        .lte('criado_em', endIso),
-    ]);
-
-    const fatProc = (agAg.data ?? []).reduce(
-      (acc: number, r) => acc + Number(r.valor_total ?? 0),
-      0
-    );
-    const fatProd = (contas.data ?? []).reduce(
-      (acc: number, r) => acc + Number(r.valor ?? 0),
-      0
-    );
-
-    // Tabula status dos agendamentos do período.
-    let concluidos = 0, confirmados = 0, cancelados = 0, noShow = 0;
-    for (const r of agPeriodo.data ?? []) {
-      switch (r.status) {
-        case 'concluido': concluidos += 1; break;
-        case 'confirmado': confirmados += 1; break;
-        case 'cancelado': cancelados += 1; break;
-        case 'no_show':
-        case 'ausente': noShow += 1; break;
-      }
-    }
-
-    const satisfacao = resumoDasNotas((avaliacoes.data ?? []).map((r) => Number(r.nota)));
-
-    const totalClientes = new Set(
-      (clientesRows.data ?? []).map((r) => r.cliente_id).filter(Boolean)
-    ).size;
-
-    // Lembretes: enviado/simulado contam como enviados; falha/sem_telefone, não.
-    let lembretesEnviados = 0, lembretesNaoEnviados = 0;
-    for (const r of lembretes.data ?? []) {
-      const s = r.status;
-      if (s === 'enviado' || s === 'simulado') lembretesEnviados += 1;
-      else lembretesNaoEnviados += 1;
-    }
+    // Somado no banco: a API devolve no máximo 1.000 linhas por consulta, e
+    // somar aqui cortava os totais das clínicas com mais movimento.
+    const data = await unwrap(supabase.rpc('painel_resumo', {
+      p_clinica: clinicaId,
+      p_inicio: start.toISOString(),
+      p_fim: end.toISOString(),
+    }));
+    const d = (data ?? {}) as Record<string, unknown>;
+    const n = (k: string) => Number(d[k] ?? 0);
+    const notas = Array.isArray(d.notas) ? d.notas.map(Number) : [];
+    const satisfacao = resumoDaDistribuicao([0, 1, 2, 3, 4].map((i) => notas[i] ?? 0) as Distribuicao);
 
     return {
-      faturamento: fatProc + fatProd,
-      faturamentoProcedimentos: fatProc,
-      faturamentoProdutos: fatProd,
-      totalAtendimentos: (agPeriodo.data ?? []).length,
-      totalClientes,
-      totalProcedimentos: concluidos,
+      faturamento: n('procedimentos') + n('produtos'),
+      faturamentoProcedimentos: n('procedimentos'),
+      faturamentoProdutos: n('produtos'),
+      totalAtendimentos: n('atendimentos'),
+      totalClientes: n('clientes'),
+      totalProcedimentos: n('concluidos'),
       totalAvaliacoes: satisfacao.total,
       satisfacao,
-      confirmados,
-      cancelados,
-      noShow,
-      lembretesEnviados,
-      lembretesNaoEnviados,
+      confirmados: n('confirmados'),
+      cancelados: n('cancelados'),
+      noShow: n('faltas'),
+      lembretesEnviados: n('lembretes_enviados'),
+      lembretesNaoEnviados: n('lembretes_nao_enviados'),
     };
   },
 
@@ -245,16 +173,18 @@ export const dashboardRepo = {
         .order('data_hora', { ascending: false });
       if (opts.statuses && opts.statuses.length) q = q.in('status', opts.statuses);
     }
-    const data = await unwrap(q);
-    return data ?? [];
+    const lista = q.order('id');
+    return todasAsLinhas((de, ate) => lista.range(de, ate));
   },
 
   /** Base de clientes (distintos) com agendamento na clínica. */
   async listClientesBase(clinicaId: string) {
-    const data = await unwrap(supabase
+    const data = await todasAsLinhas((de, ate) => supabase
       .from('agendamentos')
       .select('cliente_id, cliente:perfis!cliente_id(nome_completo, telefone, email)')
-      .eq('clinica_id', clinicaId));
+      .eq('clinica_id', clinicaId)
+      .order('id')
+      .range(de, ate));
     const seen = new Map<string, (typeof data)[number]['cliente']>();
     for (const r of data ?? []) {
       const id = r.cliente_id;
@@ -265,7 +195,7 @@ export const dashboardRepo = {
 
   /** Avaliações do período. */
   async listAvaliacoes(clinicaId: string, start: Date, end: Date) {
-    const data = await unwrap(supabase
+    const data = await todasAsLinhas((de, ate) => supabase
       .from('avaliacoes')
       .select(
         'id, nota, comentario, criado_em, cliente:perfis!cliente_id(nome_completo), profissional:perfis!profissional_id(nome_completo), agendamentos:agendamento_id(data_hora, servicos(nome))',
@@ -273,13 +203,15 @@ export const dashboardRepo = {
       .eq('clinica_id', clinicaId)
       .gte('criado_em', start.toISOString())
       .lte('criado_em', end.toISOString())
-      .order('criado_em', { ascending: false }));
+      .order('criado_em', { ascending: false })
+      .order('id')
+      .range(de, ate));
     return data ?? [];
   },
 
   /** Lembretes (WhatsApp) do período. `enviados` filtra enviado/simulado×falha. */
   async listLembretes(clinicaId: string, start: Date, end: Date, enviados?: boolean) {
-    const data = await unwrap(supabase
+    const data = await todasAsLinhas((de, ate) => supabase
       .from('lembretes_log')
       .select(
         'id, status, telefone, criado_em, erro, agendamento:agendamento_id(data_hora, cliente:perfis!cliente_id(nome_completo), servicos(nome))',
@@ -287,7 +219,9 @@ export const dashboardRepo = {
       .eq('clinica_id', clinicaId)
       .gte('criado_em', start.toISOString())
       .lte('criado_em', end.toISOString())
-      .order('criado_em', { ascending: false }));
+      .order('criado_em', { ascending: false })
+      .order('id')
+      .range(de, ate));
     const rows = data ?? [];
     if (enviados === undefined) return rows;
     return rows.filter((r) => {
@@ -298,14 +232,16 @@ export const dashboardRepo = {
 
   /** Vendas de produtos do período (entradas em `contas`). */
   async listVendasProdutos(clinicaId: string, start: Date, end: Date) {
-    const data = await unwrap(supabase
+    const data = await todasAsLinhas((de, ate) => supabase
       .from('contas')
       .select('id, titulo, descricao, valor, data_pagamento, forma_pagamento, cliente:perfis!cliente_id(nome_completo)')
       .eq('clinica_id', clinicaId)
       .eq('categoria', 'venda_produto')
       .gte('data_pagamento', start.toISOString())
       .lte('data_pagamento', end.toISOString())
-      .order('data_pagamento', { ascending: false }));
+      .order('data_pagamento', { ascending: false })
+      .order('id')
+      .range(de, ate));
     return data ?? [];
   },
 

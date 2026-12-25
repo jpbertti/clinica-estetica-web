@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
-import { onboardingRepo, type OnboardingStatus } from '@/repositories/onboarding';
+import { useQuery } from '@tanstack/react-query';
+import { consultaPrimeirosPassos } from '@/features/painel/consultas';
 import { guiaKey } from '@/lib/guia';
 import { MenuItem, MenuList } from '@/components/ui/MenuList';
 import { useAuth } from '@/stores/auth';
@@ -50,23 +51,11 @@ export function OnboardingChecklist({ clinicaId, acoes }: { clinicaId: string; a
   const navigate = useNavigate();
   const t = useT();
   const userId = useAuth((s) => s.userId);
-  const [status, setStatus] = useState<OnboardingStatus | null>(null);
-  const [fechado, setFechado] = useState(false);
+  const { data: status } = useQuery(consultaPrimeirosPassos(clinicaId));
+  const [fechado, setFechado] = useState(() => lerLocal(dismissKey(clinicaId)) === '1');
 
   useEffect(() => {
-    let cancel = false;
     setFechado(lerLocal(dismissKey(clinicaId)) === '1'); // sem armazenamento: mostra a lista
-    onboardingRepo
-      .getStatus(clinicaId)
-      .then((s) => {
-        if (!cancel) setStatus(s);
-      })
-      .catch(() => {
-        if (!cancel) setStatus(null);
-      });
-    return () => {
-      cancel = true;
-    };
   }, [clinicaId]);
 
   const comPlano = (

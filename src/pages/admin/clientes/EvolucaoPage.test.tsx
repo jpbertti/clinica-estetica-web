@@ -55,7 +55,7 @@ const linhaEvolucao = (over: Record<string, unknown> = {}) => ({
 /** A primeira consulta a evolucoes com agendamento_id é a do atendimento. */
 const ehDoAtendimento = (c: Consulta) => c.chamadas.some((x) => x.m === 'maybeSingle');
 
-function responder(evolucao: unknown, parametrosAnteriores: unknown[] = []) {
+function responder(evolucao: unknown, parametrosAnteriores: unknown[] = [], podeVer = true) {
   sb.responder((c) => {
     if (c.alvo === 'evolucoes') {
       if (ehDoAtendimento(c)) return { data: evolucao };
@@ -64,6 +64,7 @@ function responder(evolucao: unknown, parametrosAnteriores: unknown[] = []) {
     }
     if (c.alvo === 'rpc:salvar_evolucao') return { data: 'ev1' };
     if (c.alvo === 'rpc:adicionar_adendo_evolucao') return { data: 'ad1' };
+    if (c.alvo === 'rpc:pode_ver_prontuario') return { data: podeVer };
     if (c.alvo.startsWith('rpc:')) return {};
     return undefined;
   });
@@ -140,6 +141,7 @@ describe('evolução nova', () => {
       if (r) return r;
       if (c.alvo === 'evolucoes') return { data: ehDoAtendimento(c) ? null : [] };
       if (c.alvo === 'rpc:salvar_evolucao') return { data: 'ev1' };
+      if (c.alvo === 'rpc:pode_ver_prontuario') return { data: true };
       if (c.alvo.startsWith('rpc:')) return {};
       return undefined;
     });
@@ -235,6 +237,15 @@ describe('evolução existente', () => {
     expect(screen.queryByLabelText('Novo adendo')).not.toBeInTheDocument();
   });
 
+  it('quem não atende a cliente vê o aviso, sem formulário (P-07)', async () => {
+    useAuth.setState({ userId: 'p2', clinicaAtivaId: 'c1', isAdmin: () => false } as never);
+    responder(null, [], false);
+    abrir();
+    expect(await screen.findByText('Prontuário restrito')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Salvar evolução' })).not.toBeInTheDocument();
+    expect(arg(sb.de('rpc:pode_ver_prontuario')[0], 'rpc')).toEqual({ p_clinica: 'c1', p_cliente: 'cli1' });
+  });
+
   it('as fotos do atendimento ficam a um toque', async () => {
     const fotos = [
       {
@@ -252,6 +263,7 @@ describe('evolução existente', () => {
       if (c.alvo === 'evolucoes') return ehDoAtendimento(c) ? { data: linhaEvolucao() } : { data: [] };
       if (c.alvo === 'fotos_sessoes') return { data: fotos };
       if (c.alvo === 'storage:antes-depois') return { data: [{ path: 'c1/cli1/fs1/antes.webp', signedUrl: 'https://x/antes.webp' }] };
+      if (c.alvo === 'rpc:pode_ver_prontuario') return { data: true };
       return c.alvo.startsWith('rpc:') ? {} : undefined;
     });
     const t = abrir();

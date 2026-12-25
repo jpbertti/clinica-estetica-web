@@ -239,7 +239,7 @@ export function AtividadesScreen({
 
   return (
     <div className={cn('modal-overlay', instant && '!animate-none')}>
-      <div className={cn('modal-panel max-w-lg bg-bg', instant && '!animate-none')}>
+      <div role="dialog" aria-modal="true" aria-label={t('centralAtividades.activities')} className={cn('modal-panel max-w-lg bg-bg', instant && '!animate-none')}>
         {/* Cabeçalho: fechar, título e ordem */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
@@ -431,7 +431,7 @@ function DetalheAtividade({ atividade, onClose }: { atividade: DashboardAtividad
   const changes = extractChanges(atividade.metadata);
   return (
     <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
-      <div role="presentation" className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={t('centralAtividades.detailTitle')} className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
           <button type="button" onClick={onClose} className="icon-btn" aria-label={t('comum.voltar')} title={t('comum.voltar')}>
             <ArrowLeft className="h-5 w-5" />

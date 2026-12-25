@@ -7,6 +7,7 @@ import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
 import { useT } from '@/i18n';
 import { humanizeError, tipoDoErro } from '@/lib/errors';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 type Erros = Partial<Record<'senha' | 'confirmacao', string>>;
 
@@ -29,7 +30,6 @@ export default function RedefinirSenhaPage() {
   const [error, setError] = useState<string | null>(null);
   const [pronto, setPronto] = useState(false);
 
-  const focarErro = () => requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,7 +42,7 @@ export default function RedefinirSenhaPage() {
     if (!confirmPassword) novos.confirmacao = t('senha.confirmRequired');
     else if (password && password !== confirmPassword) novos.confirmacao = t('senha.mismatchSimple');
     setErros(novos);
-    if (Object.keys(novos).length) return focarErro();
+    if (Object.keys(novos).length) return focarPrimeiroErro();
 
     setLoading(true);
     try {
@@ -55,7 +55,7 @@ export default function RedefinirSenhaPage() {
       // Senha igual à anterior: o próprio Supabase recusa (same_password).
       if (tipoDoErro(err) === 'mesmaSenha') {
         setErros({ senha: t('senha.mustDifferPrev') });
-        focarErro();
+        focarPrimeiroErro();
         return;
       }
       setError(humanizeError(err, t('senha.resetError')));

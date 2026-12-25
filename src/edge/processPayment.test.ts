@@ -297,6 +297,20 @@ describe('process-payment: Pix pendente', () => {
     expect(corpo).toMatchObject({ ok: true, pix: { payload: 'pix-novo' } });
   });
 
+  it('não deu para cancelar a anterior: não cria outra (evita pagamento em dobro)', async () => {
+    asaas.cancelPayment.mockRejectedValueOnce(new Error('Asaas HTTP 400 [DELETE /payments/:id → 400]'));
+    const { corpo, banco } = await chamar({ appointmentId: AG, metodo: 'pix' }, { pendentes: [{ ...pixHoje, criado_em: ONTEM }] });
+    expect(corpo).toMatchObject({ ok: false, code: 'previous_charge_active' });
+    expect(asaas.createPayment).not.toHaveBeenCalled();
+    expect(banco.tabelas.pagamentos_transacoes.find((t) => t.id === 'tx-pix')?.status).toBe('pendente');
+  });
+
+  it('a anterior já não existe no Asaas (404): segue e cria a nova', async () => {
+    asaas.cancelPayment.mockRejectedValueOnce(new Error('Asaas HTTP 404 [DELETE /payments/:id → 404]'));
+    const { corpo } = await chamar({ appointmentId: AG, metodo: 'pix' }, { pendentes: [{ ...pixHoje, criado_em: ONTEM }] });
+    expect(corpo).toMatchObject({ ok: true, pix: { payload: 'pix-novo' } });
+  });
+
   it('valor mudou (desconto aplicado depois): Pix antigo não serve', async () => {
     const { corpo } = await chamar(
       { appointmentId: AG, metodo: 'pix' },

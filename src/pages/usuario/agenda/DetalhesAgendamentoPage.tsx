@@ -67,7 +67,7 @@ export default function DetalhesAgendamentoPage() {
   const { nomeComercial, endereco, cidade, uf, logoUrl, telefoneFixo, whatsapp } = useAppConfig();
   // Contato da clínica DO agendamento (pode diferir da clínica ativa). Sempre
   // exibimos nome, endereço e telefone nos detalhes.
-  const [clinicInfo, setClinicInfo] = useState<{ nome: string | null; endereco: string | null; telefone: string | null; whatsapp: string | null } | null>(null);
+  const [clinicInfo, setClinicInfo] = useState<{ nome: string | null; endereco: string | null; telefone: string | null; whatsapp: string | null; cidade: string | null; uf: string | null; logoUrl: string | null } | null>(null);
   const [showReschedule, setShowReschedule] = useState(false);
   const [reciboOpen, setReciboOpen] = useState(false);
   const [fichas, setFichas] = useState<FichaAnamneseModel[]>([]);
@@ -117,6 +117,9 @@ export default function DetalhesAgendamentoPage() {
           endereco: data.endereco ?? null,
           telefone: data.telefone_fixo || data.whatsapp || null,
           whatsapp: data.whatsapp || data.telefone_fixo || null,
+          cidade: data.cidade ?? null,
+          uf: data.uf ?? null,
+          logoUrl: data.logo_url ?? null,
         });
       })
       // Informativo: sem os dados da clínica a tela segue, mas a falha fica registrada.
@@ -602,11 +605,12 @@ export default function DetalhesAgendamentoPage() {
           formaPagamento={appointment.formaPagamento}
           data={appointment.dataPagamento ?? appointment.dataHora}
           profissionalNome={appointment.profissionalNome}
-          clinicaNome={nomeComercial}
-          logoUrl={logoUrl}
-          endereco={endereco}
-          cidade={cidade}
-          uf={uf}
+          // O recibo é da clínica do atendimento, que pode não ser a que está aberta no app.
+          clinicaNome={nomeClinica_}
+          logoUrl={clinicInfo ? clinicInfo.logoUrl : logoUrl}
+          endereco={clinicInfo ? clinicInfo.endereco : endereco}
+          cidade={clinicInfo ? clinicInfo.cidade : cidade}
+          uf={clinicInfo ? clinicInfo.uf : uf}
         />
       )}
 

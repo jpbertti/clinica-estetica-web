@@ -146,9 +146,10 @@ BEGIN
   FROM public.planos_assinatura WHERE nome = 'Demo (seed)' LIMIT 1;
 
   IF v_plano_id IS NULL THEN
-    INSERT INTO public.planos_assinatura (nome, descricao, preco_mensal, ativo, ordem, recursos)
+    INSERT INTO public.planos_assinatura (nome, descricao, preco_mensal, ativo, ordem, recursos, recursos_codigos)
     VALUES ('Demo (seed)', 'Plano de demonstracao (seed) - acesso total', 0, false, 999,
-            '["Acesso a todos os recursos"]'::jsonb)
+            '["Acesso a todos os recursos"]'::jsonb,
+            ARRAY['nfe', 'pacotes_produtos', 'promocoes_destaque', 'relatorios_avancados', 'multi_clinica', 'api_integracoes'])
     RETURNING id INTO v_plano_id;
   ELSE
     -- Garante que fique inativo (some da vitrine), mesmo se foi criado ativo antes.

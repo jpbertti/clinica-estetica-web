@@ -202,7 +202,7 @@
 .lpn-row time {
   padding-top: 9px;
   font-size: 0.8rem;
-  color: #66746c;
+  color: #55625b;
   font-variant-numeric: tabular-nums;
 }
 .lpn-slot {
@@ -230,7 +230,7 @@
 }
 .lpn-appt .s {
   font-size: 0.8rem;
-  color: #66746c;
+  color: #55625b;
 }
 .lpn-risk {
   background: #fbeedc;
@@ -292,7 +292,7 @@
   border-radius: 14px;
   border: 1.5px dashed var(--lpn-line);
   font-size: 0.85rem;
-  color: #66746c;
+  color: #55625b;
   opacity: 0;
   transition: opacity 250ms var(--lpn-ease);
 }
@@ -341,7 +341,7 @@
 }
 .lpn-wa .top span span {
   font-size: 0.75rem;
-  color: #66746c;
+  color: #55625b;
 }
 .lpn-wa .av {
   display: grid;
@@ -387,7 +387,7 @@
   display: block;
   text-align: right;
   font-size: 0.7rem;
-  color: #66746c;
+  color: #55625b;
 }
 .lpn-wa .typing {
   justify-self: end;

@@ -33,6 +33,7 @@ import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { confirmacaoRepo } from '@/repositories/confirmacao';
 import { podeConfirmarPresenca } from '@/features/confirmacao/confirmacao';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
 const CalendarioConfirmado = iconeSistema('calendario-confirmado');
@@ -100,6 +101,7 @@ export default function AgendaPage() {
   const isStaff = isAdmin() || isProfissional();
 
   const { data: agendaData, isLoading: loading, refetch } = useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: ['cliente', 'agenda', userId],
     enabled: !!userId,
     queryFn: async () => {

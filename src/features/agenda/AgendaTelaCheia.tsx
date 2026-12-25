@@ -314,7 +314,7 @@ function ColunaTelaCheia({
             onAction={(a) => onAction(a, appt)}
             activeCaixaId={activeCaixaId}
             tone={tone}
-            hideClient={!!tone}
+            nomeEmCima
             compacto
           />
         </div>

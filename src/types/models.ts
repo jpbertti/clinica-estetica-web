@@ -548,6 +548,14 @@ export interface ModeloFichaInput {
 }
 
 /** Ficha de anamnese/prontuário, vinculada a um cliente (e opcionalmente a um atendimento). */
+/** Respostas da ficha antes de uma alteração. */
+export interface FichaVersaoModel {
+  id: string;
+  respostas: Record<string, unknown>;
+  alteradoEm: string;
+  alteradoPorNome: string | null;
+}
+
 export interface FichaAnamneseModel {
   id: string;
   clinicaId: string;
@@ -809,7 +817,7 @@ export interface NfseNotaModel {
   clienteNome?: string | null;
 }
 
-export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone';
+export type LembreteStatus = 'simulado' | 'enviado' | 'falha' | 'sem_telefone' | 'enviando';
 
 /** Configuração de lembretes automáticos por clínica. */
 export interface LembretesConfigModel {

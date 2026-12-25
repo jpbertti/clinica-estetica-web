@@ -23,6 +23,8 @@ import { useT } from '@/i18n';
 import { humanizeError, lerErro } from '@/lib/errors';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { diaLocal } from '@/features/evolucao/evolucao';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Adicionar = iconeSistema('adicionar');
 const Cupom = iconeSistema('cupom');
@@ -64,7 +66,7 @@ const VAZIO: Form = {
 const SEM_CUPONS: CupomModel[] = [];
 const SEM_PLANOS: PlanoModel[] = [];
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = () => diaLocal(new Date().toISOString());
 const expirado = (c: CupomModel) => !!c.validade && c.validade.slice(0, 10) < hoje();
 const esgotado = (c: CupomModel) => c.maxUsos != null && c.usos >= c.maxUsos;
 
@@ -364,7 +366,7 @@ function CupomModal({
     if (form.duracao === 'n' && !(cobrancasNum >= 2)) e.cobrancas = t('superCupons.errCharges');
     setErros(e);
     if (Object.keys(e).length) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus());
+      focarPrimeiroErro();
       return;
     }
 
@@ -450,7 +452,7 @@ function CupomModal({
             <div>
               <span className="label">{t('superCupons.value')}</span>
               <MoneyInput value={Number(form.valor) || null} onChange={(v) => set('valor', v == null ? '' : v.toFixed(2))} />
-              {erros.valor && <p className="mt-1 text-xs text-status-error">{erros.valor}</p>}
+              {erros.valor && <p data-erro className="mt-1 text-xs text-status-error">{erros.valor}</p>}
             </div>
           ) : (
             <Input

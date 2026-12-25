@@ -27,9 +27,50 @@ Procedimento de **backup** do banco (Supabase/Postgres) e, principalmente, de
   Ficam de fora só as tabelas internas do Storage de vetores e analytics
   (`storage.buckets_vectors`, `storage.vector_indexes`, `storage.buckets_analytics`),
   que o app não usa e que o usuário `postgres` não grava num projeto novo.
-- **Ainda não é backup:** o teste prova que um dump restaura, mas o dump não é
-  guardado em lugar nenhum. Para ter cópia de verdade, falta o PITR (ou os backups
-  diários do plano Pro) ou guardar o dump fora do GitHub, num lugar privado e criptografado.
+- **Cópia de segurança diária (P-06, dez/2026):** `.github/workflows/backup.yml`
+  guarda o banco **e os arquivos** (fotos, comprovantes, logos) fora do Supabase.
+  Só começa a valer depois da configuração do item 0.1.
+
+### 0.1 Ligar a cópia diária (uma vez só)
+
+1. Crie um bucket **privado** num S3 fora do Supabase (Cloudflare R2 ou Backblaze B2)
+   e uma chave de acesso que só enxergue esse bucket (ler, gravar e apagar).
+2. No Supabase, em Storage → S3 Configuration, crie um par de chaves e anote a região.
+   Essa chave abre todos os arquivos: use só no GitHub.
+3. No GitHub, em Settings → Secrets and variables → Actions, crie os secrets:
+
+   | Secret | O que é |
+   |---|---|
+   | `SUPABASE_S3_REGION`, `SUPABASE_S3_KEY_ID`, `SUPABASE_S3_SECRET` | do passo 2 |
+   | `BACKUP_S3_ENDPOINT` | endereço do destino, com `https://` |
+   | `BACKUP_S3_BUCKET`, `BACKUP_S3_KEY_ID`, `BACKUP_S3_SECRET` | do passo 1 |
+   | `BACKUP_SENHA` | senha longa que criptografa a cópia |
+
+   **Guarde a `BACKUP_SENHA` também fora do GitHub.** Sem ela ninguém abre a cópia.
+4. Actions → *Cópia de segurança* → *Run workflow*. O resumo mostra quantos arquivos foram.
+
+O que fica no destino, tudo criptografado (conteúdo e nomes):
+`banco/<data>.tar.gz` por 30 dias, `arquivos/` com o espelho de hoje e
+`removidos/<data>/` com o que foi apagado ou trocado, também por 30 dias. Uma foto
+apagada a pedido da cliente some da cópia nesse prazo.
+Se mais da metade dos arquivos de um bucket sumir de um dia para o outro, a cópia
+para e avisa, sem mexer no que está guardado.
+
+### 0.2 Restaurar da cópia
+
+Com o `rclone` instalado e as mesmas variáveis no terminal:
+
+```bash
+source scripts/ci/backup-config.sh
+rclone lsf cofre:banco                                  # dumps disponíveis
+rclone copy cofre:banco/2026-12-25.tar.gz .             # baixa um dump (roles, schema e data .sql)
+rclone copy "cofre:arquivos/antes-depois/<clinica>/<cliente>" ./fotos   # só as fotos de uma cliente
+rclone copy cofre:arquivos/antes-depois ./antes-depois  # o bucket inteiro
+```
+
+Fotos voltam para o Supabase com `rclone copy <pasta> origem:antes-depois/...`. Isso
+grava na produção: confira a pasta antes. O banco volta na ordem `roles.sql`,
+`schema.sql`, `data.sql`, sempre num projeto novo (item 4).
 
 ## 1. O que já existe (Supabase)
 

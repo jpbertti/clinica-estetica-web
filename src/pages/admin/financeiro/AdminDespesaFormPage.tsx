@@ -32,6 +32,7 @@ import {
   type Despesa,
   type ErrosDespesa,
 } from '@/features/financeiro/despesas';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 type Pergunta = 'salvar' | 'excluir' | null;
 
@@ -122,7 +123,7 @@ export default function AdminDespesaFormPage() {
       ...(repetir && !editando ? { vezes } : {}),
     });
     setErros(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) return focarPrimeiroErro();
     if (inicial?.serieId && !paga) setPergunta('salvar');
     else void salvar('esta');
   };
@@ -348,6 +349,7 @@ export default function AdminDespesaFormPage() {
               </label>
               <textarea
                 id="despesa-obs"
+                aria-invalid={erros.observacao ? true : undefined}
                 value={observacao}
                 maxLength={500}
                 onChange={(e) => {

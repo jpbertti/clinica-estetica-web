@@ -15,6 +15,7 @@ import { humanizeError } from '@/lib/errors';
 import { ContatoCliente } from './ContatoCliente';
 import { EsperaParaHorarioModal } from './EsperaParaHorarioModal';
 import { quandoCurto } from './confirmacao';
+import { consultaSemConfirmacao } from '@/features/painel/consultas';
 
 const CalendarioHorario = iconeSistema('calendario-horario');
 const CalendarioConfirmado = iconeSistema('calendario-confirmado');
@@ -25,11 +26,7 @@ export function ResumoSemConfirmacao({ clinicaId }: { clinicaId: string }) {
   const qc = useQueryClient();
   const clinicaNome = useAuth((s) => s.getClinicaAtiva()?.nome ?? '');
   const podeEspera = useAuth((s) => s.hasPermissao('lista_espera'));
-  const chave = ['confirmacao', 'sem', clinicaId];
-  const { data, isError } = useQuery({
-    queryKey: chave,
-    queryFn: () => confirmacaoRepo.semConfirmacao(clinicaId),
-  });
+  const { data, isError } = useQuery(consultaSemConfirmacao(clinicaId));
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [liberar, setLiberar] = useState<SemConfirmacao | null>(null);
   const [liberando, setLiberando] = useState(false);
@@ -40,7 +37,7 @@ export function ResumoSemConfirmacao({ clinicaId }: { clinicaId: string }) {
   }
 
   const atualizar = () => {
-    void qc.invalidateQueries({ queryKey: chave });
+    void qc.invalidateQueries({ queryKey: consultaSemConfirmacao(clinicaId).queryKey });
     void qc.invalidateQueries({ queryKey: ['appointments'] });
   };
 

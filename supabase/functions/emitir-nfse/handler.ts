@@ -50,10 +50,10 @@ export async function processarNfse(req: Request, deps: DepsNfse): Promise<Respo
   const { data: nota } = await svc.from('nfse_notas').select('*').eq('id', notaId).maybeSingle();
   if (!nota) return fail('nota_nao_encontrada', 'Nota não encontrada.');
 
-  // Só a equipe ativa da clínica; cancelar, só o admin.
+  // Só a equipe ativa da clínica; emitir pede a permissão financeiro, cancelar só o admin.
   const { data: vinculo } = await svc
     .from('profissional_clinicas')
-    .select('papel')
+    .select('papel, permissoes')
     .eq('profissional_id', user.id)
     .eq('clinica_id', nota.clinica_id)
     .eq('ativo', true)
@@ -62,6 +62,9 @@ export async function processarNfse(req: Request, deps: DepsNfse): Promise<Respo
   if (!vinculo || !perfil?.ativo) return fail('forbidden');
   if (acao === 'cancelar' && vinculo.papel !== 'admin') {
     return fail('forbidden', 'Só o administrador da clínica cancela uma nota.');
+  }
+  if (acao === 'emitir' && vinculo.papel !== 'admin' && vinculo.permissoes?.financeiro !== true) {
+    return fail('forbidden', 'Emitir nota fiscal pede a permissão Financeiro.');
   }
 
   const { data: cfg } = await svc.from('nfse_config').select('*').eq('clinica_id', nota.clinica_id).maybeSingle();

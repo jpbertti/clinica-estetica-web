@@ -36,6 +36,7 @@ import { AuthLayout, AuthSucesso, ImagemLateral } from '@/components/auth/AuthLa
 import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { apagarSessao, gravarSessao } from '@/lib/armazenamento';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 function slugify(s: string) {
   return s
@@ -285,9 +286,7 @@ export default function CadastroClinicaPage() {
     setErrors(errs);
     if (Object.keys(errs).length > 0) {
       // O erro já aparece embaixo de cada campo: leva o foco ao primeiro, sem aviso por cima.
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
-      );
+      focarPrimeiroErro();
       return;
     }
     setStep((step + 1) as Step);
@@ -636,7 +635,7 @@ export default function CadastroClinicaPage() {
                     ))}
                   </div>
                   {errors.plano && (
-                    <p className="mt-3 text-sm font-semibold text-status-error">{errors.plano}</p>
+                    <p data-erro className="mt-3 text-sm font-semibold text-status-error">{errors.plano}</p>
                   )}
 
                   {/* Pular a escolha: 30 dias na versão mais completa */}
@@ -830,7 +829,7 @@ function SkipTrialModal({
     d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/ de /g, ' ');
   return (
     <div role="presentation" className="modal-overlay" onClick={onClose}>
-      <div role="presentation" className="modal-panel max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={t('cadastroClinica.skipModalTitle')} className="modal-panel max-w-md overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-soft-gold text-accent">
           <Gift className="h-7 w-7" />
         </div>

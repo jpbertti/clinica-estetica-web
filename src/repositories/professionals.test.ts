@@ -170,27 +170,32 @@ describe('equipe da clínica', () => {
 });
 
 describe('vínculos com serviços e pacotes', () => {
-  it('grava os marcados e só depois remove os desmarcados', async () => {
-    await repo.linkServices('p1', ['s1', 's2']);
+  it('grava os novos, remove os desmarcados e não toca nos que ficaram', async () => {
+    await repo.linkServices('p1', ['s0', 'outra-clinica'], ['s1', 's2', 'outra-clinica']);
     const [upsert, remover] = sb.de('profissional_servicos');
     expect(arg(upsert, 'upsert')).toEqual([
       { profissional_id: 'p1', servico_id: 's1' },
       { profissional_id: 'p1', servico_id: 's2' },
     ]);
     expect(chamou(remover, 'delete')).toBe(true);
-    expect(chamou(remover, 'not', 'servico_id', 'in', '(s1,s2)')).toBe(true);
+    expect(chamou(remover, 'in', 'servico_id', ['s0'])).toBe(true);
   });
 
-  it('nada marcado: remove todos', async () => {
-    await repo.linkPackages('p1', []);
+  it('nada marcado: remove os que estavam', async () => {
+    await repo.linkPackages('p1', ['k1', 'k2'], []);
     const [remover] = sb.de('profissional_pacotes');
     expect(chamou(remover, 'delete')).toBe(true);
-    expect(chamou(remover, 'not')).toBe(false);
+    expect(chamou(remover, 'in', 'pacote_id', ['k1', 'k2'])).toBe(true);
+  });
+
+  it('nada mudou: não grava nada', async () => {
+    await repo.linkServices('p1', ['s1'], ['s1']);
+    expect(sb.de('profissional_servicos')).toHaveLength(0);
   });
 
   it('falha ao gravar: não apaga nada', async () => {
     sb.responder({ profissional_pacotes: (c) => (chamou(c, 'upsert') ? { error: { message: 'x' } } : undefined) });
-    await expect(repo.linkPackages('p1', ['k1'])).rejects.toBeTruthy();
+    await expect(repo.linkPackages('p1', ['k0'], ['k1'])).rejects.toBeTruthy();
     expect(sb.de('profissional_pacotes').some((c) => chamou(c, 'delete'))).toBe(false);
   });
 

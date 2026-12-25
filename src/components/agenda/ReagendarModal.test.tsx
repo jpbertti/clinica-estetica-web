@@ -40,7 +40,7 @@ describe('reagendar', () => {
     const domingo = proximoDomingo();
     render(<ReagendarModal appointment={APPT} title="Novo horário" subtitle="" initialDate={domingo} onClose={() => {}} onConfirm={async () => {}} />);
     await waitFor(() => {
-      const sel = screen.getAllByRole('button', { pressed: true }).find((b) => /segunda/i.test(b.getAttribute('aria-label') ?? ''));
+      const sel = screen.getAllByRole('button', { pressed: true }).find((b) => /segunda/i.test(b.textContent ?? ''));
       expect(sel).toBeTruthy();
     });
     expect(await screen.findByText('Manhã')).toBeInTheDocument();

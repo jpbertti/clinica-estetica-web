@@ -8,6 +8,7 @@ import type {
   PlanoPrecoCicloModel,
 } from '@/types/models';
 import type { CupomValidacao } from '@/repositories/coupons';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 export const CICLOS: CicloCobranca[] = ['mensal', 'semestral', 'anual'];
 export const MESES: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, anual: 12 };
@@ -24,6 +25,7 @@ export type DadosAssinatura = {
 /** Tudo o que as telas de assinatura usam, numa consulta só (cache compartilhado). */
 export function useAssinatura(clinicaId: string | null) {
   return useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: ['admin', 'assinatura', clinicaId],
     enabled: !!clinicaId,
     queryFn: async (): Promise<DadosAssinatura> => {

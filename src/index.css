@@ -68,7 +68,7 @@
   --color-bg: oklch(96.7% var(--cream-c) var(--cream-h));
   --color-card: oklch(100% 0 0);
   --color-ink: oklch(28.9% 0 0);
-  --color-ink-muted: oklch(61.9% calc(var(--green-c) * 0.73) var(--green-h));
+  --color-ink-muted: oklch(51% calc(var(--green-c) * 0.73) var(--green-h));
   --border: rgb(0 0 0 / 0.12);
 }
 
@@ -111,6 +111,23 @@ body {
 }
 
 @layer components {
+  /*
+   * Cartão da agenda: mostra o que cabe no tamanho dele (P-26 da auditoria). Estreito: hora,
+   * nome e serviço. Baixo: hora e nome. O resto continua no menu e na lista.
+   * `!important` porque as classes do Tailwind (contents, line-clamp) vêm depois desta camada.
+   */
+  .cartao-agenda { container: cartao-agenda / size; }
+  @container cartao-agenda (max-width: 140px) {
+    .cartao-agenda-fim, .cartao-agenda-selos, .cartao-agenda-relogio { display: none !important; }
+  }
+  @container cartao-agenda (max-height: 104px) {
+    .cartao-agenda-servico { -webkit-line-clamp: 1 !important; }
+    .cartao-agenda-pacote { display: none !important; }
+  }
+  @container cartao-agenda (max-height: 64px) {
+    .cartao-agenda-servico { display: none !important; }
+  }
+
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 h-12 rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-card transition hover:bg-primary-600 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
   }

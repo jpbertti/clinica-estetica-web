@@ -27,6 +27,7 @@ import { EscolherFotoBiblioteca } from '@/features/biblioteca/EscolherFotoBiblio
 import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { CategoriaFormModal } from '@/components/admin/CategoriaFormModal';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Adicionar = iconeSistema('adicionar');
 const VazioProcedimentos = iconeSistema('vazio-procedimentos');
@@ -162,6 +163,7 @@ export default function AdminAddEditPacotePage() {
     if (valorTotal <= 0) newErrors.valorTotal = t('comum.requiredField');
     if (newErrors.titulo || newErrors.valorTotal) {
       setErrors(newErrors);
+      focarPrimeiroErro();
       return;
     }
     if (links.size === 0) {

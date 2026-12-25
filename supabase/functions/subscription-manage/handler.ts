@@ -17,8 +17,8 @@ import type * as Asaas from '../_shared/asaas.ts';
 import type * as Cupom from '../_shared/cupom.ts';
 import type { SupabaseClient } from '../_shared/tipos.ts';
 import { notifyClinicAdmins, BRL, brDate } from '../_shared/notify.ts';
-import { decidirTroca, precoMensalDaTroca, trocaDePlanoNoGateway } from '../_shared/assinatura.ts';
-import { mensagemPublica } from '../_shared/seguranca.ts';
+import { decidirTroca, encerrarNoGateway, precoMensalDaTroca, trocaDePlanoNoGateway } from '../_shared/assinatura.ts';
+import { MENSAGEM_ERRO_GATEWAY, mensagemPublica } from '../_shared/seguranca.ts';
 
 /** O que a função usa de fora: index.ts liga o de verdade, os testes ligam falsos. */
 export type DepsGerenciar = {
@@ -85,13 +85,32 @@ export async function gerenciarAssinatura(body: Partial<Corpo>, deps: DepsGerenc
   const trocaAguardando = async () => {
     const { data } = await svc
       .from('assinaturas_trocas')
-      .select('id, tipo, gateway_payment_id, valor_ciclo_de, ciclo_de')
+      .select('id, tipo, gateway_payment_id, gateway_subscription_id, valor_ciclo_de, ciclo_de, cupom')
       .eq('clinica_id', clinicaId)
       .eq('status', 'aguardando')
       .maybeSingle();
     return data as
-      | { id: string; tipo: string; gateway_payment_id: string | null; valor_ciclo_de: number | null; ciclo_de: string | null }
+      | {
+          id: string;
+          tipo: string;
+          gateway_payment_id: string | null;
+          gateway_subscription_id: string | null;
+          valor_ciclo_de: number | null;
+          ciclo_de: string | null;
+          cupom: { id: string } | null;
+        }
       | null;
+  };
+  // Contratação não paga: some do Asaas, das faturas em aberto e devolve o cupom.
+  const desfazerContratacao = async (tr: NonNullable<Awaited<ReturnType<typeof trocaAguardando>>>) => {
+    if (tr.gateway_subscription_id && apiKey && !(await encerrarNoGateway(asaas, ambiente, apiKey, tr.gateway_subscription_id))) {
+      return false;
+    }
+    if (tr.gateway_payment_id) {
+      await svc.from('assinaturas_faturas').update({ status: 'cancelado' }).eq('gateway_payment_id', tr.gateway_payment_id).in('status', ['pendente', 'vencido']);
+    }
+    if (tr.cupom?.id) await svc.rpc('fn_cupom_plataforma_devolver', { p_clinica_id: clinicaId, p_cupom_id: tr.cupom.id });
+    return true;
   };
 
   try {
@@ -291,15 +310,18 @@ export async function gerenciarAssinatura(body: Partial<Corpo>, deps: DepsGerenc
       const tr = await trocaAguardando();
       if (!tr) return fail('no_pending_change', 'Não há troca de plano em andamento.');
 
-      if (tr.tipo === 'upgrade' && tr.gateway_payment_id && apiKey) {
+      if (tr.tipo !== 'agendada' && tr.gateway_payment_id && apiKey) {
         // Já pago: o webhook aplica a troca em instantes; não dá mais para desistir.
         try {
           const p = await asaas.getPayment(ambiente, apiKey, tr.gateway_payment_id);
           if (isPaidStatus(String(p.status ?? ''))) {
-            return fail('change_already_paid', 'O pagamento da diferença já foi recebido. A troca será aplicada em instantes.');
+            return fail('change_already_paid', 'O pagamento já foi recebido. O plano muda em instantes.');
           }
         } catch { /* segue para cancelar */ }
-        await asaas.cancelPayment(ambiente, apiKey, tr.gateway_payment_id).catch(() => {});
+        if (tr.tipo === 'upgrade') await asaas.cancelPayment(ambiente, apiKey, tr.gateway_payment_id).catch(() => {});
+      }
+      if (tr.tipo === 'contratacao' && !(await desfazerContratacao(tr))) {
+        return fail('gateway_error', MENSAGEM_ERRO_GATEWAY);
       }
 
       if (tr.tipo === 'agendada' && subId && apiKey && ass.ciclo && tr.valor_ciclo_de != null) {
@@ -367,14 +389,22 @@ export async function gerenciarAssinatura(body: Partial<Corpo>, deps: DepsGerenc
     // ---------------------------------------------------------------- cancel
     if (action === 'cancel') {
       if (ass.status === 'cancelada') return fail('already_canceled');
-      if (apiKey && subId) {
-        try { await asaas.cancelSubscription(ambiente, apiKey, subId); } catch { /* best-effort */ }
-      }
-      // A troca que aguardava deixa de valer (e a cobrança da diferença some).
+      // Primeiro o que aguardava pagamento (contratação ou diferença): se a cobrança
+      // continuar viva no Asaas, a cliente ainda poderia pagar por um plano cancelado.
       const tr = await trocaAguardando();
       if (tr) {
-        if (tr.gateway_payment_id && apiKey) await asaas.cancelPayment(ambiente, apiKey, tr.gateway_payment_id).catch(() => {});
+        const desfeita = tr.tipo === 'contratacao'
+          ? await desfazerContratacao(tr)
+          : !tr.gateway_payment_id || !apiKey || (await encerrarNoGateway(asaas, ambiente, apiKey, tr.gateway_payment_id));
+        if (!desfeita) {
+          return fail('gateway_error', 'Não foi possível cancelar a cobrança agora. Nada mudou na assinatura. Tente de novo em alguns minutos.');
+        }
         await svc.from('assinaturas_trocas').update({ status: 'cancelada' }).eq('id', tr.id).eq('status', 'aguardando');
+      }
+      // Sem a confirmação do Asaas, a assinatura não é dada como cancelada: a
+      // recorrência continuaria cobrando sem ninguém saber.
+      if (apiKey && subId && !(await encerrarNoGateway(asaas, ambiente, apiKey, subId))) {
+        return fail('gateway_error', 'Não foi possível cancelar a cobrança agora. A assinatura continua ativa. Tente de novo em alguns minutos.');
       }
       const acessoAte: string | null = ass.proximo_vencimento ?? ass.trial_ate ?? null;
       // status='cancelada' já; o acesso (clinicas.ativo) segue até o fim do período

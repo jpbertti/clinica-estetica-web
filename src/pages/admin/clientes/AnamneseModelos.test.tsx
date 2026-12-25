@@ -4,6 +4,7 @@
 // - Celular já vem formatado na ficha nova.
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
@@ -18,6 +19,7 @@ vi.mock('@/repositories', async (orig) => {
   };
 });
 
+import { sb } from '@/test/supabaseMock';
 import { useAuth } from '@/stores/auth';
 import { SectionCard } from '@/features/anamnese/components/SectionCard';
 import { SectionEditor } from '@/features/anamnese/editor/SectionEditor';
@@ -40,13 +42,16 @@ describe('anamnese e modelos de ficha', () => {
   });
 
   it('ficha nova: rótulos em sobretítulo, nome em Playfair verde e celular formatado', async () => {
+    sb.responder({ 'rpc:pode_ver_prontuario': { data: true } });
     useAuth.setState({ clinicaAtivaId: 'c1', userId: 'a1', userTipo: 'admin' } as never);
     render(
-      <MemoryRouter initialEntries={['/admin/clientes/k1/anamnese/nova?modelo=m1']}>
-        <Routes>
-          <Route path="/admin/clientes/:id/anamnese/:fichaId" element={<AnamneseFichaPage />} />
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/admin/clientes/k1/anamnese/nova?modelo=m1']}>
+          <Routes>
+            <Route path="/admin/clientes/:id/anamnese/:fichaId" element={<AnamneseFichaPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     );
     const nome = await screen.findByText('Maria Lima', { selector: 'dd' });
     expect(nome).toHaveClass('font-display', 'font-bold', 'text-primary');

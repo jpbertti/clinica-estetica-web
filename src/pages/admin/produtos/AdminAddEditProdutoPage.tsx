@@ -26,6 +26,7 @@ import { humanizeError } from '@/lib/errors';
 import { estoqueValido } from '@/utils/validacao';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 interface LocationState {
   product?: ProductModel;
@@ -105,6 +106,7 @@ export default function AdminAddEditProdutoPage() {
     if (!estoqueValido(estoqueMinimo)) newErrors.estoqueMin = t('produtoForm.errStock');
     if (Object.values(newErrors).some(Boolean)) {
       setErrors(newErrors);
+      focarPrimeiroErro();
       return;
     }
     setSaving(true);

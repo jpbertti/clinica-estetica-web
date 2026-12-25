@@ -177,7 +177,7 @@ export function UserNotificationsModal({
 
   return (
     <div className={cn('modal-overlay', instant && '!animate-none')}>
-      <div className={cn('modal-panel max-w-lg bg-bg', instant && '!animate-none')}>
+      <div role="dialog" aria-modal="true" aria-label={t('comum.notificacoes')} className={cn('modal-panel max-w-lg bg-bg', instant && '!animate-none')}>
         {/* Header */}
         <div className="px-4 pt-4">
           <div className="flex items-center justify-between">
@@ -423,7 +423,7 @@ function DetalheNotificacao({ n, onClose, onSair }: { n: NotificationModel; onCl
 
   return (
     <div role="presentation" className="modal-overlay z-[60]" onClick={onClose}>
-      <div role="presentation" className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={t('notificacoesUsuario.detailTitle')} className="modal-panel max-w-lg bg-bg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-4">
           <button type="button" onClick={onClose} className="icon-btn" aria-label={t('comum.voltar')} title={t('comum.voltar')}>
             <ArrowLeft className="h-5 w-5" />

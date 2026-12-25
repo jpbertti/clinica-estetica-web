@@ -1,20 +1,17 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { fmtData } from '@/pages/admin/assinatura/assinaturaDados';
 import { IconeFormaPagamento } from '@/pages/admin/assinatura/IconeFormaPagamento';
 import { MenuItem, MenuList } from '@/components/ui/MenuList';
 import { useI18n, useT } from '@/i18n';
+import { consultaMeuPlano } from '@/features/painel/consultas';
 
 /** Atalho para Meu plano no Painel, no lugar dos primeiros passos depois de fechados. */
 export function AtalhoMeuPlano({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const navigate = useNavigate();
-  const { data: assinatura } = useQuery({
-    queryKey: ['admin', 'assinatura-resumo', clinicaId],
-    queryFn: () => subscriptionsRepo.getByClinica(clinicaId),
-  });
+  const { data: assinatura } = useQuery(consultaMeuPlano(clinicaId));
 
   const quando =
     assinatura?.status === 'trial' && assinatura.trialAte

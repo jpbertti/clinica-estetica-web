@@ -69,6 +69,8 @@ Uma regra para tudo que se lê numa tela: **verde diz o que é; tinta diz quanto
 - Exceções de cor: alerta (âmbar), erro e saída de dinheiro (vermelho), texto sobre fundo escuro (branco) e o cartão da grade da agenda, que usa a cor do status.
 - **Sem travessão (—) em texto visível.** Troque por palavras ou pela pontuação certa: vírgula, ponto, dois-pontos ou parênteses. Valor que falta vira palavra ("Não informado", "Sem dados", "Sem descrição"), nunca um traço sozinho. Vale para telas, impressões, mensagens do WhatsApp, cobranças e textos gravados pelo banco. Comentários no código podem usar. Guarda: `src/theme/travessao.test.ts`.
 
+- **Contraste**: texto de apoio (`ink-muted`) tem pelo menos 4,5:1 no creme, no branco e nos verdes suaves. Não o deixe mais claro nem use `ink-muted/60` em texto que se lê. Guarda: `src/theme/contraste.test.ts`.
+
 ### Paleta (fonte única: `tailwind.config.ts` e `src/theme/tokens.ts`; em OKLCH, ver Ajustes finos)
 
 | Papel | Classe | Constante |
@@ -214,6 +216,7 @@ Uma moldura só para cliente, profissional, admin e super admin: `AppShell` (`co
 - **Foco é sempre verde e de um jeito só**: borda `primary` com halo `ring-[3px] ring-primary/15`, uma linha. Campo não ganha o contorno extra de teclado (`:focus-visible`), e foco nunca é dourado: o dourado claro tem contraste 2,2:1 com o branco, abaixo dos 3:1 que um indicador de foco precisa. Erro troca o verde pelo vermelho (`<Input error>`).
 - Campo com ícone ou botão dentro (senha, busca): `<div className="input-shell"><Icon /><input … /></div>`. O foco vale para o conjunto. O ícone não leva cor própria: fica `ink-muted` parado e verde com o campo em foco (no `<Input leftIcon>` também).
 - Filtro compacto em barra de ferramentas: `input-field input-sm` (40px).
+- **Erro ao salvar leva ao campo**: depois de `setErrors`, chame `focarPrimeiroErro()` (`src/lib/focarErro.ts`). O campo com erro usa `aria-invalid`; aviso de um bloco inteiro (lista de itens) usa `data-erro`.
 - Rótulo acima do campo com `.label`. Os componentes `<Input>` e `<Textarea>` de `components/ui` já fazem tudo isso.
 - Em celular o texto do campo tem 16px, para o iPhone não dar zoom ao tocar.
 

@@ -14,6 +14,8 @@ import { groupByDay, type AgendaBlock, type LunchTime } from '@/components/agend
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useT } from '@/i18n';
+import { useAuth } from '@/stores/auth';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 export type EscopoAgenda = 'admin' | 'profissional';
 export type ViewMode = 'list' | 'grid' | 'monthly';
@@ -56,6 +58,8 @@ export function useAgenda({
 }) {
   const tr = useT();
   const ehAdmin = escopo === 'admin';
+  // A tela de admin também abre para a equipe com permissão de agenda.
+  const veTudo = useAuth((s) => s.isAdmin());
   const chave = ehAdmin ? 'admin' : 'prof';
 
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
@@ -104,6 +108,7 @@ export function useAgenda({
   const profIdsKey = professionals.map((p) => p.id).join(',');
   const multiProfGrid = viewMode === 'grid' && todos;
   const apptQuery = useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: [chave, 'agenda', clinicaId, selectedProfId, dayKey, viewMode, statusFilter, multiProfGrid ? profIdsKey : ''],
     enabled: habilitado,
     queryFn: async () => {
@@ -169,10 +174,13 @@ export function useAgenda({
         );
       }
       // Concluídos sem evolução ganham o aviso (item 11.3). Falhou: segue sem o aviso.
-      const concluidos = appointments.filter((a) => a.status === 'concluido').map((a) => a.id);
+      // Só dos atendimentos cuja evolução esta pessoa pode ver (P-07): dos outros o
+      // banco não devolve nada, e o aviso sairia errado.
+      const veEvolucao = (a: { profissionalId: string | null }) => veTudo || a.profissionalId === userId;
+      const concluidos = appointments.filter((a) => a.status === 'concluido' && veEvolucao(a)).map((a) => a.id);
       if (concluidos.length) {
         const com = await evolucoesRepo.agendamentosComEvolucao(concluidos).catch(() => null);
-        if (com) appointments = appointments.map((a) => ({ ...a, evolucaoPendente: evolucaoPendente(a, com, a.id) }));
+        if (com) appointments = appointments.map((a) => ({ ...a, evolucaoPendente: veEvolucao(a) && evolucaoPendente(a, com, a.id) }));
       }
       // Clientes com faltas ganham o selo (item 13.2). Falhou: segue sem o selo.
       const faltas = await faltasRepo.porCliente(cId, appointments.map((a) => a.clienteId).filter(Boolean)).catch(() => null);

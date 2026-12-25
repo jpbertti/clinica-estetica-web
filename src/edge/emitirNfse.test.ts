@@ -22,6 +22,7 @@ type Cenario = {
   cliente?: Record<string, unknown>;
   ag?: Record<string, unknown>;
   tx?: Record<string, unknown> | null;
+  permissoes?: Record<string, boolean>;
 };
 
 let asaas: {
@@ -70,7 +71,7 @@ function montar(c: Cenario = {}) {
               },
             ],
       profissional_clinicas: [
-        { profissional_id: PROF.id, clinica_id: CLINICA, papel: 'profissional', ativo: true },
+        { profissional_id: PROF.id, clinica_id: CLINICA, papel: 'profissional', ativo: true, permissoes: { financeiro: true, ...(c.permissoes ?? {}) } },
         { profissional_id: ADMIN.id, clinica_id: CLINICA, papel: 'admin', ativo: true },
       ],
       perfis: [
@@ -171,6 +172,14 @@ describe('emitir-nfse: quem pode', () => {
     const { corpo } = await chamar({ notaId: NOTA, acao: 'emitir' }, { usuario: { id: 'de-fora' } });
     expect(corpo.code).toBe('forbidden');
     expect(asaas.criarNota).not.toHaveBeenCalled();
+  });
+
+  it('sem a permissão financeiro não emite; o admin sempre emite', async () => {
+    const sem = await chamar({ notaId: NOTA, acao: 'emitir' }, { permissoes: { financeiro: false } });
+    expect(sem.corpo.code).toBe('forbidden');
+    expect(asaas.criarNota).not.toHaveBeenCalled();
+    const admin = await chamar({ notaId: NOTA, acao: 'emitir' }, { usuario: ADMIN, permissoes: { financeiro: false } });
+    expect(admin.corpo.ok).toBe(true);
   });
 
   it('só o admin cancela', async () => {

@@ -114,7 +114,8 @@ describe('AgendaTelaCheia', () => {
     const a = { ...appt('a1', 'p1', 9, 'Limpeza de pele'), pacoteNome: 'Pacote Facial', sessaoNumero: 2 };
     abrir(agendaFalsa({ appointments: [a] }));
     const coluna = document.querySelectorAll('[data-coluna-tela-cheia]')[0] as HTMLElement;
-    expect(within(coluna).getByText(/09:00–10:00/)).toBeInTheDocument();
+    expect(coluna).toHaveTextContent('09:00–10:00');
+    expect(within(coluna).getByText('Mariana Souza')).toBeInTheDocument();
     expect(within(coluna).getByText('Confirmado')).toBeInTheDocument();
     expect(within(coluna).getByText('Limpeza de pele')).toBeInTheDocument();
     expect(within(coluna).getByText('Pacote Facial · Sessão 2')).toBeInTheDocument();

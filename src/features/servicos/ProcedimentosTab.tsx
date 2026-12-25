@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import type { ServiceModel } from '@/types/models';
+import { cn } from '@/lib/cn';
 import { COLOR_ACCENT, COLOR_PRIMARY, SHADOW_CARD } from '@/theme/tokens';
 import { useT } from '@/i18n';
 import { ServiceCard } from './CartoesServicos';
@@ -53,8 +54,7 @@ export function ProcedimentosTab({
             className="flex h-12 w-full items-center justify-between rounded-[12px] bg-bg-card px-4 text-left border border-primary/10 shadow-card"
           >
             <span
-              className="text-sm font-semibold"
-              style={{ color: categoriaSelecionada ? COLOR_PRIMARY : `${COLOR_PRIMARY}99` }}
+              className={cn('text-sm font-semibold', categoriaSelecionada ? 'text-primary' : 'text-ink-muted')}
             >
               {categoriaSelecionada ?? t('appCliente.svcs.allCategories')}
             </span>

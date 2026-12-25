@@ -1,8 +1,9 @@
 # Configuração da Supabase CLI.
-# Preencha `project_id` com o ref do seu projeto: `supabase link --project-ref <ref>`
-# preenche isto automaticamente.
+# `project_id` é só o nome do ambiente local (dos contêineres do Docker). O projeto
+# de produção não vem daqui: quem escolhe é o `supabase link --project-ref <ref>`,
+# e no deploy, o PROJECT_REF de .github/workflows/deploy.yml.
 
-project_id = "ympcrqylvawtyahwmhqg"
+project_id = "lembre"
 
 [db]
 # Versão major do Postgres: a mesma da produção (projeto lembre, Postgres 17),

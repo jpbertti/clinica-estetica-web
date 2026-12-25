@@ -48,6 +48,7 @@ import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Adicionar = iconeSistema('adicionar');
 
@@ -171,6 +172,7 @@ export default function AdminOrcamentoFormPage() {
     setErros(e);
     if (Object.values(e).some(Boolean)) {
       toast.error(t('orcamento.erroConfira'));
+      focarPrimeiroErro();
       return;
     }
     setSalvando(true);
@@ -346,7 +348,7 @@ export default function AdminOrcamentoFormPage() {
                 ))}
               </ul>
             )}
-            {erros.itens && <p className="mt-2 text-sm text-status-error">{t(erros.itens)}</p>}
+            {erros.itens && <p data-erro className="mt-2 text-sm text-status-error">{t(erros.itens)}</p>}
           </div>
         </section>
 
@@ -478,7 +480,7 @@ export default function AdminOrcamentoFormPage() {
               />
               <p className="mt-1 text-xs text-ink-muted">{t('orcamento.notaInternaDica')}</p>
             </div>
-            {erros.textos && <p className="text-sm text-status-error">{t(erros.textos)}</p>}
+            {erros.textos && <p data-erro className="text-sm text-status-error">{t(erros.textos)}</p>}
           </div>
         </section>
 

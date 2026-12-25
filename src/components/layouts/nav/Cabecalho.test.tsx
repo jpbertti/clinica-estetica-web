@@ -32,8 +32,9 @@ describe('topo: idioma e conta', () => {
       </MemoryRouter>,
     );
     const botao = screen.getByRole('button', { name: /conta/i });
+    expect(botao).toHaveAccessibleName('Menu da conta');
     expect(botao).toHaveClass('rounded-full');
-    expect(botao).toHaveTextContent(/^JP$/);
+    expect(botao).toHaveTextContent(/JP$/);
     await userEvent.click(botao);
     expect(screen.getByText('João Pedro')).toBeInTheDocument();
     expect(screen.getByText('joao.pedro@exemplo.com')).toBeInTheDocument();

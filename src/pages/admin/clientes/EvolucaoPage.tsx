@@ -15,6 +15,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ProntuarioRestrito } from '@/features/clientes/ProntuarioRestrito';
+import { useVeProntuario } from '@/features/clientes/useVeProntuario';
 import { cn } from '@/lib/cn';
 import { humanizeError } from '@/lib/errors';
 import { dataBR, dataHoraBR } from '@/utils/format';
@@ -114,6 +116,7 @@ export default function EvolucaoPage() {
   });
 
   const appt = q.data?.appt ?? null;
+  const semProntuario = useVeProntuario(clinicaId, appt?.clienteId) === false;
   const evolucao = q.data?.evolucao ?? null;
   const [form, setForm] = useState<Form | null>(null);
   const [erroLinha, setErroLinha] = useState<number | null>(null);
@@ -129,6 +132,15 @@ export default function EvolucaoPage() {
       <div className="mx-auto w-full max-w-6xl">
         <PageHeader back={voltar} title={t('evolucao.title')} />
         <EmptyState title={q.isError ? humanizeError(q.error, t('evolucao.loadError')) : t('evolucao.apptNotFound')} />
+      </div>
+    );
+  }
+
+  if (semProntuario) {
+    return (
+      <div className="mx-auto w-full max-w-6xl">
+        <PageHeader back={voltar} title={t('evolucao.title')} />
+        <ProntuarioRestrito />
       </div>
     );
   }

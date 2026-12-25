@@ -19,6 +19,10 @@
 // (semestral/anual em Nx) é uma cobrança avulsa no cartão, também pela página.
 // A confirmação do pagamento (e o cartão usado) chega pelo `asaas-platform-webhook`.
 //
+// No teste grátis, o plano escolhido vale já e a cobrança vence no fim do teste.
+// Fora dele, a contratação fica 'aguardando' em assinaturas_trocas e a assinatura
+// só muda quando o pagamento é confirmado (auditoria de dezembro, P-03).
+//
 // Secrets: ASAAS_PLATFORM_API_KEY, ASAAS_PLATFORM_AMBIENTE (sandbox|producao).
 //
 // A regra está em handler.ts (testada em src/edge/subscriptionCreate.test.ts);
@@ -27,10 +31,12 @@
 import { withAuth } from '../_shared/auth.ts';
 import { comCors } from '../_shared/http.ts';
 import {
+  cancelPayment,
   cancelSubscription,
   createPayment,
   createSubscription,
   findOrCreateCustomer,
+  getPayment,
   getPixQrCode,
   listSubscriptionPayments,
 } from '../_shared/asaas.ts';
@@ -44,7 +50,16 @@ Deno.serve(comCors(withAuth<CorpoCriar>(({ user, asUser, svc, corpo }) =>
     svc,
     apiKey: Deno.env.get('ASAAS_PLATFORM_API_KEY'),
     ambiente: Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox',
-    asaas: { cancelSubscription, createPayment, createSubscription, findOrCreateCustomer, getPixQrCode, listSubscriptionPayments },
+    asaas: {
+      cancelPayment,
+      cancelSubscription,
+      createPayment,
+      createSubscription,
+      findOrCreateCustomer,
+      getPayment,
+      getPixQrCode,
+      listSubscriptionPayments,
+    },
     cupom: { aplicarCupomNaCobranca },
   }),
 )));

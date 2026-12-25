@@ -6,18 +6,21 @@ varre as clínicas com lembretes ativos e dispara as mensagens da janela.
 ## Como funciona
 
 ```
-cron (1x/hora) ──► Edge Function ──► para cada clínica com lembretes ativos:
-                                       acha agendamentos em [agora + antecedência]
+cron (15 em 15 min) ──► Edge Function ──► banco reserva os lembretes da vez
+                                          (lembretes_reservar)
                                        monta a msg a partir do template
                                        adapter.send()  (simulado | evolution | meta)
-                                       grava em lembretes_log (dedupe)
+                                       grava o resultado (lembretes_resultado)
 ```
 
 - **Número central da plataforma**: as credenciais do provedor são envs globais
   da função (Supabase secrets), não por clínica. Cada clínica só controla
   *liga/desliga*, *antecedência* e *texto* (tabela `lembretes_config`).
 - **Dedupe**: `lembretes_log` tem `UNIQUE(agendamento_id)` — cada agendamento
-  recebe no máximo 1 lembrete.
+  recebe no máximo 1 lembrete. A linha é criada antes do envio (`enviando`), então
+  duas execuções ao mesmo tempo não mandam em dobro.
+- **Nova tentativa**: falha do provedor tenta de novo depois de 15 minutos e de
+  1 hora, no máximo 3 vezes. Número recusado (HTTP 400, 404 ou 422) não repete.
 - **Infra agnóstica**: o provedor default é `simulado` — não envia nada, só
   registra no log (`status = 'simulado'`). Você valida tudo sem custo nem risco.
 
@@ -46,13 +49,21 @@ supabase secrets set APP_BASE_URL=https://app.suaclinica.com
 
 Sem `APP_BASE_URL`, o `{{link}}` sai vazio (o resto do lembrete funciona normal).
 
+## WhatsApp oficial (Meta)
+
+Crie um modelo de **utilidade** em português, com as variáveis no corpo nesta ordem:
+`{{1}}` cliente, `{{2}}` clínica, `{{3}}` serviço, `{{4}}` profissional, `{{5}}` data,
+`{{6}}` hora e `{{7}}` link. Exemplo: "Olá, {{1}}! Lembrete da {{2}}: {{3}} com {{4}} em
+{{5}} às {{6}}. Confirme ou cancele em {{7}} até a véspera." Depois da aprovação, ponha o
+nome em `META_TEMPLATE`. Neste provedor vale o texto do modelo, e não o da clínica.
+
 ## Adapters (env `WHATSAPP_PROVIDER`)
 
 | Valor        | Provedor                | Envs necessárias                                            |
 |--------------|-------------------------|------------------------------------------------------------|
 | `simulado`   | Teste (default)         | nenhuma                                                     |
 | `evolution`  | Evolution API (QR code) | `EVOLUTION_URL`, `EVOLUTION_API_KEY`, `EVOLUTION_INSTANCE`  |
-| `meta`       | WhatsApp Cloud (oficial)| `META_TOKEN`, `META_PHONE_ID` *(template p/ envio >24h: TODO)* |
+| `meta`       | WhatsApp Cloud (oficial)| `META_TOKEN`, `META_PHONE_ID`, `META_TEMPLATE` (modelo aprovado). Opcionais: `META_TEMPLATE_LANG` (`pt_BR`), `META_TEMPLATE_PARAMS` (ordem das variáveis do corpo), `META_GRAPH_VERSION` |
 
 Trocar de provedor = trocar a env. Nenhuma mudança de código.
 
@@ -86,10 +97,10 @@ No SQL Editor do Supabase (uma vez):
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
--- Roda de hora em hora
+-- Roda a cada 15 minutos (a migration 20270121000400 já agenda)
 select cron.schedule(
-  'whatsapp-reminders-hourly',
-  '0 * * * *',
+  'lembretes_whatsapp',
+  '*/15 * * * *',
   $$
   select net.http_post(
     url     := 'https://<SEU_PROJECT_REF>.functions.supabase.co/send-whatsapp-reminders',
@@ -103,9 +114,8 @@ select cron.schedule(
 );
 ```
 
-> A largura da janela de busca casa com o intervalo do cron via
-> `REMINDER_WINDOW_MINUTES` (default 60). Se mudar o cron para outro intervalo,
-> ajuste essa env.
+> `REMINDER_WINDOW_MINUTES` (default 60) diz quanto à frente da antecedência cada
+> execução olha. Tem que ser maior que o intervalo do cron.
 
 ## Teste manual
 

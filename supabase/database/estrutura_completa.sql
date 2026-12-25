@@ -26599,3 +26599,2599 @@ $$;
 
 REVOKE ALL ON FUNCTION public.cliente_reagendar_agendamento(UUID, TIMESTAMPTZ) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.cliente_reagendar_agendamento(UUID, TIMESTAMPTZ) TO authenticated;
+
+-- ============================================================================
+-- >>> 20270120000000_caixa_fechado.sql
+-- ============================================================================
+-- ============================================================================
+-- Caixa fechado não muda, e toda mudança fica registrada (auditoria 12/2026, P-02)
+-- ----------------------------------------------------------------------------
+-- Quem tinha só a permissão 'caixa' conseguia, chamando a API direto, alterar
+-- um caixa já fechado, mudar ou apagar lançamentos recebidos e apagar o próprio
+-- caixa, sem deixar rastro. A tela nunca ofereceu isso, mas o banco aceitava.
+--
+-- Agora:
+--   - o caixa fechado não aceita alteração, e ninguém apaga caixa pelo app;
+--   - lançamento de caixa fechado não entra, não muda de valor e não sai, nem
+--     pelas funções do banco (venda, atendimento, despesa);
+--   - pelo app só entra lançamento manual (sangria, entrada ou saída avulsa) em
+--     caixa aberto; ninguém altera nem apaga lançamento direto na tabela;
+--   - abertura e fechamento usam a hora do servidor e quem está logado;
+--   - reabrir é só do admin da clínica, com motivo (reabrir_caixa);
+--   - financeiro_auditoria guarda quem, quando, o valor antigo e o novo.
+--
+-- Os dados que já existem não mudam. Teste: supabase/tests/caixa_fechado.sql
+-- ============================================================================
+
+-- ── 1. Mensagens ────────────────────────────────────────────────────────────
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('caixa.fechado', 'Este caixa já foi fechado. Para mudar algo nele, peça ao admin da clínica para reabrir.'),
+    ('caixa.abertura_fixa', 'Os dados de abertura do caixa não podem ser alterados.'),
+    ('caixa.nao_encontrado', 'Caixa não encontrado.'),
+    ('caixa.reabrir_so_admin', 'Só o admin da clínica pode reabrir um caixa.'),
+    ('caixa.motivo_obrigatorio', 'Conte o motivo para reabrir o caixa (de 3 a 300 letras).'),
+    ('caixa.ja_aberto', 'Já existe um caixa aberto nesta clínica. Feche-o antes de reabrir outro.'),
+    ('caixa.ja_esta_aberto', 'Este caixa já está aberto.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
+-- ── 2. Registro das mudanças ────────────────────────────────────────────────
+-- Sem nome nem descrição de cliente: só o que mudou no dinheiro.
+CREATE TABLE IF NOT EXISTS public.financeiro_auditoria (
+    id          BIGSERIAL PRIMARY KEY,
+    clinica_id  UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    usuario_id  UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    tabela      TEXT NOT NULL CHECK (tabela IN ('caixas', 'contas')),
+    registro_id UUID NOT NULL,
+    caixa_id    UUID,
+    acao        TEXT NOT NULL CHECK (acao IN ('abrir', 'fechar', 'reabrir', 'alterar', 'excluir')),
+    motivo      TEXT,
+    antes       JSONB,
+    depois      JSONB,
+    criado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_financeiro_auditoria_clinica
+    ON public.financeiro_auditoria (clinica_id, criado_em DESC);
+CREATE INDEX IF NOT EXISTS idx_financeiro_auditoria_caixa
+    ON public.financeiro_auditoria (caixa_id, criado_em) WHERE caixa_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_financeiro_auditoria_usuario
+    ON public.financeiro_auditoria (usuario_id) WHERE usuario_id IS NOT NULL;
+
+ALTER TABLE public.financeiro_auditoria ENABLE ROW LEVEL SECURITY;
+-- Só leitura pelo app. Nem a service_role altera ou apaga uma linha.
+REVOKE ALL ON public.financeiro_auditoria FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON public.financeiro_auditoria TO authenticated, service_role;
+REVOKE ALL ON SEQUENCE public.financeiro_auditoria_id_seq FROM PUBLIC, anon, authenticated, service_role;
+
+DROP POLICY IF EXISTS "Auditoria financeira: ler" ON public.financeiro_auditoria;
+CREATE POLICY "Auditoria financeira: ler" ON public.financeiro_auditoria
+    FOR SELECT TO authenticated
+    USING (public.has_permissao(clinica_id, 'financeiro'));
+
+CREATE OR REPLACE FUNCTION public.fn_caixa_retrato(c public.caixas)
+RETURNS JSONB
+LANGUAGE sql IMMUTABLE
+SET search_path = ''
+AS $$
+    SELECT jsonb_build_object('status', c.status, 'saldo_inicial', c.saldo_inicial,
+                              'saldo_final_real', c.saldo_final_real, 'aberto_em', c.aberto_em,
+                              'fechado_em', c.fechado_em, 'usuario_id', c.usuario_id,
+                              'observacoes', c.observacoes);
+$$;
+
+-- Os campos que mudam o total de um caixa ou do financeiro.
+CREATE OR REPLACE FUNCTION public.fn_conta_retrato(c public.contas)
+RETURNS JSONB
+LANGUAGE sql IMMUTABLE
+SET search_path = ''
+AS $$
+    SELECT jsonb_build_object('valor', c.valor, 'tipo_conta', c.tipo_conta,
+                              'status_pagamento', c.status_pagamento, 'categoria', c.categoria,
+                              'forma_pagamento', c.forma_pagamento, 'data_pagamento', c.data_pagamento,
+                              'caixa_id', c.caixa_id, 'clinica_id', c.clinica_id);
+$$;
+
+CREATE OR REPLACE FUNCTION public.trg_auditoria_caixa()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_linha public.caixas := CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+    v_acao  TEXT;
+BEGIN
+    IF TG_OP = 'UPDATE' AND public.fn_caixa_retrato(OLD) = public.fn_caixa_retrato(NEW) THEN
+        RETURN NULL;
+    END IF;
+    -- A clínica inteira está sendo apagada: o registro iria junto.
+    IF NOT EXISTS (SELECT 1 FROM public.clinicas WHERE id = v_linha.clinica_id) THEN
+        RETURN NULL;
+    END IF;
+    v_acao := CASE
+        WHEN TG_OP = 'INSERT' THEN 'abrir'
+        WHEN TG_OP = 'DELETE' THEN 'excluir'
+        WHEN OLD.status = 'aberto' AND NEW.status = 'fechado' THEN 'fechar'
+        WHEN OLD.status = 'fechado' AND NEW.status = 'aberto' THEN 'reabrir'
+        ELSE 'alterar'
+    END;
+    INSERT INTO public.financeiro_auditoria
+        (clinica_id, usuario_id, tabela, registro_id, caixa_id, acao, motivo, antes, depois)
+    VALUES
+        (v_linha.clinica_id, (SELECT id FROM public.perfis WHERE id = auth.uid()), 'caixas', v_linha.id, v_linha.id, v_acao,
+         CASE WHEN v_acao = 'reabrir' THEN NULLIF(current_setting('app.caixa_motivo', true), '') END,
+         CASE WHEN TG_OP <> 'INSERT' THEN public.fn_caixa_retrato(OLD) END,
+         CASE WHEN TG_OP <> 'DELETE' THEN public.fn_caixa_retrato(NEW) END);
+    RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_auditoria_caixa ON public.caixas;
+CREATE TRIGGER trg_auditoria_caixa
+    AFTER INSERT OR UPDATE OR DELETE ON public.caixas
+    FOR EACH ROW EXECUTE FUNCTION public.trg_auditoria_caixa();
+
+-- Só o que já era dinheiro recebido ou pago. A inclusão não entra aqui: a
+-- própria linha de contas guarda quem criou e quando.
+CREATE OR REPLACE FUNCTION public.trg_auditoria_conta()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF OLD.status_pagamento <> 'pago' AND OLD.caixa_id IS NULL THEN
+        RETURN NULL;
+    END IF;
+    IF TG_OP = 'UPDATE' AND public.fn_conta_retrato(OLD) = public.fn_conta_retrato(NEW) THEN
+        RETURN NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.clinicas WHERE id = OLD.clinica_id) THEN
+        RETURN NULL;
+    END IF;
+    INSERT INTO public.financeiro_auditoria
+        (clinica_id, usuario_id, tabela, registro_id, caixa_id, acao, antes, depois)
+    VALUES
+        (OLD.clinica_id, (SELECT id FROM public.perfis WHERE id = auth.uid()), 'contas', OLD.id, OLD.caixa_id,
+         CASE WHEN TG_OP = 'DELETE' THEN 'excluir' ELSE 'alterar' END,
+         public.fn_conta_retrato(OLD),
+         CASE WHEN TG_OP = 'UPDATE' THEN public.fn_conta_retrato(NEW) END);
+    RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_auditoria_conta ON public.contas;
+CREATE TRIGGER trg_auditoria_conta
+    AFTER UPDATE OR DELETE ON public.contas
+    FOR EACH ROW EXECUTE FUNCTION public.trg_auditoria_conta();
+
+-- ── 3. Trava do caixa ───────────────────────────────────────────────────────
+-- Vale para o que chega direto do app (fn_requisicao_do_app); a reabertura
+-- passa pela função reabrir_caixa.
+CREATE OR REPLACE FUNCTION public.trg_guarda_caixa()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+    IF NOT public.fn_requisicao_do_app() THEN
+        RETURN NEW;
+    END IF;
+
+    IF TG_OP = 'INSERT' THEN
+        NEW.status           := 'aberto';
+        NEW.usuario_id       := auth.uid();
+        NEW.aberto_em        := now();
+        NEW.fechado_em       := NULL;
+        NEW.saldo_final_real := NULL;
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status = 'fechado' THEN
+        RAISE EXCEPTION '%', public.msg('caixa.fechado') USING ERRCODE = 'check_violation';
+    END IF;
+    IF (NEW.id, NEW.clinica_id, NEW.usuario_id, NEW.aberto_em, NEW.saldo_inicial)
+       IS DISTINCT FROM (OLD.id, OLD.clinica_id, OLD.usuario_id, OLD.aberto_em, OLD.saldo_inicial) THEN
+        RAISE EXCEPTION '%', public.msg('caixa.abertura_fixa') USING ERRCODE = 'check_violation';
+    END IF;
+    NEW.fechado_em := CASE WHEN NEW.status = 'fechado' THEN now() END;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guarda_caixa ON public.caixas;
+CREATE TRIGGER trg_guarda_caixa
+    BEFORE INSERT OR UPDATE ON public.caixas
+    FOR EACH ROW EXECUTE FUNCTION public.trg_guarda_caixa();
+
+-- Ninguém apaga caixa pelo app.
+DROP POLICY IF EXISTS "Caixa: permissao exclui" ON public.caixas;
+
+-- ── 4. Trava dos lançamentos ────────────────────────────────────────────────
+-- Vale para toda pessoa logada, também por dentro das funções do banco. O
+-- FOR SHARE segura o fechamento do caixa enquanto um lançamento entra nele.
+CREATE OR REPLACE FUNCTION public.trg_guarda_conta_caixa()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_velho  UUID := CASE WHEN TG_OP <> 'INSERT' THEN OLD.caixa_id END;
+    v_novo   UUID := CASE WHEN TG_OP <> 'DELETE' THEN NEW.caixa_id END;
+    v_volta  public.contas := CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+    v_status TEXT;
+BEGIN
+    IF auth.uid() IS NULL OR (v_velho IS NULL AND v_novo IS NULL) THEN
+        RETURN v_volta;
+    END IF;
+    IF TG_OP = 'UPDATE' THEN
+        -- Título, observação e comprovante continuam livres; a categoria de uma
+        -- despesa também, porque não muda o total do caixa.
+        IF public.fn_conta_retrato(OLD) - (CASE WHEN OLD.despesa THEN 'categoria' ELSE '' END)
+           = public.fn_conta_retrato(NEW) - (CASE WHEN OLD.despesa THEN 'categoria' ELSE '' END) THEN
+            RETURN v_volta;
+        END IF;
+    END IF;
+    FOR v_status IN
+        SELECT status FROM public.caixas WHERE id IN (v_velho, v_novo) ORDER BY id FOR SHARE
+    LOOP
+        IF v_status = 'fechado' THEN
+            RAISE EXCEPTION '%', public.msg('caixa.fechado') USING ERRCODE = 'check_violation';
+        END IF;
+    END LOOP;
+    RETURN v_volta;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_guarda_conta_caixa ON public.contas;
+CREATE TRIGGER trg_guarda_conta_caixa
+    BEFORE INSERT OR UPDATE OR DELETE ON public.contas
+    FOR EACH ROW EXECUTE FUNCTION public.trg_guarda_conta_caixa();
+
+-- Pelo app, só entra lançamento manual, em caixa da clínica e no próprio nome.
+-- Venda, atendimento, pacote e despesa entram pelas funções do banco.
+DROP POLICY IF EXISTS "Conta: gerencia" ON public.contas;
+DROP POLICY IF EXISTS "Conta: caixa lança" ON public.contas;
+CREATE POLICY "Conta: caixa lança" ON public.contas
+    FOR INSERT TO authenticated
+    WITH CHECK (
+        public.has_permissao(clinica_id, 'caixa')
+        AND NOT despesa
+        AND valor > 0
+        AND status_pagamento = 'pago'
+        AND categoria IN ('sangria', 'geral')
+        AND criado_por = auth.uid()
+        AND public.fn_caixa_da_clinica(caixa_id, clinica_id)
+    );
+
+-- ── 5. Reabrir ──────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION public.reabrir_caixa(p_caixa UUID, p_motivo TEXT)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v        public.caixas;
+    v_motivo TEXT := btrim(COALESCE(p_motivo, ''));
+BEGIN
+    SELECT * INTO v FROM public.caixas WHERE id = p_caixa FOR UPDATE;
+    IF NOT FOUND OR NOT (public.is_clinic_member(v.clinica_id) OR public.is_super_admin()) THEN
+        RAISE EXCEPTION '%', public.msg('caixa.nao_encontrado') USING ERRCODE = 'no_data_found';
+    END IF;
+    IF NOT (public.is_clinic_admin(v.clinica_id) OR public.is_super_admin()) THEN
+        RAISE EXCEPTION '%', public.msg('caixa.reabrir_so_admin') USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF length(v_motivo) NOT BETWEEN 3 AND 300 THEN
+        RAISE EXCEPTION '%', public.msg('caixa.motivo_obrigatorio') USING ERRCODE = 'check_violation';
+    END IF;
+    IF v.status = 'aberto' THEN
+        RAISE EXCEPTION '%', public.msg('caixa.ja_esta_aberto') USING ERRCODE = 'check_violation';
+    END IF;
+
+    PERFORM set_config('app.caixa_motivo', v_motivo, true);
+    BEGIN
+        UPDATE public.caixas SET status = 'aberto', fechado_em = NULL WHERE id = v.id;
+    EXCEPTION WHEN unique_violation THEN
+        RAISE EXCEPTION '%', public.msg('caixa.ja_aberto') USING ERRCODE = 'check_violation';
+    END;
+    PERFORM set_config('app.caixa_motivo', '', true);
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.fn_caixa_retrato(public.caixas) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.fn_conta_retrato(public.contas) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trg_auditoria_caixa() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trg_auditoria_conta() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trg_guarda_caixa() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.trg_guarda_conta_caixa() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.reabrir_caixa(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reabrir_caixa(UUID, TEXT) TO authenticated;
+
+-- ============================================================================
+-- >>> 20270120000100_relatorios_no_banco.sql
+-- ============================================================================
+-- ============================================================================
+-- Painel e relatórios somados no banco (auditoria 12/2026, P-01)
+-- ----------------------------------------------------------------------------
+-- O app buscava as linhas e somava na tela, mas a API devolve no máximo 1.000
+-- linhas por consulta. Numa clínica com mais movimento o total saía menor, sem
+-- aviso: 1.500 atendimentos de R$ 100 apareciam como R$ 100.000.
+--
+-- Estas funções fazem a mesma conta de antes sobre todas as linhas e devolvem
+-- um JSON pronto. Quem pode ver:
+--   - números da clínica: admin da clínica e super admin (as telas já eram só
+--     do admin);
+--   - números de um profissional: ele mesmo, e o admin.
+-- p_fuso é o fuso de quem olha, para o dia e a hora baterem com o período
+-- escolhido na tela.
+--
+-- Teste: supabase/tests/relatorios_no_banco.sql
+-- ============================================================================
+
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('relatorio.sem_permissao', 'Você não tem permissão para ver estes números.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
+CREATE OR REPLACE FUNCTION public.fn_relatorio_permitido(p_clinica UUID, p_profissional UUID)
+RETURNS VOID
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF public.is_clinic_admin(p_clinica) OR public.is_super_admin()
+       OR (p_profissional = auth.uid() AND public.is_clinic_member(p_clinica)) THEN
+        RETURN;
+    END IF;
+    RAISE EXCEPTION '%', public.msg('relatorio.sem_permissao') USING ERRCODE = 'insufficient_privilege';
+END;
+$$;
+
+-- ── Painel ──────────────────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION public.painel_resumo(p_clinica UUID, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ)
+RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, NULL);
+    RETURN (
+        SELECT jsonb_build_object(
+            'procedimentos', (
+                SELECT COALESCE(sum(a.valor_total), 0) FROM public.agendamentos a
+                 WHERE a.clinica_id = p_clinica AND a.pago
+                   AND a.status NOT IN ('cancelado', 'ausente', 'no_show')
+                   AND a.data_pagamento BETWEEN p_inicio AND p_fim),
+            'produtos', (
+                SELECT COALESCE(sum(c.valor), 0) FROM public.contas c
+                 WHERE c.clinica_id = p_clinica AND c.categoria = 'venda_produto'
+                   AND c.data_pagamento BETWEEN p_inicio AND p_fim),
+            'clientes', (
+                SELECT count(DISTINCT a.cliente_id) FROM public.agendamentos a WHERE a.clinica_id = p_clinica),
+            'notas', (
+                SELECT jsonb_agg(COALESCE(v.qtd, 0) ORDER BY n)
+                  FROM generate_series(1, 5) n
+                  LEFT JOIN (SELECT av.nota, count(*) AS qtd FROM public.avaliacoes av
+                              WHERE av.clinica_id = p_clinica AND av.criado_em BETWEEN p_inicio AND p_fim
+                              GROUP BY 1) v ON v.nota = n)
+        ) || (
+            SELECT jsonb_build_object(
+                'atendimentos', count(*),
+                'concluidos', count(*) FILTER (WHERE a.status = 'concluido'),
+                'confirmados', count(*) FILTER (WHERE a.status = 'confirmado'),
+                'cancelados', count(*) FILTER (WHERE a.status = 'cancelado'),
+                'faltas', count(*) FILTER (WHERE a.status IN ('no_show', 'ausente')))
+              FROM public.agendamentos a
+             WHERE a.clinica_id = p_clinica AND a.data_hora BETWEEN p_inicio AND p_fim
+        ) || (
+            SELECT jsonb_build_object(
+                'lembretes_enviados', count(*) FILTER (WHERE l.status IN ('enviado', 'simulado')),
+                'lembretes_nao_enviados', count(*) FILTER (WHERE COALESCE(l.status, '') NOT IN ('enviado', 'simulado')))
+              FROM public.lembretes_log l
+             WHERE l.clinica_id = p_clinica AND l.criado_em BETWEEN p_inicio AND p_fim
+        )
+    );
+END;
+$$;
+
+-- ── Financeiro da clínica ───────────────────────────────────────────────────
+-- Conta os quitados e os sinais pagos pelo app ainda sem quitação (só o sinal).
+CREATE OR REPLACE FUNCTION public.relatorio_financeiro_clinica(
+    p_clinica UUID, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ, p_fuso TEXT DEFAULT 'America/Sao_Paulo'
+) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, NULL);
+    RETURN (
+        WITH linhas AS (
+            SELECT COALESCE(a.pago, false) AS quitado,
+                   CASE WHEN a.pago THEN COALESCE(a.valor_total, 0) ELSE COALESCE(a.valor_pago, 0) END AS valor,
+                   -- O sinal é sempre pelo app; o resto depende de ter passado pelo caixa.
+                   CASE WHEN NOT COALESCE(a.pago, false) THEN COALESCE(a.valor_pago, 0)
+                        WHEN COALESCE(a.valor_pago, 0) > 0 THEN LEAST(a.valor_pago, COALESCE(a.valor_total, 0))
+                        WHEN a.caixa_id IS NOT NULL THEN 0
+                        ELSE COALESCE(a.valor_total, 0) END AS online,
+                   CASE WHEN a.pago THEN COALESCE(a.desconto_valor, 0) ELSE 0 END AS desconto,
+                   CASE WHEN a.pago THEN GREATEST(COALESCE(a.valor_comissao, 0), 0) ELSE 0 END AS comissao,
+                   to_char(a.data_pagamento AT TIME ZONE p_fuso, 'YYYY-MM-DD') AS dia,
+                   COALESCE(s.nome, 'Outros') AS servico,
+                   COALESCE(a.forma_pagamento, 'outros') AS forma,
+                   CASE WHEN a.forma_pagamento = 'convenio' THEN NULLIF(a.convenio_nome, '') END AS convenio,
+                   COALESCE(p.nome_completo, 'Sem profissional') AS profissional
+              FROM public.agendamentos a
+              LEFT JOIN public.servicos s ON s.id = a.servico_id
+              LEFT JOIN public.perfis p ON p.id = a.profissional_id
+             WHERE a.clinica_id = p_clinica
+               AND (a.pago OR a.valor_pago > 0)
+               AND a.status NOT IN ('cancelado', 'ausente', 'no_show')
+               AND a.data_pagamento BETWEEN p_inicio AND p_fim
+        )
+        SELECT jsonb_build_object(
+            'receita', COALESCE(sum(valor), 0),
+            'descontos', COALESCE(sum(desconto), 0),
+            'atendimentos', count(*),
+            'online', COALESCE(sum(online), 0),
+            'presencial', COALESCE(sum(valor - online), 0),
+            'comissao', COALESCE(sum(comissao), 0),
+            'por_dia', (SELECT COALESCE(jsonb_agg(jsonb_build_object('date', dia, 'value', v) ORDER BY dia), '[]')
+                          FROM (SELECT dia, sum(valor) v FROM linhas GROUP BY 1) x),
+            'por_servico', (SELECT COALESCE(jsonb_object_agg(servico, v), '{}')
+                              FROM (SELECT servico, sum(valor) v FROM linhas GROUP BY 1) x),
+            'por_forma', (SELECT COALESCE(jsonb_object_agg(forma, v), '{}')
+                            FROM (SELECT forma, sum(valor) v FROM linhas GROUP BY 1) x),
+            'por_convenio', (SELECT COALESCE(jsonb_object_agg(convenio, v), '{}')
+                               FROM (SELECT convenio, sum(valor) v FROM linhas WHERE convenio IS NOT NULL GROUP BY 1) x),
+            'por_profissional', (SELECT COALESCE(jsonb_object_agg(profissional, v), '{}')
+                                   FROM (SELECT profissional, sum(valor) v FROM linhas GROUP BY 1) x),
+            'comissao_por_profissional', (SELECT COALESCE(jsonb_object_agg(profissional, v), '{}')
+                                            FROM (SELECT profissional, sum(comissao) v FROM linhas
+                                                   WHERE comissao > 0 GROUP BY 1) x))
+          FROM linhas
+    );
+END;
+$$;
+
+-- ── Financeiro de um profissional ───────────────────────────────────────────
+-- A receita dele é a comissão; o bruto fica ao lado.
+CREATE OR REPLACE FUNCTION public.relatorio_financeiro_profissional(
+    p_clinica UUID, p_profissional UUID, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ, p_fuso TEXT DEFAULT 'America/Sao_Paulo'
+) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, p_profissional);
+    RETURN (
+        WITH linhas AS (
+            SELECT COALESCE(a.valor_comissao, 0) AS comissao,
+                   COALESCE(a.valor_total, 0) AS bruto,
+                   COALESCE(a.desconto_valor, 0) AS desconto,
+                   to_char(a.data_pagamento AT TIME ZONE p_fuso, 'YYYY-MM-DD') AS dia,
+                   COALESCE(s.nome, 'Outros') AS servico,
+                   COALESCE(a.forma_pagamento, 'outros') AS forma,
+                   CASE WHEN a.forma_pagamento = 'convenio' THEN NULLIF(a.convenio_nome, '') END AS convenio
+              FROM public.agendamentos a
+              LEFT JOIN public.servicos s ON s.id = a.servico_id
+             WHERE a.clinica_id = p_clinica
+               AND a.profissional_id = p_profissional
+               AND a.pago
+               AND a.status NOT IN ('cancelado', 'ausente', 'no_show')
+               AND a.data_pagamento BETWEEN p_inicio AND p_fim
+        ),
+        dias AS (SELECT dia, sum(comissao) c, sum(bruto) b FROM linhas GROUP BY 1),
+        servicos AS (SELECT servico, sum(comissao) c, sum(bruto) b FROM linhas GROUP BY 1),
+        formas AS (SELECT forma, sum(comissao) c, sum(bruto) b FROM linhas GROUP BY 1),
+        convenios AS (SELECT convenio, sum(comissao) c, sum(bruto) b FROM linhas WHERE convenio IS NOT NULL GROUP BY 1)
+        SELECT jsonb_build_object(
+            'receita', COALESCE(sum(comissao), 0),
+            'bruto', COALESCE(sum(bruto), 0),
+            'descontos', COALESCE(sum(desconto), 0),
+            'atendimentos', count(*),
+            'por_dia', (SELECT COALESCE(jsonb_agg(jsonb_build_object('date', dia, 'value', c) ORDER BY dia), '[]') FROM dias),
+            'bruto_por_dia', (SELECT COALESCE(jsonb_agg(jsonb_build_object('date', dia, 'value', b) ORDER BY dia), '[]') FROM dias),
+            'por_servico', (SELECT COALESCE(jsonb_object_agg(servico, c), '{}') FROM servicos),
+            'bruto_por_servico', (SELECT COALESCE(jsonb_object_agg(servico, b), '{}') FROM servicos),
+            'por_forma', (SELECT COALESCE(jsonb_object_agg(forma, c), '{}') FROM formas),
+            'bruto_por_forma', (SELECT COALESCE(jsonb_object_agg(forma, b), '{}') FROM formas),
+            'por_convenio', (SELECT COALESCE(jsonb_object_agg(convenio, c), '{}') FROM convenios),
+            'bruto_por_convenio', (SELECT COALESCE(jsonb_object_agg(convenio, b), '{}') FROM convenios))
+          FROM linhas
+    );
+END;
+$$;
+
+-- ── Operacional: status, dias e horários de pico ────────────────────────────
+-- p_profissional NULL: a clínica toda, e a receita do pico é o valor cobrado.
+-- Com profissional, a receita do pico é a comissão dele.
+CREATE OR REPLACE FUNCTION public.relatorio_operacional(
+    p_clinica UUID, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ,
+    p_profissional UUID DEFAULT NULL, p_fuso TEXT DEFAULT 'America/Sao_Paulo'
+) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, p_profissional);
+    RETURN (
+        WITH linhas AS (
+            SELECT a.status, a.data_hora AT TIME ZONE p_fuso AS quando,
+                   CASE WHEN a.status = 'concluido' AND a.pago
+                        THEN COALESCE(CASE WHEN p_profissional IS NULL THEN a.valor_total ELSE a.valor_comissao END, 0)
+                        ELSE 0 END AS receita
+              FROM public.agendamentos a
+             WHERE a.clinica_id = p_clinica
+               AND (p_profissional IS NULL OR a.profissional_id = p_profissional)
+               AND a.data_hora BETWEEN p_inicio AND p_fim
+        )
+        SELECT jsonb_build_object(
+            'total', count(*),
+            'concluidos', count(*) FILTER (WHERE status = 'concluido'),
+            'cancelados', count(*) FILTER (WHERE status = 'cancelado'),
+            'ausentes', count(*) FILTER (WHERE status IN ('no_show', 'ausente')),
+            'por_dia', (SELECT COALESCE(jsonb_agg(jsonb_build_object('date', dia, 'value', n) ORDER BY dia), '[]')
+                          FROM (SELECT to_char(quando, 'YYYY-MM-DD') dia, count(*) n FROM linhas GROUP BY 1) x),
+            'por_hora', (SELECT COALESCE(jsonb_agg(jsonb_build_object('hour', h, 'count', n, 'revenue', r) ORDER BY h), '[]')
+                           FROM (SELECT extract(hour FROM quando)::int h, count(*) n, sum(receita) r
+                                   FROM linhas WHERE status <> 'cancelado' GROUP BY 1) x),
+            -- 0 é domingo, como no app.
+            'por_semana', (SELECT COALESCE(jsonb_agg(jsonb_build_object('weekday', d, 'count', n, 'revenue', r) ORDER BY d), '[]')
+                             FROM (SELECT extract(dow FROM quando)::int d, count(*) n, sum(receita) r
+                                     FROM linhas WHERE status <> 'cancelado' GROUP BY 1) x))
+          FROM linhas
+    );
+END;
+$$;
+
+-- ── Clientes ────────────────────────────────────────────────────────────────
+-- Cliente da clínica é quem já teve agendamento nela. Novo: o primeiro foi
+-- marcado no período. Recorrente: dois ou mais atendimentos concluídos.
+CREATE OR REPLACE FUNCTION public.relatorio_clientes(
+    p_clinica UUID, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ, p_fuso TEXT DEFAULT 'America/Sao_Paulo'
+) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, NULL);
+    RETURN (
+        WITH base AS (
+            SELECT a.cliente_id, min(a.criado_em) AS primeiro,
+                   count(*) FILTER (WHERE a.status = 'concluido') AS concluidos
+              FROM public.agendamentos a
+             WHERE a.clinica_id = p_clinica
+             GROUP BY 1
+        )
+        SELECT jsonb_build_object(
+            'total', count(*),
+            'novos', count(*) FILTER (WHERE primeiro BETWEEN p_inicio AND p_fim),
+            'recorrentes', count(*) FILTER (WHERE concluidos >= 2),
+            'novos_por_dia', (SELECT COALESCE(jsonb_agg(jsonb_build_object('date', dia, 'value', n) ORDER BY dia), '[]')
+                                FROM (SELECT to_char(primeiro AT TIME ZONE p_fuso, 'YYYY-MM-DD') dia, count(*) n
+                                        FROM base WHERE primeiro BETWEEN p_inicio AND p_fim GROUP BY 1) x))
+          FROM base
+    );
+END;
+$$;
+
+-- ── Vendas por serviço e por produto ────────────────────────────────────────
+CREATE OR REPLACE FUNCTION public.relatorio_vendas_servicos(
+    p_clinica UUID, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ, p_profissional UUID DEFAULT NULL
+) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, p_profissional);
+    RETURN (
+        SELECT COALESCE(jsonb_agg(jsonb_build_object('id', x.id, 'nome', x.nome, 'qtd', x.qtd,
+                                                     'receita', x.receita, 'comissao', x.comissao)), '[]')
+          FROM (SELECT a.servico_id AS id, COALESCE(min(s.nome), 'Outros') AS nome, count(*) AS qtd,
+                       COALESCE(sum(a.valor_total), 0) AS receita, COALESCE(sum(a.valor_comissao), 0) AS comissao
+                  FROM public.agendamentos a
+                  LEFT JOIN public.servicos s ON s.id = a.servico_id
+                 WHERE a.clinica_id = p_clinica
+                   AND (p_profissional IS NULL OR a.profissional_id = p_profissional)
+                   AND a.pago
+                   AND a.status NOT IN ('cancelado', 'ausente', 'no_show')
+                   AND a.data_pagamento BETWEEN p_inicio AND p_fim
+                 GROUP BY 1) x
+    );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.relatorio_vendas_produtos(
+    p_clinica UUID, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ, p_profissional UUID DEFAULT NULL
+) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, p_profissional);
+    RETURN (
+        SELECT COALESCE(jsonb_agg(jsonb_build_object('id', x.id, 'nome', x.nome, 'qtd', x.qtd,
+                                                     'receita', x.receita, 'comissao', x.comissao)), '[]')
+          FROM (SELECT v.produto_id AS id, COALESCE(min(p.nome), 'Outros') AS nome, COALESCE(sum(v.quantidade), 0) AS qtd,
+                       COALESCE(sum(v.valor_total), 0) AS receita,
+                       COALESCE(sum(COALESCE(v.valor_comissao_bruta, v.valor_comissao_liquida, 0)), 0) AS comissao
+                  FROM public.vendas_produtos v
+                  LEFT JOIN public.produtos p ON p.id = v.produto_id
+                 WHERE v.clinica_id = p_clinica
+                   AND (p_profissional IS NULL OR v.profissional_id = p_profissional)
+                   AND v.criado_em BETWEEN p_inicio AND p_fim
+                 GROUP BY 1) x
+    );
+END;
+$$;
+
+-- ── Comissão por profissional e faixa de % ──────────────────────────────────
+-- Cada registro guarda a comissão da época. O % efetivo (comissão ÷ valor, uma
+-- casa) separa as faixas, e cada faixa sai com o seu intervalo de datas.
+CREATE OR REPLACE FUNCTION public.relatorio_linhas_comissao(
+    p_clinica UUID, p_origem TEXT, p_inicio TIMESTAMPTZ, p_fim TIMESTAMPTZ, p_fuso TEXT DEFAULT 'America/Sao_Paulo'
+) RETURNS JSONB
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    PERFORM public.fn_relatorio_permitido(p_clinica, NULL);
+    RETURN (
+        WITH registros AS (
+            SELECT a.profissional_id AS prof, COALESCE(a.valor_total, 0) AS valor, COALESCE(a.valor_comissao, 0) AS comissao,
+                   a.data_pagamento AS quando, 1 AS qtd
+              FROM public.agendamentos a
+             WHERE p_origem = 'atendimentos'
+               AND a.clinica_id = p_clinica AND a.pago
+               AND a.status NOT IN ('cancelado', 'ausente', 'no_show')
+               AND a.data_pagamento BETWEEN p_inicio AND p_fim
+            UNION ALL
+            SELECT v.profissional_id, COALESCE(v.valor_total, 0), COALESCE(v.valor_comissao_bruta, 0),
+                   v.criado_em, COALESCE(v.quantidade, 1)
+              FROM public.vendas_produtos v
+             WHERE p_origem = 'produtos'
+               AND v.clinica_id = p_clinica AND v.profissional_id IS NOT NULL
+               AND v.criado_em BETWEEN p_inicio AND p_fim
+        )
+        SELECT COALESCE(jsonb_agg(jsonb_build_object(
+                   'profissional_id', x.prof, 'profissional', x.nome, 'percentual', x.pct, 'qtd', x.qtd,
+                   'faturamento', x.valor, 'comissao', x.comissao, 'inicio', x.ini, 'fim', x.fim)), '[]')
+          FROM (SELECT r.prof, COALESCE(min(p.nome_completo), 'Sem profissional') AS nome,
+                       CASE WHEN r.valor > 0 THEN round(r.comissao / r.valor * 100, 1) ELSE 0 END AS pct,
+                       sum(r.qtd) AS qtd, sum(r.valor) AS valor, sum(r.comissao) AS comissao,
+                       to_char(min(r.quando) AT TIME ZONE p_fuso, 'YYYY-MM-DD') AS ini,
+                       to_char(max(r.quando) AT TIME ZONE p_fuso, 'YYYY-MM-DD') AS fim
+                  FROM registros r
+                  LEFT JOIN public.perfis p ON p.id = r.prof
+                 GROUP BY 1, 3) x
+    );
+END;
+$$;
+
+-- As outras tabelas já têm índice por clínica e data.
+CREATE INDEX IF NOT EXISTS idx_vendas_clinica_criado
+    ON public.vendas_produtos (clinica_id, criado_em);
+
+REVOKE ALL ON FUNCTION public.fn_relatorio_permitido(UUID, UUID) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.painel_resumo(UUID, TIMESTAMPTZ, TIMESTAMPTZ) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.relatorio_financeiro_clinica(UUID, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.relatorio_financeiro_profissional(UUID, UUID, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.relatorio_operacional(UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.relatorio_clientes(UUID, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.relatorio_vendas_servicos(UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.relatorio_vendas_produtos(UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.relatorio_linhas_comissao(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.painel_resumo(UUID, TIMESTAMPTZ, TIMESTAMPTZ) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.relatorio_financeiro_clinica(UUID, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.relatorio_financeiro_profissional(UUID, UUID, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.relatorio_operacional(UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.relatorio_clientes(UUID, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.relatorio_vendas_servicos(UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.relatorio_vendas_produtos(UUID, TIMESTAMPTZ, TIMESTAMPTZ, UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.relatorio_linhas_comissao(UUID, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TEXT) TO authenticated;
+
+-- ============================================================================
+-- >>> 20270120000200_contratacao_so_com_pagamento.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-03 e P-04: mensalidade da clínica
+-- ----------------------------------------------------------------------------
+-- P-03: assinar de novo gravava o plano, o ciclo e o vencimento novos ANTES do
+--       pagamento. A clínica ficava com o plano maior sem pagar.
+--       Agora, fora do teste grátis, a contratação vira uma linha 'aguardando'
+--       em assinaturas_trocas (tipo 'contratacao') e a assinatura só muda em
+--       fn_contratacao_no_pagamento, chamada pelo webhook quando o pagamento
+--       é confirmado no Asaas.
+-- P-04: cobrança antiga (ou parcela 2 em diante) não representa o período da
+--       assinatura. assinaturas_faturas.conta_periodo marca essas faturas, e
+--       o estorno delas não corta o acesso da clínica.
+-- Junto: a fatura da mensalidade nunca era gravada. O índice único de
+--       gateway_payment_id era parcial (WHERE ... IS NOT NULL) e o
+--       ON CONFLICT (gateway_payment_id) das Edge Functions não casa com
+--       índice parcial (erro 42P10). O índice passa a ser completo; NULL
+--       continua podendo repetir.
+--
+-- Teste: supabase/tests/contratacao_so_com_pagamento.sql
+-- ============================================================================
+
+-- ----------------------------------------------------------------------------
+-- 1. Faturas: índice que o ON CONFLICT usa e a marca do período
+-- ----------------------------------------------------------------------------
+DROP INDEX IF EXISTS public.idx_assfat_gateway_id;
+CREATE UNIQUE INDEX idx_assfat_gateway_id ON public.assinaturas_faturas(gateway_payment_id);
+
+ALTER TABLE public.assinaturas_faturas
+    ADD COLUMN IF NOT EXISTS conta_periodo BOOLEAN NOT NULL DEFAULT true;
+COMMENT ON COLUMN public.assinaturas_faturas.conta_periodo IS
+    'false: cobrança de uma assinatura antiga ou parcela 2 em diante; não libera nem corta o período.';
+
+CREATE OR REPLACE FUNCTION public.fn_fatura_plataforma_estornada()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Cobrança que não é do período: o estorno dela não mexe no acesso.
+    IF NOT NEW.conta_periodo THEN
+        RETURN NEW;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.assinaturas_faturas f
+         WHERE f.clinica_id = NEW.clinica_id
+           AND f.id <> NEW.id
+           AND f.status = 'pago'
+           AND f.conta_periodo
+           AND f.pago_em > COALESCE(OLD.pago_em, '-infinity'::timestamptz)
+    ) THEN
+        RETURN NEW;
+    END IF;
+
+    UPDATE public.assinaturas_clinicas
+       SET status = CASE WHEN status = 'cancelada' THEN 'cancelada' ELSE 'inadimplente' END,
+           bloqueio_em = CASE WHEN status = 'cancelada' THEN bloqueio_em ELSE now() END,
+           proximo_vencimento = CASE WHEN status = 'cancelada' THEN now() ELSE proximo_vencimento END,
+           atualizado_em = now()
+     WHERE clinica_id = NEW.clinica_id
+       AND status IN ('ativa', 'inadimplente', 'cancelada');
+    IF FOUND THEN
+        UPDATE public.clinicas SET ativo = false WHERE id = NEW.clinica_id AND ativo;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+REVOKE EXECUTE ON FUNCTION public.fn_fatura_plataforma_estornada() FROM PUBLIC, anon, authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 2. Contratação aguardando pagamento
+-- ----------------------------------------------------------------------------
+ALTER TABLE public.assinaturas_trocas
+    ADD COLUMN IF NOT EXISTS gateway_subscription_id TEXT UNIQUE,
+    ADD COLUMN IF NOT EXISTS gateway_customer_id     TEXT,
+    ADD COLUMN IF NOT EXISTS forma_pagamento         TEXT,
+    ADD COLUMN IF NOT EXISTS cupom                   JSONB;
+COMMENT ON COLUMN public.assinaturas_trocas.gateway_subscription_id IS
+    'Contratação: recorrência nova no Asaas (sub_...) ou cobrança parcelada (pay_...).';
+COMMENT ON COLUMN public.assinaturas_trocas.cupom IS
+    'Contratação: cupom resgatado (id, codigo, tipo, valor, restantes), copiado para a assinatura no pagamento.';
+
+ALTER TABLE public.assinaturas_trocas DROP CONSTRAINT IF EXISTS assinaturas_trocas_tipo_check;
+ALTER TABLE public.assinaturas_trocas
+    ADD CONSTRAINT assinaturas_trocas_tipo_check CHECK (tipo IN ('upgrade', 'agendada', 'contratacao'));
+ALTER TABLE public.assinaturas_trocas DROP CONSTRAINT IF EXISTS assinaturas_trocas_contratacao_check;
+ALTER TABLE public.assinaturas_trocas
+    ADD CONSTRAINT assinaturas_trocas_contratacao_check CHECK (
+        tipo <> 'contratacao'
+        OR (gateway_subscription_id IS NOT NULL AND gateway_customer_id IS NOT NULL
+            AND forma_pagamento IN ('cartao', 'pix', 'boleto')));
+
+-- ----------------------------------------------------------------------------
+-- 3. Pagamento confirmado: a contratação passa a valer, tudo de uma vez.
+--    Devolve a recorrência que valia antes (para encerrar no Asaas) ou NULL
+--    quando a contratação já não aguarda. Chamar de novo não muda nada.
+-- ----------------------------------------------------------------------------
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('assinatura.nao_encontrada', 'A clínica não tem assinatura cadastrada.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
+CREATE OR REPLACE FUNCTION public.fn_contratacao_no_pagamento(
+    p_troca      UUID,
+    p_vencimento DATE,
+    p_valor      NUMERIC
+)
+RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v       public.assinaturas_trocas;
+    v_antes public.assinaturas_clinicas;
+    v_prox  TIMESTAMPTZ;
+BEGIN
+    SELECT * INTO v FROM public.assinaturas_trocas t
+     WHERE t.id = p_troca AND t.tipo = 'contratacao' AND t.status = 'aguardando'
+     FOR UPDATE;
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+    SELECT * INTO v_antes FROM public.assinaturas_clinicas a WHERE a.clinica_id = v.clinica_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION '%', public.msg('assinatura.nao_encontrada') USING ERRCODE = 'P0002';
+    END IF;
+
+    v_prox := (COALESCE(p_vencimento, (now() AT TIME ZONE 'UTC')::date)
+               + make_interval(months => CASE v.ciclo WHEN 'anual' THEN 12 WHEN 'semestral' THEN 6 ELSE 1 END))
+              AT TIME ZONE 'UTC';
+
+    -- Plano e ciclo (e o cupom antigo cai se não vale no plano novo).
+    PERFORM public.fn_troca_plano_efetivar(v.clinica_id, v.plano_id, v.ciclo);
+
+    UPDATE public.assinaturas_clinicas a
+       SET status = 'ativa',
+           forma_pagamento = v.forma_pagamento,
+           gateway_subscription_id = v.gateway_subscription_id,
+           gateway_customer_id = v.gateway_customer_id,
+           proximo_vencimento = v_prox,
+           valor_pago_ultimo = p_valor,
+           bloqueio_em = NULL,
+           card_brand = NULL,
+           card_last4 = NULL,
+           card_exp = NULL,
+           cupom_id = CASE WHEN v.cupom IS NULL THEN a.cupom_id ELSE (v.cupom ->> 'id')::uuid END,
+           cupom_codigo = CASE WHEN v.cupom IS NULL THEN a.cupom_codigo ELSE v.cupom ->> 'codigo' END,
+           cupom_tipo = CASE WHEN v.cupom IS NULL THEN a.cupom_tipo ELSE v.cupom ->> 'tipo' END,
+           cupom_valor = CASE WHEN v.cupom IS NULL THEN a.cupom_valor ELSE (v.cupom ->> 'valor')::numeric END,
+           cupom_cobrancas_restantes = CASE WHEN v.cupom IS NULL THEN a.cupom_cobrancas_restantes
+                                            ELSE (v.cupom ->> 'restantes')::int END,
+           atualizado_em = now()
+     WHERE a.clinica_id = v.clinica_id;
+    UPDATE public.clinicas SET ativo = true WHERE id = v.clinica_id AND NOT ativo;
+    UPDATE public.assinaturas_trocas SET status = 'aplicada', aplicada_em = now() WHERE id = v.id;
+
+    RETURN jsonb_build_object(
+        'plano_id', v.plano_id,
+        'ciclo', v.ciclo,
+        'proximo_vencimento', to_char(v_prox AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
+        'gateway_anterior', v_antes.gateway_subscription_id,
+        'status_anterior', v_antes.status);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_contratacao_no_pagamento(UUID, DATE, NUMERIC) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_contratacao_no_pagamento(UUID, DATE, NUMERIC) TO service_role;
+
+-- ============================================================================
+-- >>> 20270120000300_pagamento_em_dobro.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-05: pagamento em dobro da cliente
+-- ----------------------------------------------------------------------------
+-- A cliente gera um Pix, troca para o cartão e paga os dois. O segundo
+-- pagamento era dado como "já aplicado": ninguém ficava sabendo que havia
+-- dinheiro a devolver. E devolver qualquer um dos dois marcava o atendimento
+-- (ou o pacote) como não pago, mesmo com o outro valendo.
+-- Agora, para agendamento e pacote, como já era nos links e orçamentos:
+--   - pagamentos_transacoes.aplicacao diz se o pagamento valeu ('ok') e quanto
+--     a clínica deve devolver ('devolver');
+--   - o segundo pagamento marca o agendamento com reembolso pendente e avisa
+--     os admins (também nos links e orçamentos, que só guardavam a mensagem);
+--   - devolver um dos dois deixa o outro valendo.
+--
+-- Teste: supabase/tests/pagamento_em_dobro.sql
+-- ============================================================================
+
+-- Pagamentos já confirmados: ficam como estão ('valeu'), menos os que já
+-- estavam marcados para devolver.
+UPDATE public.pagamentos_transacoes
+   SET aplicacao = CASE WHEN mensagem LIKE '%Valor a devolver%'
+                        THEN jsonb_build_object('ok', false, 'devolver', valor)
+                        ELSE jsonb_build_object('ok', true, 'devolver', 0) END
+ WHERE status = 'confirmado' AND aplicacao IS NULL
+   AND (agendamento_id IS NOT NULL OR pacote_contratado_id IS NOT NULL);
+
+-- Avisa os admins do valor a devolver de uma transação (se houver).
+CREATE OR REPLACE FUNCTION public.fn_pagamento_avisar_devolucao(p_transacao UUID)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_tx  public.pagamentos_transacoes;
+    v_dev NUMERIC;
+BEGIN
+    SELECT * INTO v_tx FROM public.pagamentos_transacoes WHERE id = p_transacao;
+    v_dev := COALESCE((v_tx.aplicacao ->> 'devolver')::numeric, 0);
+    -- Um aviso por transação, mesmo com o webhook repetido.
+    IF v_dev <= 0 OR EXISTS (
+        SELECT 1 FROM public.notificacoes n
+         WHERE n.clinica_id = v_tx.clinica_id AND n.tipo = 'reembolso_pendente'
+           AND n.metadata ->> 'transacaoId' = v_tx.id::text) THEN
+        RETURN;
+    END IF;
+    PERFORM public.notificar_admins(
+        v_tx.clinica_id, 'Valor a devolver',
+        COALESCE((SELECT p.nome_completo FROM public.perfis p WHERE p.id = v_tx.cliente_id) || ': ', '')
+        || 'R$ ' || translate(to_char(v_dev, 'FM999,999,990.00'), ',.', '.,') || ' no '
+        || CASE v_tx.metodo WHEN 'pix' THEN 'Pix' ELSE 'cartão' END || '. '
+        || COALESCE(v_tx.mensagem, '') || ' Faça a devolução na sua conta do Asaas.',
+        'reembolso_pendente',
+        jsonb_build_object('transacaoId', v_tx.id, 'agendamentoId', v_tx.agendamento_id, 'valor', v_dev));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_avisar_devolucao(UUID) FROM PUBLIC, anon, authenticated;
+
+-- Marca quanto devolver de um pagamento de agendamento ou pacote.
+CREATE OR REPLACE FUNCTION public.fn_pagamento_marcar_devolucao(
+    p_transacao UUID, p_ok BOOLEAN, p_valor NUMERIC, p_mensagem TEXT)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    UPDATE public.pagamentos_transacoes
+       SET aplicacao = jsonb_build_object('ok', p_ok, 'devolver', p_valor), mensagem = p_mensagem
+     WHERE id = p_transacao;
+    UPDATE public.agendamentos a SET reembolso_pendente = true
+      FROM public.pagamentos_transacoes t
+     WHERE t.id = p_transacao AND a.id = t.agendamento_id;
+    PERFORM public.fn_pagamento_avisar_devolucao(p_transacao);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_marcar_devolucao(UUID, BOOLEAN, NUMERIC, TEXT) FROM PUBLIC, anon, authenticated;
+
+-- Depois de uma devolução: ainda há algo para devolver neste agendamento?
+CREATE OR REPLACE FUNCTION public.fn_pagamento_rever_reembolso(p_agendamento UUID)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_ag   public.agendamentos;
+    v_pago NUMERIC;
+BEGIN
+    IF p_agendamento IS NULL THEN RETURN; END IF;
+    SELECT * INTO v_ag FROM public.agendamentos WHERE id = p_agendamento FOR UPDATE;
+    IF NOT FOUND THEN RETURN; END IF;
+
+    -- O que sobrou já cabe no total: o pagamento que valeu não deve mais troco.
+    SELECT COALESCE(SUM(valor), 0) INTO v_pago FROM public.pagamentos_transacoes
+     WHERE agendamento_id = v_ag.id AND status = 'confirmado';
+    IF v_pago <= COALESCE(v_ag.valor_total, 0) THEN
+        UPDATE public.pagamentos_transacoes
+           SET aplicacao = aplicacao || jsonb_build_object('devolver', 0), mensagem = NULL
+         WHERE agendamento_id = v_ag.id AND status = 'confirmado'
+           AND (aplicacao ->> 'ok')::boolean AND (aplicacao ->> 'devolver')::numeric > 0;
+    END IF;
+
+    -- Cancelado com pagamento que valeu continua pendente de devolução.
+    UPDATE public.agendamentos
+       SET reembolso_pendente = EXISTS (
+               SELECT 1 FROM public.pagamentos_transacoes t
+                WHERE t.agendamento_id = v_ag.id AND t.status = 'confirmado'
+                  AND (t.aplicacao ->> 'devolver')::numeric > 0)
+           OR (v_ag.reembolso_pendente AND v_ag.status = 'cancelado' AND COALESCE(v_ag.valor_pago_online, 0) > 0)
+     WHERE id = v_ag.id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_rever_reembolso(UUID) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.fn_pagamento_confirmar(p_transacao UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_tx public.pagamentos_transacoes;
+    v_ag public.agendamentos;
+    v_pc public.pacotes_contratados;
+    v_sobra NUMERIC;
+    v_ok BOOLEAN;
+BEGIN
+    SELECT * INTO v_tx FROM public.pagamentos_transacoes WHERE id = p_transacao FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION '%', public.msg('pagamento.transacao_nao_encontrada'); END IF;
+
+    UPDATE public.pagamentos_transacoes SET status = 'confirmado'
+     WHERE id = v_tx.id AND status <> 'confirmado';
+
+    -- Orçamento (pagamento online do plano e dos produtos).
+    IF v_tx.orcamento_id IS NOT NULL THEN
+        v_ok := public.fn_orcamento_aplicar_pagamento(v_tx.id);
+        PERFORM public.fn_pagamento_avisar_devolucao(v_tx.id);
+        RETURN v_ok;
+    END IF;
+
+    -- Link de pagamento avulso.
+    IF v_tx.cobranca_avulsa_id IS NOT NULL THEN
+        v_ok := public.fn_cobranca_aplicar_pagamento(v_tx.id);
+        PERFORM public.fn_pagamento_avisar_devolucao(v_tx.id);
+        RETURN v_ok;
+    END IF;
+
+    -- Agendamento e pacote: esta transação já foi tratada (reenvio do webhook).
+    IF v_tx.aplicacao IS NOT NULL THEN
+        RETURN COALESCE((v_tx.aplicacao ->> 'ok')::boolean, true);
+    END IF;
+
+    -- Contrato de pacote.
+    IF v_tx.pacote_contratado_id IS NOT NULL THEN
+        SELECT * INTO v_pc FROM public.pacotes_contratados
+         WHERE id = v_tx.pacote_contratado_id AND clinica_id = v_tx.clinica_id FOR UPDATE;
+        IF NOT FOUND THEN RETURN false; END IF;
+        -- Cancelado ou já pago (na clínica ou por outra cobrança online): não
+        -- marca de novo; a clínica devolve.
+        IF v_pc.status <> 'ativo' OR v_pc.pago THEN
+            PERFORM public.fn_pagamento_marcar_devolucao(
+                v_tx.id, false, v_tx.valor,
+                CASE WHEN v_pc.pago THEN 'Este pacote já estava pago. Valor a devolver.'
+                     ELSE 'Pacote cancelado quando o pagamento foi confirmado. Valor a devolver.' END);
+            RETURN false;
+        END IF;
+        PERFORM set_config('app.pagamento_gateway', 'on', true);
+        UPDATE public.pacotes_contratados
+           SET pago            = true,
+               pago_online     = true,
+               pago_em         = now(),
+               forma_pagamento = v_tx.metodo,
+               parcelas        = CASE WHEN v_tx.metodo = 'cartao_credito' THEN COALESCE(v_tx.parcelas, 1) ELSE 1 END
+         WHERE id = v_pc.id;
+        PERFORM set_config('app.pagamento_gateway', 'off', true);
+        UPDATE public.pagamentos_transacoes SET aplicacao = jsonb_build_object('ok', true, 'devolver', 0) WHERE id = v_tx.id;
+        RETURN true;
+    END IF;
+
+    IF v_tx.agendamento_id IS NULL THEN RETURN true; END IF;
+
+    SELECT * INTO v_ag FROM public.agendamentos
+     WHERE id = v_tx.agendamento_id AND clinica_id = v_tx.clinica_id FOR UPDATE;
+    IF NOT FOUND THEN RETURN false; END IF;
+
+    -- Já pago por outra cobrança (Pix substituído que acabou pago, cartão e Pix,
+    -- ou pago na clínica): o segundo pagamento não entra; a clínica devolve.
+    IF COALESCE(v_ag.pago, false)
+       OR (v_tx.tipo = 'sinal' AND COALESCE(v_ag.valor_pago, 0) >= v_tx.valor) THEN
+        PERFORM public.fn_pagamento_marcar_devolucao(
+            v_tx.id, false, v_tx.valor, 'Este agendamento já estava pago. Valor a devolver.');
+        RETURN false;
+    END IF;
+
+    -- Agendamento encerrado: não volta a confirmar; a clínica devolve o valor.
+    IF v_ag.status NOT IN ('pendente', 'confirmado') THEN
+        PERFORM public.fn_pagamento_marcar_devolucao(
+            v_tx.id, false, v_tx.valor,
+            'Agendamento não estava ativo quando o pagamento foi confirmado. Valor a devolver.');
+        RETURN false;
+    END IF;
+
+    -- Valor cheio pago depois do sinal: o que passou do total volta para a cliente.
+    v_sobra := CASE WHEN COALESCE(v_ag.valor_pago, 0) > 0
+                    THEN GREATEST(v_ag.valor_pago + v_tx.valor - GREATEST(COALESCE(v_ag.valor_total, 0), v_tx.valor), 0)
+                    ELSE 0 END;
+
+    PERFORM set_config('app.pagamento_gateway', 'on', true);
+    UPDATE public.agendamentos
+       SET forma_pagamento   = v_tx.metodo,
+           parcelas          = CASE WHEN v_tx.metodo = 'cartao_credito' THEN COALESCE(v_tx.parcelas, 1) ELSE 1 END,
+           data_pagamento    = now(),
+           valor_pago        = v_tx.valor,
+           valor_pago_online = COALESCE(valor_pago_online, 0) + v_tx.valor,
+           pagamento_tipo    = v_tx.tipo,
+           pago              = CASE WHEN v_tx.tipo = 'total' THEN true ELSE pago END,
+           status            = CASE WHEN v_tx.tipo = 'total' THEN 'confirmado' ELSE status END
+     WHERE id = v_ag.id;
+    PERFORM set_config('app.pagamento_gateway', 'off', true);
+    IF v_sobra > 0 THEN
+        PERFORM public.fn_pagamento_marcar_devolucao(
+            v_tx.id, true, v_sobra,
+            'O sinal já estava pago e o valor cheio foi pago depois. Valor a devolver: R$ '
+            || translate(to_char(v_sobra, 'FM999,999,990.00'), ',.', '.,') || '.');
+    ELSE
+        UPDATE public.pagamentos_transacoes SET aplicacao = jsonb_build_object('ok', true, 'devolver', 0) WHERE id = v_tx.id;
+    END IF;
+    RETURN true;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_confirmar(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_pagamento_confirmar(UUID) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.fn_pagamento_estornar(p_transacao UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_tx       public.pagamentos_transacoes;
+    v_ag       public.agendamentos;
+    v_pc       public.pacotes_contratados;
+    v_liquido  NUMERIC;
+    v_estorno  NUMERIC;
+    v_pontos   INT;
+    v_outra    UUID;
+    v_online   NUMERIC;
+    v_total    NUMERIC;
+    v_ok       BOOLEAN;
+BEGIN
+    SELECT * INTO v_tx FROM public.pagamentos_transacoes WHERE id = p_transacao FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION '%', public.msg('pagamento.transacao_nao_encontrada'); END IF;
+    IF v_tx.status = 'estornado' THEN RETURN false; END IF;
+
+    UPDATE public.pagamentos_transacoes SET status = 'estornado' WHERE id = v_tx.id;
+    -- Só desfaz se o dinheiro tinha entrado.
+    IF v_tx.status <> 'confirmado' THEN RETURN true; END IF;
+
+    -- Orçamento.
+    IF v_tx.orcamento_id IS NOT NULL THEN
+        PERFORM public.fn_orcamento_estornar_pagamento(v_tx.id);
+        RETURN true;
+    END IF;
+
+    -- Link de pagamento avulso.
+    IF v_tx.cobranca_avulsa_id IS NOT NULL THEN
+        PERFORM public.fn_cobranca_estornar_pagamento(v_tx.id);
+        RETURN true;
+    END IF;
+
+    -- Este pagamento valeu ou era um segundo pagamento, só para devolver?
+    v_ok := COALESCE((v_tx.aplicacao ->> 'ok')::boolean, true);
+    UPDATE public.pagamentos_transacoes
+       SET aplicacao = COALESCE(aplicacao, '{}'::jsonb) || jsonb_build_object('devolver', 0)
+     WHERE id = v_tx.id;
+
+    -- Devolveram o que valia e existe outro igual, pago em dobro: o outro
+    -- passa a ser o pagamento. Nada muda no caixa nem no atendimento.
+    IF v_ok THEN
+        SELECT t.id INTO v_outra
+          FROM public.pagamentos_transacoes t
+         WHERE t.id <> v_tx.id
+           AND t.status = 'confirmado'
+           AND (t.aplicacao ->> 'ok')::boolean = false
+           AND t.valor = v_tx.valor
+           AND t.tipo = v_tx.tipo
+           AND t.clinica_id = v_tx.clinica_id
+           AND ((v_tx.agendamento_id IS NOT NULL AND t.agendamento_id = v_tx.agendamento_id
+                 AND EXISTS (SELECT 1 FROM public.agendamentos a
+                              WHERE a.id = v_tx.agendamento_id AND a.status <> 'cancelado'))
+             OR (v_tx.pacote_contratado_id IS NOT NULL AND t.pacote_contratado_id = v_tx.pacote_contratado_id
+                 AND EXISTS (SELECT 1 FROM public.pacotes_contratados p
+                              WHERE p.id = v_tx.pacote_contratado_id AND p.status <> 'cancelado' AND p.pago_online)))
+         ORDER BY t.criado_em
+         LIMIT 1
+           FOR UPDATE;
+        IF v_outra IS NOT NULL THEN
+            UPDATE public.pagamentos_transacoes
+               SET aplicacao = jsonb_build_object('ok', true, 'devolver', 0), mensagem = NULL
+             WHERE id = v_outra;
+            PERFORM public.fn_pagamento_rever_reembolso(v_tx.agendamento_id);
+            RETURN true;
+        END IF;
+    ELSE
+        PERFORM public.fn_pagamento_rever_reembolso(v_tx.agendamento_id);
+        RETURN true;
+    END IF;
+
+    -- Contrato de pacote.
+    IF v_tx.pacote_contratado_id IS NOT NULL THEN
+        SELECT * INTO v_pc FROM public.pacotes_contratados
+         WHERE id = v_tx.pacote_contratado_id AND clinica_id = v_tx.clinica_id FOR UPDATE;
+        -- Só desfaz o que este pagamento online fez.
+        IF NOT FOUND OR NOT v_pc.pago_online THEN RETURN true; END IF;
+
+        PERFORM set_config('app.pagamento_gateway', 'on', true);
+        UPDATE public.pacotes_contratados
+           SET pago = false, pago_online = false, pago_em = NULL,
+               forma_pagamento = NULL, parcelas = 1
+         WHERE id = v_pc.id;
+        -- Sessões que ficaram pagas pelo pacote.
+        UPDATE public.agendamentos
+           SET pago = false, data_pagamento = NULL
+         WHERE pacote_contratado_id = v_pc.id
+           AND pago
+           AND COALESCE(valor_pago_online, 0) = 0
+           AND caixa_id IS NULL;
+        PERFORM set_config('app.pagamento_gateway', 'off', true);
+
+        SELECT COALESCE(SUM(CASE WHEN categoria = 'estorno' THEN -valor ELSE valor END), 0)
+          INTO v_liquido
+          FROM public.contas
+         WHERE clinica_id = v_pc.clinica_id
+           AND categoria IN ('pacote', 'estorno')
+           AND (metadata ->> 'pacote_contratado_id') = v_pc.id::text;
+        v_estorno := LEAST(v_tx.valor, v_liquido);
+        IF v_estorno > 0 THEN
+            INSERT INTO public.contas (
+                clinica_id, titulo, descricao, valor, tipo_conta, categoria,
+                forma_pagamento, status_pagamento, data_vencimento, data_pagamento,
+                cliente_id, metadata
+            ) VALUES (
+                v_pc.clinica_id, 'Estorno de pagamento online',
+                'Estorno ou chargeback do pacote no gateway de pagamento.',
+                v_estorno, 'pagar', 'estorno',
+                v_tx.metodo, 'pago', CURRENT_DATE, now(), v_pc.cliente_id,
+                jsonb_build_object('pacote_contratado_id', v_pc.id, 'transacao_id', v_tx.id,
+                                   'origem', 'estorno_gateway')
+            );
+        END IF;
+
+        SELECT COALESCE(SUM(pontos), 0)::INT INTO v_pontos
+          FROM public.fidelidade_transacoes
+         WHERE origem = 'pacote' AND ref_id = v_pc.id;
+        IF v_pontos > 0 THEN
+            INSERT INTO public.fidelidade_transacoes
+                (clinica_id, cliente_id, pontos, tipo, origem, ref_id, descricao)
+            VALUES (v_pc.clinica_id, v_pc.cliente_id, -v_pontos, 'ajuste', 'pacote', v_pc.id,
+                    'Estorno do pagamento do pacote');
+        END IF;
+        RETURN true;
+    END IF;
+
+    IF v_tx.agendamento_id IS NULL THEN RETURN true; END IF;
+
+    SELECT * INTO v_ag FROM public.agendamentos
+     WHERE id = v_tx.agendamento_id AND clinica_id = v_tx.clinica_id FOR UPDATE;
+    IF NOT FOUND THEN RETURN true; END IF;
+
+    -- O que sobra pago: o sinal continua valendo quando só o valor cheio volta.
+    v_online := GREATEST(COALESCE(v_ag.valor_pago_online, 0) - v_tx.valor, 0);
+    v_total  := GREATEST(COALESCE(v_ag.valor_pago, 0) - v_tx.valor,
+                         LEAST(v_online, COALESCE(v_ag.valor_pago, 0)), 0);
+
+    PERFORM set_config('app.pagamento_gateway', 'on', true);
+    UPDATE public.agendamentos
+       SET valor_pago         = v_total,
+           valor_pago_online  = v_online,
+           pago               = CASE WHEN v_tx.tipo = 'total' THEN false ELSE pago END,
+           status             = CASE WHEN v_tx.tipo = 'total' AND status = 'confirmado'
+                                     THEN 'pendente' ELSE status END,
+           data_pagamento     = CASE WHEN v_total <= 0 THEN NULL ELSE data_pagamento END,
+           forma_pagamento    = CASE WHEN v_total <= 0 THEN NULL ELSE forma_pagamento END,
+           reembolso_pendente = false
+     WHERE id = v_ag.id;
+    PERFORM set_config('app.pagamento_gateway', 'off', true);
+
+    PERFORM public.fn_pagamento_rever_reembolso(v_ag.id);
+
+    -- Caixa: lança a saída do estorno até o que entrou por este agendamento.
+    SELECT COALESCE(SUM(CASE WHEN categoria = 'estorno' THEN -valor ELSE valor END), 0)
+      INTO v_liquido
+      FROM public.contas
+     WHERE clinica_id = v_ag.clinica_id
+       AND categoria IN ('procedimento', 'estorno')
+       AND (metadata ->> 'agendamento_id') = v_ag.id::text;
+    v_estorno := LEAST(v_tx.valor, v_liquido - v_total);
+    IF v_estorno > 0 THEN
+        INSERT INTO public.contas (
+            clinica_id, titulo, descricao, valor, tipo_conta, categoria,
+            forma_pagamento, status_pagamento, data_vencimento, data_pagamento,
+            cliente_id, metadata
+        ) VALUES (
+            v_ag.clinica_id, 'Estorno de pagamento online',
+            'Estorno ou chargeback no gateway de pagamento.',
+            v_estorno, 'pagar', 'estorno',
+            v_tx.metodo, 'pago', CURRENT_DATE, now(), v_ag.cliente_id,
+            jsonb_build_object('agendamento_id', v_ag.id, 'transacao_id', v_tx.id, 'origem', 'estorno_gateway')
+        );
+    END IF;
+
+    -- Fidelidade: tira os pontos que o atendimento deu.
+    SELECT COALESCE(SUM(pontos), 0)::INT INTO v_pontos
+      FROM public.fidelidade_transacoes
+     WHERE agendamento_id = v_ag.id AND origem = 'agendamento';
+    IF v_pontos > 0 THEN
+        INSERT INTO public.fidelidade_transacoes
+            (clinica_id, cliente_id, pontos, tipo, origem, agendamento_id, descricao)
+        VALUES (v_ag.clinica_id, v_ag.cliente_id, -v_pontos, 'ajuste', 'agendamento', v_ag.id,
+                'Estorno do pagamento do atendimento');
+    END IF;
+    RETURN true;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_estornar(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_pagamento_estornar(UUID) TO service_role;
+
+-- ============================================================================
+-- >>> 20270121000000_prontuario_de_quem_atende.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-07: quem vê o prontuário
+-- ----------------------------------------------------------------------------
+-- Antes, qualquer pessoa da equipe (recepção, financeiro, outro profissional)
+-- abria ficha de anamnese, evolução, termo assinado e fotos de qualquer
+-- cliente da clínica, e o dono da plataforma também.
+-- Decisão do dono do produto (25/12): só quem atende a paciente e o admin da
+-- clínica. A cliente continua vendo o que é dela.
+--
+-- "Atende" = tem agendamento com ela nesta clínica (marcado ou já feito;
+-- cancelado e falta não contam) ou registrou a evolução dela.
+--
+-- Teste: supabase/tests/prontuario_de_quem_atende.sql
+-- ============================================================================
+
+CREATE INDEX IF NOT EXISTS idx_agendamentos_quem_atende
+    ON public.agendamentos (clinica_id, cliente_id, profissional_id);
+
+CREATE OR REPLACE FUNCTION public.pode_ver_prontuario(p_clinica UUID, p_cliente UUID)
+RETURNS BOOLEAN
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF auth.uid() IS NULL OR p_clinica IS NULL OR p_cliente IS NULL THEN
+        RETURN false;
+    END IF;
+    IF public.is_clinic_admin(p_clinica) THEN
+        RETURN true;
+    END IF;
+    RETURN public.is_clinic_member(p_clinica) AND (
+        EXISTS (SELECT 1 FROM public.agendamentos a
+                 WHERE a.clinica_id = p_clinica AND a.cliente_id = p_cliente AND a.profissional_id = auth.uid()
+                   AND a.status NOT IN ('cancelado', 'ausente', 'no_show'))
+        OR EXISTS (SELECT 1 FROM public.evolucoes e
+                    WHERE e.clinica_id = p_clinica AND e.cliente_id = p_cliente AND e.profissional_id = auth.uid()));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.pode_ver_prontuario(UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.pode_ver_prontuario(UUID, UUID) TO authenticated, service_role;
+
+-- Fotos no storage: <clinica>/<cliente>/<sessao>/arquivo. Caminho fora do
+-- formato não é de ninguém.
+CREATE OR REPLACE FUNCTION public.fn_pasta_prontuario(p_nome TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_partes TEXT[] := string_to_array(p_nome, '/');
+BEGIN
+    RETURN public.pode_ver_prontuario(v_partes[1]::uuid, v_partes[2]::uuid);
+EXCEPTION WHEN invalid_text_representation THEN
+    RETURN false;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pasta_prontuario(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.fn_pasta_prontuario(TEXT) TO authenticated, service_role;
+
+-- ── Fichas de anamnese ──────────────────────────────────────────────────────
+DROP POLICY IF EXISTS "Fichas: ver" ON public.fichas_anamnese;
+CREATE POLICY "Fichas: ver" ON public.fichas_anamnese FOR SELECT TO authenticated
+    USING (auth.uid() = cliente_id OR public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "Fichas: criar" ON public.fichas_anamnese;
+CREATE POLICY "Fichas: criar" ON public.fichas_anamnese FOR INSERT TO authenticated
+    WITH CHECK (public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "Fichas: atualizar" ON public.fichas_anamnese;
+CREATE POLICY "Fichas: atualizar" ON public.fichas_anamnese FOR UPDATE TO authenticated
+    USING (auth.uid() = cliente_id OR public.pode_ver_prontuario(clinica_id, cliente_id))
+    WITH CHECK (auth.uid() = cliente_id OR public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "Fichas: excluir" ON public.fichas_anamnese;
+CREATE POLICY "Fichas: excluir" ON public.fichas_anamnese FOR DELETE TO authenticated
+    USING (public.is_clinic_admin(clinica_id));
+
+-- ── Termos assinados ────────────────────────────────────────────────────────
+DROP POLICY IF EXISTS "Termos: ver" ON public.termos_assinados;
+CREATE POLICY "Termos: ver" ON public.termos_assinados FOR SELECT TO authenticated
+    USING (auth.uid() = cliente_id OR public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "Termos: criar" ON public.termos_assinados;
+CREATE POLICY "Termos: criar" ON public.termos_assinados FOR INSERT TO authenticated
+    WITH CHECK (public.pode_ver_prontuario(clinica_id, cliente_id));
+
+-- ── Evoluções ───────────────────────────────────────────────────────────────
+DROP POLICY IF EXISTS "Evolucoes: ver" ON public.evolucoes;
+CREATE POLICY "Evolucoes: ver" ON public.evolucoes FOR SELECT TO authenticated
+    USING (public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "EvolucaoProdutos: ver" ON public.evolucao_produtos;
+CREATE POLICY "EvolucaoProdutos: ver" ON public.evolucao_produtos FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.evolucoes e
+                    WHERE e.id = evolucao_id AND public.pode_ver_prontuario(e.clinica_id, e.cliente_id)));
+DROP POLICY IF EXISTS "EvolucaoAdendos: ver" ON public.evolucao_adendos;
+CREATE POLICY "EvolucaoAdendos: ver" ON public.evolucao_adendos FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.evolucoes e
+                    WHERE e.id = evolucao_id AND public.pode_ver_prontuario(e.clinica_id, e.cliente_id)));
+
+-- ── Fotos antes e depois ────────────────────────────────────────────────────
+DROP POLICY IF EXISTS "FotosSessoes: ver" ON public.fotos_sessoes;
+CREATE POLICY "FotosSessoes: ver" ON public.fotos_sessoes FOR SELECT TO authenticated
+    USING (auth.uid() = cliente_id OR public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "FotosSessoes: criar" ON public.fotos_sessoes;
+CREATE POLICY "FotosSessoes: criar" ON public.fotos_sessoes FOR INSERT TO authenticated
+    WITH CHECK (public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "FotosSessoes: atualizar" ON public.fotos_sessoes;
+CREATE POLICY "FotosSessoes: atualizar" ON public.fotos_sessoes FOR UPDATE TO authenticated
+    USING (public.pode_ver_prontuario(clinica_id, cliente_id))
+    WITH CHECK (public.pode_ver_prontuario(clinica_id, cliente_id));
+DROP POLICY IF EXISTS "FotosSessoes: excluir" ON public.fotos_sessoes;
+CREATE POLICY "FotosSessoes: excluir" ON public.fotos_sessoes FOR DELETE TO authenticated
+    USING (public.pode_ver_prontuario(clinica_id, cliente_id));
+
+DROP POLICY IF EXISTS "FotosArquivos: ver" ON public.fotos_arquivos;
+CREATE POLICY "FotosArquivos: ver" ON public.fotos_arquivos FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.fotos_sessoes s WHERE s.id = sessao_id
+                    AND (auth.uid() = s.cliente_id OR public.pode_ver_prontuario(s.clinica_id, s.cliente_id))));
+DROP POLICY IF EXISTS "FotosArquivos: criar" ON public.fotos_arquivos;
+CREATE POLICY "FotosArquivos: criar" ON public.fotos_arquivos FOR INSERT TO authenticated
+    WITH CHECK (EXISTS (SELECT 1 FROM public.fotos_sessoes s WHERE s.id = sessao_id
+                         AND public.pode_ver_prontuario(s.clinica_id, s.cliente_id)));
+DROP POLICY IF EXISTS "FotosArquivos: atualizar" ON public.fotos_arquivos;
+CREATE POLICY "FotosArquivos: atualizar" ON public.fotos_arquivos FOR UPDATE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.fotos_sessoes s WHERE s.id = sessao_id
+                    AND public.pode_ver_prontuario(s.clinica_id, s.cliente_id)));
+DROP POLICY IF EXISTS "FotosArquivos: excluir" ON public.fotos_arquivos;
+CREATE POLICY "FotosArquivos: excluir" ON public.fotos_arquivos FOR DELETE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.fotos_sessoes s WHERE s.id = sessao_id
+                    AND public.pode_ver_prontuario(s.clinica_id, s.cliente_id)));
+
+DROP POLICY IF EXISTS "Fotos AD: ver" ON storage.objects;
+CREATE POLICY "Fotos AD: ver" ON storage.objects FOR SELECT TO authenticated
+    USING (bucket_id = 'antes-depois'
+           AND ((auth.uid())::text = (storage.foldername(name))[2] OR public.fn_pasta_prontuario(name)));
+DROP POLICY IF EXISTS "Fotos AD: upload" ON storage.objects;
+CREATE POLICY "Fotos AD: upload" ON storage.objects FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'antes-depois' AND public.fn_pasta_prontuario(name));
+DROP POLICY IF EXISTS "Fotos AD: excluir" ON storage.objects;
+CREATE POLICY "Fotos AD: excluir" ON storage.objects FOR DELETE TO authenticated
+    USING (bucket_id = 'antes-depois' AND public.fn_pasta_prontuario(name));
+
+-- ── Funções que olham o prontuário por dentro ───────────────────────────────
+CREATE OR REPLACE FUNCTION public.registrar_acesso_prontuario(p_recurso text, p_ids uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+    r RECORD;
+BEGIN
+    IF p_recurso NOT IN ('ficha', 'termo', 'fotos', 'evolucao') THEN
+        RAISE EXCEPTION '%', public.msg('prontuario.recurso_invalido', p_recurso) USING ERRCODE = '22023';
+    END IF;
+    IF p_ids IS NULL OR cardinality(p_ids) = 0 THEN
+        RETURN;
+    END IF;
+    IF cardinality(p_ids) > 200 THEN
+        RAISE EXCEPTION '%', public.msg('prontuario.ids_demais') USING ERRCODE = '22023';
+    END IF;
+
+    FOR r IN EXECUTE format(
+        'SELECT DISTINCT id, clinica_id, cliente_id FROM public.%I WHERE id = ANY($1)',
+        CASE p_recurso WHEN 'ficha'    THEN 'fichas_anamnese'
+                       WHEN 'termo'    THEN 'termos_assinados'
+                       WHEN 'evolucao' THEN 'evolucoes'
+                       ELSE 'fotos_sessoes' END)
+        USING p_ids
+    LOOP
+        IF public.pode_ver_prontuario(r.clinica_id, r.cliente_id) THEN
+            PERFORM public.auditoria_acesso_gravar(r.clinica_id, r.cliente_id, p_recurso, r.id, 'ver');
+        END IF;
+    END LOOP;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.invalidar_termo_assinado(p_termo uuid, p_motivo text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_clinica  UUID;
+    v_inval    TIMESTAMPTZ;
+    v_motivo   TEXT := NULLIF(btrim(COALESCE(p_motivo, '')), '');
+BEGIN
+    SELECT t.clinica_id, t.invalidado_em INTO v_clinica, v_inval
+      FROM public.termos_assinados t WHERE t.id = p_termo;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION '%', public.msg('termo.nao_encontrado') USING ERRCODE = 'P0001';
+    END IF;
+    IF NOT public.is_clinic_admin(v_clinica) THEN
+        RAISE EXCEPTION '%', public.msg('termo.sem_permissao') USING ERRCODE = '42501';
+    END IF;
+    IF v_inval IS NOT NULL THEN
+        RAISE EXCEPTION '%', public.msg('termo.ja_invalidado') USING ERRCODE = 'P0001';
+    END IF;
+    IF v_motivo IS NULL OR length(v_motivo) > 500 THEN
+        RAISE EXCEPTION '%', public.msg('termo.motivo_obrigatorio') USING ERRCODE = 'P0001';
+    END IF;
+
+    UPDATE public.termos_assinados t
+       SET invalidado_em = now(), invalidado_por = auth.uid(), motivo_invalidacao = v_motivo
+     WHERE t.id = p_termo;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.buscar_lote(p_clinica uuid, p_lote text)
+ RETURNS TABLE(evolucao_id uuid, cliente_id uuid, cliente_nome text, data_atendimento timestamp with time zone, profissional_nome text, produto text, lote text, validade date, quantidade numeric, unidade text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_lote TEXT := upper(btrim(COALESCE(p_lote, '')));
+    r      RECORD;
+BEGIN
+    IF NOT public.is_clinic_admin(p_clinica) THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.so_admin') USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF char_length(v_lote) < 3 OR char_length(v_lote) > 60 THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.lote_curto') USING ERRCODE = 'check_violation';
+    END IF;
+    v_lote := replace(replace(replace(v_lote, '\', '\\'), '%', '\%'), '_', '\_');
+
+    FOR r IN
+        SELECT e.id AS ev, e.cliente_id AS cli, cl.nome_completo AS cli_nome, e.data_atendimento AS dt,
+               pr.nome_completo AS prof_nome, p.produto AS prod, p.lote AS lt, p.validade AS val,
+               p.quantidade AS qtd, p.unidade AS un
+          FROM public.evolucao_produtos p
+          JOIN public.evolucoes e ON e.id = p.evolucao_id
+          LEFT JOIN public.perfis cl ON cl.id = e.cliente_id
+          LEFT JOIN public.perfis pr ON pr.id = e.profissional_id
+         WHERE p.clinica_id = p_clinica
+           AND p.lote IS NOT NULL
+           AND upper(p.lote) LIKE v_lote || '%'
+         ORDER BY e.data_atendimento DESC, p.ordem
+         LIMIT 500
+    LOOP
+        PERFORM public.auditoria_acesso_gravar(p_clinica, r.cli, 'evolucao', r.ev, 'ver');
+        evolucao_id := r.ev; cliente_id := r.cli; cliente_nome := r.cli_nome; data_atendimento := r.dt;
+        profissional_nome := r.prof_nome; produto := r.prod; lote := r.lt; validade := r.val;
+        quantidade := r.qtd; unidade := r.un;
+        RETURN NEXT;
+    END LOOP;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.adicionar_adendo_evolucao(p_evolucao uuid, p_texto text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_ev public.evolucoes;
+    v_id UUID;
+BEGIN
+    SELECT * INTO v_ev FROM public.evolucoes WHERE id = p_evolucao;
+    IF NOT FOUND OR NOT public.pode_ver_prontuario(v_ev.clinica_id, v_ev.cliente_id) THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.nao_encontrada') USING ERRCODE = 'no_data_found';
+    END IF;
+    IF NOT (public.is_clinic_admin(v_ev.clinica_id)
+            OR (auth.uid() = v_ev.profissional_id AND public.is_clinic_member(v_ev.clinica_id))) THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.sem_permissao') USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF v_ev.fecha_em > now() THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.adendo_cedo') USING ERRCODE = 'check_violation';
+    END IF;
+    IF public.fn_texto_ou_nulo(p_texto) IS NULL OR char_length(btrim(p_texto)) > 2000 THEN
+        RAISE EXCEPTION '%', public.msg('evolucao.adendo_invalido') USING ERRCODE = 'check_violation';
+    END IF;
+
+    INSERT INTO public.evolucao_adendos (evolucao_id, clinica_id, autor_id, texto)
+    VALUES (v_ev.id, v_ev.clinica_id, auth.uid(), btrim(p_texto))
+    RETURNING id INTO v_id;
+    PERFORM public.auditoria_acesso_gravar(v_ev.clinica_id, v_ev.cliente_id, 'evolucao', v_ev.id, 'adendo');
+    RETURN v_id;
+END;
+$function$;
+
+-- ============================================================================
+-- >>> 20270121000100_ficha_com_historico.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-09: a ficha de anamnese guarda cada versão
+-- ----------------------------------------------------------------------------
+-- A cliente podia mudar as respostas a qualquer momento, e o texto anterior se
+-- perdia. Agora:
+--   * toda mudança de resposta guarda a versão anterior, com quem e quando;
+--   * depois do atendimento a cliente só lê. A equipe que atende ainda corrige,
+--     e a correção também vira versão.
+--
+-- Teste: supabase/tests/ficha_com_historico.sql
+-- ============================================================================
+
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('ficha.fechada', 'O atendimento já aconteceu, então a ficha não muda mais por aqui. Fale com a clínica para corrigir algo.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
+CREATE TABLE IF NOT EXISTS public.fichas_anamnese_versoes (
+    id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    ficha_id              UUID NOT NULL REFERENCES public.fichas_anamnese(id) ON DELETE CASCADE,
+    clinica_id            UUID NOT NULL REFERENCES public.clinicas(id) ON DELETE CASCADE,
+    cliente_id            UUID NOT NULL REFERENCES public.perfis(id) ON DELETE CASCADE,
+    respostas_cliente     JSONB NOT NULL,
+    respostas_profissional JSONB NOT NULL,
+    valida_desde          TIMESTAMPTZ NOT NULL,
+    alterado_por          UUID REFERENCES public.perfis(id) ON DELETE SET NULL,
+    alterado_em           TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE public.fichas_anamnese_versoes IS
+    'Respostas de antes de cada alteração da ficha. Só o gatilho grava; ninguém edita.';
+CREATE INDEX IF NOT EXISTS idx_fichas_versoes_ficha ON public.fichas_anamnese_versoes (ficha_id, alterado_em DESC);
+CREATE INDEX IF NOT EXISTS idx_fichas_versoes_cliente ON public.fichas_anamnese_versoes (cliente_id);
+
+ALTER TABLE public.fichas_anamnese_versoes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.fichas_anamnese_versoes FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.fichas_anamnese_versoes TO authenticated;
+GRANT ALL ON public.fichas_anamnese_versoes TO service_role;
+DROP POLICY IF EXISTS "FichasVersoes: ver" ON public.fichas_anamnese_versoes;
+CREATE POLICY "FichasVersoes: ver" ON public.fichas_anamnese_versoes FOR SELECT TO authenticated
+    USING (auth.uid() = cliente_id OR public.pode_ver_prontuario(clinica_id, cliente_id));
+
+-- Fechada para a cliente: o atendimento da ficha foi concluído. Ficha sem
+-- atendimento ligado fecha no primeiro concluído depois que ela foi criada.
+CREATE OR REPLACE FUNCTION public.fn_ficha_fechada(p_clinica UUID, p_cliente UUID, p_agendamento UUID, p_criada TIMESTAMPTZ)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.agendamentos a
+         WHERE a.status = 'concluido'
+           AND ((p_agendamento IS NOT NULL AND a.id = p_agendamento)
+             OR (p_agendamento IS NULL AND a.clinica_id = p_clinica AND a.cliente_id = p_cliente
+                 AND a.data_hora >= p_criada)));
+$$;
+REVOKE ALL ON FUNCTION public.fn_ficha_fechada(UUID, UUID, UUID, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
+
+-- Para a tela da cliente saber se mostra o botão de editar.
+CREATE OR REPLACE FUNCTION public.ficha_fechada(p_ficha UUID)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT public.fn_ficha_fechada(f.clinica_id, f.cliente_id, f.agendamento_id, f.criado_em)
+      FROM public.fichas_anamnese f
+     WHERE f.id = p_ficha
+       AND (f.cliente_id = auth.uid() OR public.pode_ver_prontuario(f.clinica_id, f.cliente_id));
+$$;
+REVOKE ALL ON FUNCTION public.ficha_fechada(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.ficha_fechada(UUID) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.fn_ficha_versao()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF NEW.respostas_cliente IS NOT DISTINCT FROM OLD.respostas_cliente
+       AND NEW.respostas_profissional IS NOT DISTINCT FROM OLD.respostas_profissional THEN
+        RETURN NEW;
+    END IF;
+    IF auth.uid() = OLD.cliente_id AND NOT public.pode_ver_prontuario(OLD.clinica_id, OLD.cliente_id)
+       AND public.fn_ficha_fechada(OLD.clinica_id, OLD.cliente_id, OLD.agendamento_id, OLD.criado_em) THEN
+        RAISE EXCEPTION '%', public.msg('ficha.fechada') USING ERRCODE = '42501';
+    END IF;
+    INSERT INTO public.fichas_anamnese_versoes
+        (ficha_id, clinica_id, cliente_id, respostas_cliente, respostas_profissional, valida_desde, alterado_por)
+    VALUES (OLD.id, OLD.clinica_id, OLD.cliente_id, OLD.respostas_cliente, OLD.respostas_profissional,
+            OLD.atualizado_em, auth.uid());
+    RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_ficha_versao() FROM PUBLIC, anon, authenticated;
+
+-- "trg_z": roda depois do guard, que devolve à cliente as respostas da equipe.
+DROP TRIGGER IF EXISTS trg_z_ficha_versao ON public.fichas_anamnese;
+CREATE TRIGGER trg_z_ficha_versao BEFORE UPDATE ON public.fichas_anamnese
+    FOR EACH ROW EXECUTE FUNCTION public.fn_ficha_versao();
+
+-- ============================================================================
+-- >>> 20270121000200_lgpd_exportacao_e_exclusao.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-10 e P-11: baixar e excluir meus dados
+-- ----------------------------------------------------------------------------
+-- P-10: "Baixar meus dados" trazia 8 assuntos. Faltavam evoluções, orientações,
+-- fidelidade, compras, lista de espera, orçamentos, pagamentos, notas fiscais...
+-- A lista agora é uma função só, e o teste falha quando nasce uma tabela com
+-- cliente_id que não está nela.
+-- P-11: a exclusão da conta deixava a data de nascimento e as sessões abertas.
+--
+-- Teste: supabase/tests/lgpd_exportacao_e_exclusao.sql
+-- ============================================================================
+
+-- Uma linha por tabela com dados da cliente.
+--   ocultar: segredo (tokens) ou dado que é da clínica (comissão, caixa, quem lançou);
+--   fora:    quando não nulo, a tabela não entra no arquivo, e este é o motivo.
+CREATE OR REPLACE FUNCTION public.fn_exportacao_tabelas()
+RETURNS TABLE (tabela TEXT, coluna TEXT, ocultar TEXT[], fora TEXT)
+LANGUAGE sql IMMUTABLE
+SET search_path = ''
+AS $$
+    VALUES
+    ('agendamentos', 'cliente_id', ARRAY['acao_token','valor_comissao','caixa_id','desconto_aplicado_por','liberado_por'], NULL::TEXT),
+    ('aniversarios_envios', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('auditoria_acesso', 'cliente_id', ARRAY['usuario_id'], NULL),
+    ('avaliacoes', 'cliente_id', '{}', NULL),
+    ('avaliacoes_convites', 'cliente_id', '{}', NULL),
+    ('clinica_cliente_notas', 'cliente_id', '{}', 'anotação interna da equipe'),
+    ('clinica_cliente_pedidos', 'cliente_id', ARRAY['solicitado_por'], NULL),
+    ('clinica_clientes', 'cliente_id', ARRAY['retorno_token'], NULL),
+    ('clinicas_favoritas', 'cliente_id', '{}', NULL),
+    ('clinicas_visitadas', 'cliente_id', '{}', NULL),
+    ('cobrancas_avulsas', 'cliente_id', ARRAY['token','criado_por','cancelado_por'], NULL),
+    ('consentimentos', 'user_id', '{}', NULL),
+    ('contas', 'cliente_id', '{}', 'livro-caixa da clínica; os pagamentos da cliente saem em pagamentos_transacoes e vendas_produtos'),
+    ('cupons_clinica', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('cupons_clinica_usos', 'cliente_id', ARRAY['aplicado_por'], NULL),
+    ('evolucoes', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('faltas_liberacoes', 'cliente_id', ARRAY['liberada_por'], NULL),
+    ('faltas_ocorrencias', 'cliente_id', ARRAY['taxa_resolvida_por','desconsiderada_por','conta_id'], NULL),
+    ('fichas_anamnese', 'cliente_id', '{}', NULL),
+    ('fichas_anamnese_versoes', 'cliente_id', '{}', NULL),
+    ('fidelidade_transacoes', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('fotos_sessoes', 'cliente_id', '{}', NULL),
+    ('lista_espera', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('nfse_notas', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('notificacoes', 'user_id', ARRAY['remetente_id'], NULL),
+    ('orcamentos', 'cliente_id', ARRAY['token','nota_interna','criado_por'], NULL),
+    ('orientacoes_enviadas', 'cliente_id', ARRAY['enviado_por'], NULL),
+    ('pacotes_contratados', 'cliente_id', ARRAY['caixa_id','comissao_percentual'], NULL),
+    ('pagamentos_transacoes', 'cliente_id', '{}', NULL),
+    ('push_subscriptions', 'user_id', ARRAY['endpoint','p256dh','auth','token'], NULL),
+    ('retornos_contatos', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('retornos_dispensados', 'cliente_id', ARRAY['criado_por'], NULL),
+    ('termos_assinados', 'cliente_id', ARRAY['invalidado_por'], NULL),
+    ('vendas_produtos', 'cliente_id', ARRAY['caixa_id','usuario_id','comissao_aplicada','valor_comissao_bruta','valor_comissao_liquida'], NULL);
+$$;
+REVOKE ALL ON FUNCTION public.fn_exportacao_tabelas() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.exportar_meus_dados()
+RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_uid    UUID := auth.uid();
+    v_out    JSONB;
+    v_linhas JSONB;
+    r        RECORD;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION '%', public.msg('conta.nao_autenticado') USING ERRCODE = '42501';
+    END IF;
+    SELECT jsonb_build_object('gerado_em', now(),
+               'perfil', to_jsonb(p) - 'comissao_produtos_percentual' - 'comissao_agendamentos_percentual')
+      INTO v_out FROM public.perfis p WHERE p.id = v_uid;
+
+    FOR r IN SELECT * FROM public.fn_exportacao_tabelas() t WHERE t.fora IS NULL LOOP
+        EXECUTE format('SELECT COALESCE(jsonb_agg(to_jsonb(x) - $2), ''[]''::jsonb) FROM public.%I x WHERE x.%I = $1',
+                       r.tabela, r.coluna)
+           INTO v_linhas USING v_uid, r.ocultar;
+        v_out := v_out || jsonb_build_object(r.tabela, v_linhas);
+    END LOOP;
+
+    -- Itens que não têm a cliente na própria linha.
+    RETURN v_out || jsonb_build_object(
+        'evolucao_produtos', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.evolucao_produtos x
+                               JOIN public.evolucoes e ON e.id = x.evolucao_id WHERE e.cliente_id = v_uid),
+        'evolucao_adendos', (SELECT COALESCE(jsonb_agg(to_jsonb(x) - 'autor_id'), '[]'::jsonb) FROM public.evolucao_adendos x
+                               JOIN public.evolucoes e ON e.id = x.evolucao_id WHERE e.cliente_id = v_uid),
+        'fotos_arquivos', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.fotos_arquivos x
+                               JOIN public.fotos_sessoes s ON s.id = x.sessao_id WHERE s.cliente_id = v_uid),
+        'orcamento_itens', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.orcamento_itens x
+                               JOIN public.orcamentos o ON o.id = x.orcamento_id WHERE o.cliente_id = v_uid),
+        'cobranca_avulsa_itens', (SELECT COALESCE(jsonb_agg(to_jsonb(x)), '[]'::jsonb) FROM public.cobranca_avulsa_itens x
+                               JOIN public.cobrancas_avulsas c ON c.id = x.cobranca_id WHERE c.cliente_id = v_uid));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.exportar_meus_dados() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.exportar_meus_dados() TO authenticated, service_role;
+
+-- Ficha de conta encerrada não devolve a data de nascimento ao perfil.
+CREATE OR REPLACE FUNCTION public.fn_anamnese_nascimento()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v DATE := public.fn_nascimento_de_texto(NEW.respostas_cliente->>'data_nascimento');
+BEGIN
+    IF v IS NOT NULL THEN
+        UPDATE public.perfis SET data_nascimento = v
+         WHERE id = NEW.cliente_id AND data_nascimento IS NULL
+           AND email NOT LIKE 'encerrada+%@conta-encerrada.local';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+-- Quem já encerrou a conta também perde a data que tinha ficado.
+UPDATE public.perfis SET data_nascimento = NULL
+ WHERE email LIKE 'encerrada+%@conta-encerrada.local' AND data_nascimento IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION public.excluir_meus_dados()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_uid   UUID := auth.uid();
+    v_tipo  TEXT;
+    v_email TEXT;
+    v_freed TEXT;
+BEGIN
+    IF v_uid IS NULL THEN
+        RAISE EXCEPTION '%', public.msg('conta.nao_autenticado') USING ERRCODE = '42501';
+    END IF;
+    SELECT p.tipo, p.email INTO v_tipo, v_email FROM public.perfis p WHERE p.id = v_uid;
+    IF v_tipo IS DISTINCT FROM 'cliente' THEN
+        RAISE EXCEPTION '%', public.msg('conta.exclusao_so_cliente') USING ERRCODE = '42501';
+    END IF;
+    -- Endereço único que libera o e-mail real para um cadastro novo.
+    v_freed := 'encerrada+' || v_uid::text || '@conta-encerrada.local';
+
+    UPDATE public.agendamentos a SET status = 'cancelado'
+     WHERE a.cliente_id = v_uid AND a.data_hora > now() AND a.status NOT IN ('cancelado', 'concluido');
+    UPDATE public.lista_espera le SET status = 'cancelado'
+     WHERE le.cliente_id = v_uid AND le.status = 'aguardando';
+    DELETE FROM public.push_subscriptions ps WHERE ps.user_id = v_uid;
+
+    UPDATE public.perfis p
+       SET ativo = false, email = v_freed, nome_completo = 'Cliente removida',
+           telefone = NULL, cpf = NULL, avatar_url = NULL, data_nascimento = NULL
+     WHERE p.id = v_uid;
+
+    UPDATE auth.users u
+       SET email = v_freed, email_change = '', email_change_token_new = '',
+           phone = NULL, phone_change = '', raw_user_meta_data = '{}'::jsonb
+     WHERE u.id = v_uid;
+    UPDATE auth.identities i
+       SET identity_data = jsonb_build_object('sub', v_uid::text, 'email', v_freed),
+           provider_id = CASE WHEN i.provider_id = v_email THEN v_freed ELSE i.provider_id END
+     WHERE i.user_id = v_uid AND i.provider = 'email';
+
+    -- Encerra o login em todos os aparelhos (os refresh tokens caem junto).
+    DELETE FROM auth.sessions s WHERE s.user_id = v_uid;
+
+    -- Registro do pedido (base legal da exclusão), com o e-mail de antes.
+    INSERT INTO public.consentimentos (user_id, email, documento, versao, contexto)
+    VALUES (v_uid, v_email, 'exclusao_conta', '2', 'autoexclusao_cliente');
+END;
+$function$;
+
+-- ============================================================================
+-- >>> 20270121000300_estorno_parcial_e_contestacao.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-12: estorno parcial, contestação e valor divergente
+-- ----------------------------------------------------------------------------
+-- Antes: pedir o estorno já contava como estornado, o estorno parcial passava
+-- sem registro e um valor diferente do cobrado só ia para o log.
+-- Agora o asaas-webhook separa "pedido" de "concluído" e usa daqui:
+--   fn_pagamento_estornar_parte  lança no caixa a parte devolvida;
+--   fn_pagamento_avisar_clinica  conta à clínica o que precisa de atenção.
+--
+-- Teste: supabase/tests/estorno_parcial.sql
+-- ============================================================================
+
+-- Um aviso por motivo e transação, mesmo com o webhook repetido.
+CREATE OR REPLACE FUNCTION public.fn_pagamento_avisar_clinica(p_transacao UUID, p_motivo TEXT, p_valor NUMERIC DEFAULT NULL)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_tx     public.pagamentos_transacoes;
+    v_chave  TEXT := p_motivo || COALESCE(':' || p_valor::text, '');
+    v_quem   TEXT;
+    v_titulo TEXT;
+    v_texto  TEXT;
+    v_reais  TEXT := 'R$ ' || translate(to_char(COALESCE(p_valor, 0), 'FM999,999,990.00'), ',.', '.,');
+BEGIN
+    SELECT * INTO v_tx FROM public.pagamentos_transacoes WHERE id = p_transacao;
+    IF NOT FOUND OR EXISTS (
+        SELECT 1 FROM public.notificacoes n
+         WHERE n.clinica_id = v_tx.clinica_id AND n.tipo = 'pagamento_atencao'
+           AND n.metadata ->> 'transacaoId' = v_tx.id::text AND n.metadata ->> 'chave' = v_chave) THEN
+        RETURN;
+    END IF;
+    v_quem := COALESCE((SELECT p.nome_completo FROM public.perfis p WHERE p.id = v_tx.cliente_id) || ': ', '')
+              || 'pagamento de R$ ' || translate(to_char(v_tx.valor, 'FM999,999,990.00'), ',.', '.,') || '. ';
+    CASE p_motivo
+        WHEN 'valor_divergente' THEN
+            v_titulo := 'Pagamento com valor diferente';
+            v_texto  := 'O Asaas recebeu ' || v_reais || ', então o app não marcou como pago. Confira na sua conta do Asaas.';
+        WHEN 'contestacao' THEN
+            v_titulo := 'Pagamento contestado no cartão';
+            v_texto  := 'A cliente contestou a compra. Envie os documentos pelo Asaas dentro do prazo. O pagamento só sai do caixa se a contestação for aceita.';
+        WHEN 'estorno_negado' THEN
+            v_titulo := 'Estorno não concluído';
+            v_texto  := 'O estorno pedido no Asaas foi negado ou cancelado. O pagamento continua valendo. Confira o motivo na sua conta do Asaas.';
+        WHEN 'estorno_parcial' THEN
+            v_titulo := 'Estorno de parte do pagamento';
+            v_texto  := v_reais || ' voltaram para a cliente e saíram do caixa. O atendimento continua como pago.';
+        WHEN 'estorno_parcial_manual' THEN
+            v_titulo := 'Estorno de parte do pagamento';
+            v_texto  := v_reais || ' voltaram para a cliente. Como este pagamento tem mais de um item, lance a saída no financeiro.';
+        ELSE RETURN;
+    END CASE;
+    PERFORM public.notificar_admins(v_tx.clinica_id, v_titulo, v_quem || v_texto, 'pagamento_atencao',
+        jsonb_build_object('transacaoId', v_tx.id, 'agendamentoId', v_tx.agendamento_id, 'chave', v_chave));
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_avisar_clinica(UUID, TEXT, NUMERIC) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_pagamento_avisar_clinica(UUID, TEXT, NUMERIC) TO service_role;
+
+-- p_total: tudo o que já voltou desta cobrança, como o Asaas informa. Só a
+-- diferença desde a última vez é lançada, então repetir o aviso não duplica.
+CREATE OR REPLACE FUNCTION public.fn_pagamento_estornar_parte(p_transacao UUID, p_total NUMERIC)
+RETURNS BOOLEAN
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_tx      public.pagamentos_transacoes;
+    v_ag      public.agendamentos;
+    v_novo    NUMERIC;
+    v_troco   NUMERIC;
+    v_resto   NUMERIC;
+    v_liquido NUMERIC;
+    v_chave   TEXT;
+    v_alvo    UUID;
+BEGIN
+    SELECT * INTO v_tx FROM public.pagamentos_transacoes WHERE id = p_transacao FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION '%', public.msg('pagamento.transacao_nao_encontrada'); END IF;
+    IF v_tx.status <> 'confirmado' THEN RETURN false; END IF;
+
+    v_novo := LEAST(p_total, v_tx.valor) - COALESCE((v_tx.aplicacao ->> 'estornado')::numeric, 0);
+    IF v_novo IS NULL OR v_novo <= 0 THEN RETURN false; END IF;
+
+    -- Primeiro abate o que já estava marcado para devolver (pagamento em dobro).
+    v_troco := LEAST(COALESCE((v_tx.aplicacao ->> 'devolver')::numeric, 0), v_novo);
+    v_resto := CASE WHEN COALESCE((v_tx.aplicacao ->> 'ok')::boolean, true) THEN v_novo - v_troco ELSE 0 END;
+    -- 'ok' fica explícito: sem ele, o orçamento e o link entendem "não aplicado".
+    UPDATE public.pagamentos_transacoes
+       SET aplicacao = CASE WHEN aplicacao IS NULL THEN '{"ok": true}'::jsonb ELSE aplicacao END
+                       || jsonb_build_object('estornado', COALESCE((aplicacao ->> 'estornado')::numeric, 0) + v_novo)
+                       || CASE WHEN v_troco > 0
+                               THEN jsonb_build_object('devolver', (aplicacao ->> 'devolver')::numeric - v_troco)
+                               ELSE '{}'::jsonb END
+     WHERE id = v_tx.id;
+
+    -- Orçamento e link somam vários itens: não dá para saber qual voltou.
+    IF v_tx.orcamento_id IS NOT NULL OR v_tx.cobranca_avulsa_id IS NOT NULL THEN
+        PERFORM public.fn_pagamento_avisar_clinica(v_tx.id, 'estorno_parcial_manual', v_novo);
+        RETURN true;
+    END IF;
+
+    IF v_tx.agendamento_id IS NOT NULL THEN
+        SELECT * INTO v_ag FROM public.agendamentos WHERE id = v_tx.agendamento_id FOR UPDATE;
+        IF v_resto > 0 THEN
+            PERFORM set_config('app.pagamento_gateway', 'on', true);
+            UPDATE public.agendamentos
+               SET valor_pago        = GREATEST(COALESCE(valor_pago, 0) - v_resto, 0),
+                   valor_pago_online = GREATEST(COALESCE(valor_pago_online, 0) - v_resto, 0),
+                   -- Cancelado com taxa: a clínica devolveu a parte dela.
+                   reembolso_pendente = CASE WHEN status = 'cancelado' THEN false ELSE reembolso_pendente END
+             WHERE id = v_ag.id;
+            PERFORM set_config('app.pagamento_gateway', 'off', true);
+        END IF;
+        PERFORM public.fn_pagamento_rever_reembolso(v_ag.id);
+        v_chave := 'agendamento_id'; v_alvo := v_ag.id;
+    ELSIF v_tx.pacote_contratado_id IS NOT NULL THEN
+        v_chave := 'pacote_contratado_id'; v_alvo := v_tx.pacote_contratado_id;
+    END IF;
+
+    IF v_resto > 0 AND v_alvo IS NOT NULL THEN
+        SELECT COALESCE(SUM(CASE WHEN categoria = 'estorno' THEN -valor ELSE valor END), 0)
+          INTO v_liquido FROM public.contas
+         WHERE clinica_id = v_tx.clinica_id AND categoria IN ('procedimento', 'pacote', 'estorno')
+           AND (metadata ->> v_chave) = v_alvo::text;
+        v_resto := LEAST(v_resto, v_liquido);
+        IF v_resto > 0 THEN
+            INSERT INTO public.contas (
+                clinica_id, titulo, descricao, valor, tipo_conta, categoria,
+                forma_pagamento, status_pagamento, data_vencimento, data_pagamento, cliente_id, metadata
+            ) VALUES (
+                v_tx.clinica_id, 'Estorno parcial de pagamento online', 'Parte do pagamento devolvida pelo gateway.',
+                v_resto, 'pagar', 'estorno',
+                v_tx.metodo, 'pago', public.fn_hoje_sp(), now(), v_tx.cliente_id,
+                jsonb_build_object(v_chave, v_alvo, 'transacao_id', v_tx.id, 'origem', 'estorno_gateway')
+            );
+        END IF;
+    END IF;
+    PERFORM public.fn_pagamento_avisar_clinica(v_tx.id, 'estorno_parcial', v_novo);
+    RETURN true;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_pagamento_estornar_parte(UUID, NUMERIC) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fn_pagamento_estornar_parte(UUID, NUMERIC) TO service_role;
+
+-- ============================================================================
+-- >>> 20270121000400_lembrete_com_nova_tentativa.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-14: lembrete de WhatsApp que falha tenta de novo
+-- ----------------------------------------------------------------------------
+-- Antes: uma falha do provedor encerrava o lembrete, e duas execuções ao mesmo
+-- tempo podiam mandar a mesma mensagem (o registro vinha depois do envio).
+-- Agora o banco reserva o lembrete ANTES do envio e dá até 3 tentativas, com
+-- espera de 15 minutos e depois de 1 hora. O cron passa a rodar a cada 15
+-- minutos; a reserva é o que impede repetir.
+--
+-- Teste: supabase/tests/lembrete_com_nova_tentativa.sql
+-- ============================================================================
+
+ALTER TABLE public.lembretes_log
+    ADD COLUMN IF NOT EXISTS tentativas INT NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS proxima_tentativa TIMESTAMPTZ;
+COMMENT ON COLUMN public.lembretes_log.proxima_tentativa IS
+    'Quando tentar de novo. Em ''enviando'', é até quando a reserva vale.';
+ALTER TABLE public.lembretes_log DROP CONSTRAINT IF EXISTS lembretes_log_status_check;
+ALTER TABLE public.lembretes_log ADD CONSTRAINT lembretes_log_status_check
+    CHECK (status IN ('simulado', 'enviado', 'falha', 'sem_telefone', 'enviando'));
+CREATE INDEX IF NOT EXISTS idx_lembretes_log_repetir
+    ON public.lembretes_log (proxima_tentativa) WHERE status IN ('falha', 'enviando');
+
+-- Reserva o próximo lote e devolve o que a função precisa para escrever a
+-- mensagem. Cada lembrete sai para uma execução só.
+CREATE OR REPLACE FUNCTION public.lembretes_reservar(p_provider TEXT, p_janela_minutos INT DEFAULT 60, p_limite INT DEFAULT 20)
+RETURNS TABLE (log_id UUID, tentativa INT, clinica_id UUID, cliente_id UUID, agendamento_id UUID, data_hora TIMESTAMPTZ,
+               acao_token TEXT, template TEXT, cliente TEXT, telefone TEXT, profissional TEXT, servico TEXT, clinica TEXT)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_ids UUID[];
+BEGIN
+    -- A função caiu no meio da última tentativa: não há mais o que repetir.
+    UPDATE public.lembretes_log l
+       SET status = 'falha', proxima_tentativa = NULL, erro = COALESCE(l.erro, 'envio interrompido')
+     WHERE l.status = 'enviando' AND l.tentativas >= 3 AND l.proxima_tentativa <= now();
+
+    -- Novas tentativas, só enquanto ainda dá tempo de a cliente ler.
+    WITH alvo AS (
+        SELECT l.id
+          FROM public.lembretes_log l
+          JOIN public.agendamentos a ON a.id = l.agendamento_id
+          JOIN public.lembretes_config c ON c.clinica_id = l.clinica_id AND c.ativo
+         WHERE l.status IN ('falha', 'enviando') AND l.tentativas < 3 AND l.proxima_tentativa <= now()
+           AND a.status IN ('pendente', 'confirmado') AND a.data_hora > now() + interval '30 minutes'
+         ORDER BY a.data_hora
+         LIMIT p_limite
+           FOR UPDATE OF l SKIP LOCKED
+    ), mudou AS (
+        UPDATE public.lembretes_log l
+           SET status = 'enviando', tentativas = l.tentativas + 1, provider = p_provider,
+               proxima_tentativa = now() + interval '30 minutes'
+          FROM alvo WHERE l.id = alvo.id
+        RETURNING l.id
+    )
+    SELECT array_agg(id) INTO v_ids FROM mudou;
+
+    -- Lembretes novos da janela. Até duas horas de folga cobrem um cron que falhou;
+    -- quem marcou (ou remarcou) já dentro da antecedência não recebe, como antes.
+    WITH novo AS (
+        INSERT INTO public.lembretes_log (clinica_id, agendamento_id, status, provider, proxima_tentativa)
+        SELECT a.clinica_id, a.id, 'enviando', p_provider, now() + interval '30 minutes'
+          FROM public.lembretes_config c
+          JOIN public.agendamentos a ON a.clinica_id = c.clinica_id
+         CROSS JOIN LATERAL (SELECT make_interval(hours => c.antecedencia_horas) AS antes) x
+         WHERE c.ativo
+           AND a.status IN ('pendente', 'confirmado')
+           AND a.data_hora >= now() + x.antes - LEAST(interval '2 hours', x.antes / 2)
+           AND a.data_hora <  now() + x.antes + make_interval(mins => p_janela_minutos)
+           AND a.data_hora > now()
+           AND (a.data_hora >= now() + x.antes
+                OR GREATEST(a.criado_em, a.remarcado_em) <= a.data_hora - x.antes)
+           AND NOT EXISTS (SELECT 1 FROM public.lembretes_log l WHERE l.agendamento_id = a.id)
+         ORDER BY a.data_hora
+         LIMIT GREATEST(p_limite - COALESCE(cardinality(v_ids), 0), 0)
+        ON CONFLICT (agendamento_id) DO NOTHING
+        RETURNING id
+    )
+    SELECT COALESCE(v_ids, '{}') || COALESCE(array_agg(id), '{}') INTO v_ids FROM novo;
+
+    RETURN QUERY
+        SELECT l.id, l.tentativas, a.clinica_id, a.cliente_id, a.id, a.data_hora, a.acao_token::text, c.template_mensagem,
+               cp.nome_completo, cp.telefone, pp.nome_completo, s.nome, cl.nome_comercial
+          FROM public.lembretes_log l
+          JOIN public.agendamentos a ON a.id = l.agendamento_id
+          JOIN public.lembretes_config c ON c.clinica_id = a.clinica_id
+          JOIN public.clinicas cl ON cl.id = a.clinica_id
+          LEFT JOIN public.perfis cp ON cp.id = a.cliente_id
+          LEFT JOIN public.perfis pp ON pp.id = a.profissional_id
+          LEFT JOIN public.servicos s ON s.id = a.servico_id
+         WHERE l.id = ANY (v_ids)
+         ORDER BY a.data_hora;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.lembretes_resultado(
+    p_log UUID, p_status TEXT, p_telefone TEXT, p_mensagem TEXT, p_erro TEXT DEFAULT NULL, p_repetir BOOLEAN DEFAULT true)
+RETURNS VOID
+LANGUAGE sql SECURITY DEFINER
+SET search_path = ''
+AS $$
+    UPDATE public.lembretes_log l
+       SET status = p_status, telefone = p_telefone, mensagem = p_mensagem, erro = left(p_erro, 1000),
+           proxima_tentativa = CASE WHEN p_status = 'falha' AND p_repetir AND l.tentativas < 3
+                                    THEN now() + CASE l.tentativas WHEN 1 THEN interval '15 minutes' ELSE interval '1 hour' END END
+     WHERE l.id = p_log AND l.status = 'enviando';
+$$;
+
+REVOKE ALL ON FUNCTION public.lembretes_reservar(TEXT, INT, INT) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.lembretes_resultado(UUID, TEXT, TEXT, TEXT, TEXT, BOOLEAN) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lembretes_reservar(TEXT, INT, INT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.lembretes_resultado(UUID, TEXT, TEXT, TEXT, TEXT, BOOLEAN) TO service_role;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'lembretes_whatsapp') THEN
+        PERFORM cron.unschedule('lembretes_whatsapp');
+    END IF;
+END $$;
+SELECT cron.schedule('lembretes_whatsapp', '*/15 * * * *',
+    $$SELECT public.invoke_edge_function('send-whatsapp-reminders');$$);
+
+-- ============================================================================
+-- >>> 20270121000500_travas_do_banco.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro: P-15, P-27, P-28 e P-30 (travas que valem em qualquer caminho)
+-- ----------------------------------------------------------------------------
+-- P-15  Clínica não se apaga: 67 tabelas iam junto, em cascata. Desativar já é o
+--       caminho do app (coluna `ativo`).
+-- P-27  Profissional só recebe serviço, pacote e horário da clínica em que está.
+-- P-28  Visitante (anon) perde o direito de gravar: nenhuma tela usa.
+-- P-30  Emitir nota fiscal pede a permissão "financeiro".
+-- ============================================================================
+
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('clinica.nao_apaga', 'A clínica não pode ser apagada, porque levaria junto agenda, prontuários e financeiro. Desative a clínica.'),
+    ('equipe.fora_da_clinica', 'Essa pessoa não faz parte da equipe desta clínica.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
+-- ---------------------------------------------------------------------------
+-- P-15. Clínica não se apaga
+-- ---------------------------------------------------------------------------
+-- Para apagar de propósito (pedido legal, com a cópia de segurança feita), só pelo
+-- SQL Editor e nomeando a clínica, na mesma transação:
+--   SET LOCAL lembre.apagar_clinica = '<id da clínica>';
+CREATE OR REPLACE FUNCTION public.fn_clinica_nao_apaga()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+    IF COALESCE(auth.role(), '') NOT IN ('anon', 'authenticated', 'service_role')
+       AND current_setting('lembre.apagar_clinica', true) = OLD.id::text THEN
+        RETURN OLD;
+    END IF;
+    RAISE EXCEPTION '%', public.msg('clinica.nao_apaga') USING ERRCODE = 'restrict_violation';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_clinica_nao_apaga() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS zz_clinica_nao_apaga ON public.clinicas;
+CREATE TRIGGER zz_clinica_nao_apaga BEFORE DELETE ON public.clinicas
+    FOR EACH ROW EXECUTE FUNCTION public.fn_clinica_nao_apaga();
+
+-- ---------------------------------------------------------------------------
+-- P-27. Vínculo só com a própria clínica
+-- ---------------------------------------------------------------------------
+-- Confere o vínculo, mesmo inativo: a edição de quem está de licença continua valendo.
+CREATE OR REPLACE FUNCTION public.fn_profissional_da_clinica()
+RETURNS TRIGGER
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_clinica UUID;
+BEGIN
+    IF TG_TABLE_NAME = 'profissional_servicos' THEN
+        SELECT s.clinica_id INTO v_clinica FROM public.servicos s WHERE s.id = NEW.servico_id;
+    ELSIF TG_TABLE_NAME = 'profissional_pacotes' THEN
+        SELECT p.clinica_id INTO v_clinica FROM public.pacotes_templates p WHERE p.id = NEW.pacote_id;
+    ELSE
+        v_clinica := NEW.clinica_id;
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM public.profissional_clinicas pc
+                    WHERE pc.profissional_id = NEW.profissional_id AND pc.clinica_id = v_clinica) THEN
+        RAISE EXCEPTION '%', public.msg('equipe.fora_da_clinica') USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.fn_profissional_da_clinica() FROM PUBLIC, anon, authenticated;
+
+DO $$
+DECLARE
+    t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['profissional_servicos', 'profissional_pacotes',
+                             'horarios_trabalho_profissional', 'horarios_almoco_profissional'] LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_profissional_da_clinica ON public.%I', t);
+        EXECUTE format('CREATE TRIGGER trg_profissional_da_clinica BEFORE INSERT OR UPDATE ON public.%I
+                        FOR EACH ROW EXECUTE FUNCTION public.fn_profissional_da_clinica()', t);
+    END LOOP;
+END $$;
+
+-- Quem criou o modelo de termo não o leva para uma clínica em que não trabalha,
+-- nem continua mexendo nele depois de sair.
+ALTER POLICY "TermosModelo: atualizar" ON public.termos_modelo
+    USING (public.is_super_admin() OR public.is_clinic_admin(clinica_id)
+           OR (criado_por = auth.uid() AND public.is_clinic_member(clinica_id)))
+    WITH CHECK (public.is_super_admin() OR public.is_clinic_admin(clinica_id)
+           OR (criado_por = auth.uid() AND public.is_clinic_member(clinica_id)));
+ALTER POLICY "TermosModelo: excluir" ON public.termos_modelo
+    USING (public.is_super_admin() OR public.is_clinic_admin(clinica_id)
+           OR (criado_por = auth.uid() AND public.is_clinic_member(clinica_id)));
+
+-- ---------------------------------------------------------------------------
+-- P-28. Visitante só lê
+-- ---------------------------------------------------------------------------
+-- As três regras de gravação que valiam para "public" já exigiam a pessoa logada.
+ALTER POLICY "Perfis: inserir" ON public.perfis TO authenticated;
+ALTER POLICY "Pcontr: cliente contrata" ON public.pacotes_contratados TO authenticated;
+ALTER POLICY "Ag: cliente cria os seus" ON public.agendamentos TO authenticated;
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM anon;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon;
+-- E as tabelas novas também nascem assim.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLES FROM anon;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
+
+-- ---------------------------------------------------------------------------
+-- P-30. Nota fiscal pede "financeiro" (o admin sempre tem)
+-- ---------------------------------------------------------------------------
+DROP POLICY IF EXISTS "NFSe_notas: membro cria" ON public.nfse_notas;
+DROP POLICY IF EXISTS "NFSe_notas: financeiro cria" ON public.nfse_notas;
+CREATE POLICY "NFSe_notas: financeiro cria" ON public.nfse_notas
+    FOR INSERT TO authenticated WITH CHECK (public.has_permissao(clinica_id, 'financeiro'));
+
+-- ============================================================================
+-- >>> 20270121000600_consultas_amplas_mais_rapidas.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-20: consultas amplas mais rápidas
+-- ----------------------------------------------------------------------------
+-- As regras de leitura chamavam is_clinic_member(clinica_id) em cada linha. Agora a
+-- lista de clínicas da pessoa é montada uma vez por consulta. Quem vê o quê não muda:
+-- as funções abaixo usam as mesmas condições de is_clinic_member, is_clinic_admin e
+-- has_permissao (vínculo e perfil ativos, duas etapas em dia).
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION public.minhas_clinicas(p_so_admin BOOLEAN DEFAULT false)
+RETURNS SETOF UUID
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT pc.clinica_id
+      FROM public.profissional_clinicas pc
+      JOIN public.perfis p ON p.id = pc.profissional_id AND p.ativo
+     WHERE pc.profissional_id = auth.uid()
+       AND pc.ativo
+       AND (NOT p_so_admin OR pc.papel = 'admin')
+       AND public.mfa_ok();
+$$;
+
+-- O admin da clínica tem todas as permissões dela, como em has_permissao.
+CREATE OR REPLACE FUNCTION public.minhas_clinicas_com(p_perm TEXT)
+RETURNS SETOF UUID
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT pc.clinica_id
+      FROM public.profissional_clinicas pc
+      JOIN public.perfis p ON p.id = pc.profissional_id AND p.ativo
+     WHERE pc.profissional_id = auth.uid()
+       AND pc.ativo
+       AND (pc.papel = 'admin' OR COALESCE((pc.permissoes ->> p_perm)::boolean, false))
+       AND public.mfa_ok();
+$$;
+
+REVOKE ALL ON FUNCTION public.minhas_clinicas(BOOLEAN) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.minhas_clinicas_com(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.minhas_clinicas(BOOLEAN) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.minhas_clinicas_com(TEXT) TO authenticated, service_role;
+
+-- ---------- Regras de leitura das tabelas que mais crescem ----------
+ALTER POLICY "Ag: cliente vê os seus" ON public.agendamentos USING ((SELECT auth.uid()) = cliente_id);
+ALTER POLICY "Ag: profissional vê os seus" ON public.agendamentos USING ((SELECT auth.uid()) = profissional_id);
+ALTER POLICY "Ag: membro da clínica vê" ON public.agendamentos
+    USING (clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+
+ALTER POLICY "Conta: leitura" ON public.contas
+    USING (clinica_id IN (SELECT public.minhas_clinicas(true))
+           OR (SELECT public.is_super_admin())
+           OR (SELECT auth.uid()) = profissional_id
+           OR ((NOT despesa OR caixa_id IS NOT NULL) AND clinica_id IN (SELECT public.minhas_clinicas_com('caixa')))
+           OR (despesa AND clinica_id IN (SELECT public.minhas_clinicas_com('financeiro'))));
+
+ALTER POLICY "Venda: cliente vê suas" ON public.vendas_produtos
+    USING ((SELECT auth.uid()) = cliente_id OR clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "pgtx: dono ou membro lê" ON public.pagamentos_transacoes
+    USING ((SELECT auth.uid()) = cliente_id OR clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "Pcontr: cliente vê os seus" ON public.pacotes_contratados USING ((SELECT auth.uid()) = cliente_id);
+ALTER POLICY "Pcontr: membro da clínica vê" ON public.pacotes_contratados
+    USING (clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "Dash: membro lê" ON public.dashboard_atividades
+    USING (clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "Vínculo: equipe e a própria cliente leem" ON public.clinica_clientes
+    USING (cliente_id = (SELECT auth.uid()) OR clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "Hist: membro lê" ON public.historico_estoque
+    USING (clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "Fid trans: leitura" ON public.fidelidade_transacoes
+    USING ((SELECT auth.uid()) = cliente_id OR clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "Av: participantes leem" ON public.avaliacoes
+    USING (cliente_id = (SELECT auth.uid()) OR profissional_id = (SELECT auth.uid())
+           OR clinica_id IN (SELECT public.minhas_clinicas()) OR (SELECT public.is_super_admin()));
+ALTER POLICY "Notif: ver próprias" ON public.notificacoes USING ((SELECT auth.uid()) = user_id);
+ALTER POLICY "Perfis: ver próprio" ON public.perfis USING ((SELECT auth.uid()) = id);
+ALTER POLICY "Perfis: super_admin tudo" ON public.perfis USING ((SELECT public.is_super_admin()));
+ALTER POLICY "Perfis: admin vê membros e clientes da clínica" ON public.perfis
+    USING (EXISTS (SELECT 1 FROM public.profissional_clinicas pc
+                    WHERE pc.profissional_id = perfis.id AND pc.clinica_id IN (SELECT public.minhas_clinicas()))
+        OR EXISTS (SELECT 1 FROM public.clinica_clientes cc
+                    WHERE cc.cliente_id = perfis.id AND cc.clinica_id IN (SELECT public.minhas_clinicas())));
+
+-- ---------- Índices das relações usadas em filtro, junção ou exclusão em cascata ----------
+-- De fora, de propósito: colunas de autoria (criado_por, invalidado_por...), que nenhuma
+-- consulta filtra. Índice que ninguém lê só deixa a gravação mais lenta.
+CREATE INDEX IF NOT EXISTS idx_fk_agendamentos_caixa_id ON public.agendamentos (caixa_id) WHERE caixa_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_agendamentos_servico_id ON public.agendamentos (servico_id);
+CREATE INDEX IF NOT EXISTS idx_fk_aniversarios_envios_cliente_id ON public.aniversarios_envios (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_aniversarios_envios_cupom_id ON public.aniversarios_envios (cupom_id) WHERE cupom_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_asaas_webhook_eventos_clinica_id ON public.asaas_webhook_eventos (clinica_id) WHERE clinica_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_assinaturas_clinicas_cupom_id ON public.assinaturas_clinicas (cupom_id) WHERE cupom_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_assinaturas_clinicas_plano_id ON public.assinaturas_clinicas (plano_id);
+CREATE INDEX IF NOT EXISTS idx_fk_assinaturas_trocas_plano_id ON public.assinaturas_trocas (plano_id);
+CREATE INDEX IF NOT EXISTS idx_fk_avaliacoes_cliente_id ON public.avaliacoes (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_avaliacoes_profissional_id ON public.avaliacoes (profissional_id);
+CREATE INDEX IF NOT EXISTS idx_fk_avaliacoes_convites_cliente_id ON public.avaliacoes_convites (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_avaliacoes_convites_clinica_id ON public.avaliacoes_convites (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_bloqueios_agenda_profissional_id ON public.bloqueios_agenda (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_cobranca_avulsa_itens_clinica_id ON public.cobranca_avulsa_itens (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cobranca_avulsa_itens_produto_id ON public.cobranca_avulsa_itens (produto_id) WHERE produto_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_cobranca_avulsa_itens_venda_id ON public.cobranca_avulsa_itens (venda_id) WHERE venda_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_cobrancas_avulsas_profissional_id ON public.cobrancas_avulsas (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_cobrancas_avulsas_transacao_id ON public.cobrancas_avulsas (transacao_id) WHERE transacao_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_comissoes_fechamentos_conta_id ON public.comissoes_fechamentos (conta_id) WHERE conta_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_comissoes_fechamentos_profissional_id ON public.comissoes_fechamentos (profissional_id);
+CREATE INDEX IF NOT EXISTS idx_fk_contas_cliente_id ON public.contas (cliente_id) WHERE cliente_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_contas_profissional_id ON public.contas (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_cupons_aplicacoes_cupom_id ON public.cupons_aplicacoes (cupom_id) WHERE cupom_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_cupons_clinica_cliente_id ON public.cupons_clinica (cliente_id) WHERE cliente_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_cupons_clinica_usos_cliente_id ON public.cupons_clinica_usos (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_cupons_clinica_usos_clinica_id ON public.cupons_clinica_usos (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_evolucao_adendos_clinica_id ON public.evolucao_adendos (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_evolucao_produtos_insumo_id ON public.evolucao_produtos (insumo_id) WHERE insumo_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_evolucao_produtos_lote_id ON public.evolucao_produtos (lote_id) WHERE lote_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_evolucoes_cliente_id ON public.evolucoes (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_evolucoes_profissional_id ON public.evolucoes (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_evolucoes_servico_id ON public.evolucoes (servico_id) WHERE servico_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_faltas_liberacoes_cliente_id ON public.faltas_liberacoes (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_faltas_ocorrencias_cliente_id ON public.faltas_ocorrencias (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_faltas_ocorrencias_conta_id ON public.faltas_ocorrencias (conta_id) WHERE conta_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_fichas_anamnese_cliente_id ON public.fichas_anamnese (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fichas_anamnese_modelo_id ON public.fichas_anamnese (modelo_id) WHERE modelo_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_fichas_anamnese_profissional_id ON public.fichas_anamnese (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_fichas_anamnese_versoes_clinica_id ON public.fichas_anamnese_versoes (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fidelidade_recompensas_produto_id ON public.fidelidade_recompensas (produto_id) WHERE produto_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_fidelidade_recompensas_servico_id ON public.fidelidade_recompensas (servico_id) WHERE servico_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_fidelidade_transacoes_agendamento_id ON public.fidelidade_transacoes (agendamento_id) WHERE agendamento_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_fidelidade_transacoes_recompensa_id ON public.fidelidade_transacoes (recompensa_id) WHERE recompensa_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_fotos_sessoes_cliente_id ON public.fotos_sessoes (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_fotos_sessoes_profissional_id ON public.fotos_sessoes (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_historico_estoque_clinica_id ON public.historico_estoque (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_historico_estoque_produto_id ON public.historico_estoque (produto_id);
+CREATE INDEX IF NOT EXISTS idx_fk_horarios_almoco_profissional_clinica_id ON public.horarios_almoco_profissional (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_horarios_trabalho_profissional_clinica_id ON public.horarios_trabalho_profissional (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_insumo_lotes_clinica_id ON public.insumo_lotes (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_insumo_movimentos_lote_id ON public.insumo_movimentos (lote_id);
+CREATE INDEX IF NOT EXISTS idx_fk_lista_espera_cliente_id ON public.lista_espera (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_lista_espera_profissional_id ON public.lista_espera (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_lista_espera_servico_id ON public.lista_espera (servico_id) WHERE servico_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_nfse_notas_cliente_id ON public.nfse_notas (cliente_id) WHERE cliente_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_nfse_notas_venda_produto_id ON public.nfse_notas (venda_produto_id) WHERE venda_produto_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_notificacoes_clinica_id ON public.notificacoes (clinica_id) WHERE clinica_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orcamento_itens_clinica_id ON public.orcamento_itens (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_orcamento_itens_pacote_id ON public.orcamento_itens (pacote_id) WHERE pacote_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orcamento_itens_produto_id ON public.orcamento_itens (produto_id) WHERE produto_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orcamento_itens_servico_id ON public.orcamento_itens (servico_id) WHERE servico_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orcamento_itens_venda_id ON public.orcamento_itens (venda_id) WHERE venda_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orcamentos_pacote_contratado_id ON public.orcamentos (pacote_contratado_id) WHERE pacote_contratado_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orcamentos_profissional_id ON public.orcamentos (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orientacoes_enviadas_modelo_id ON public.orientacoes_enviadas (modelo_id) WHERE modelo_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orientacoes_enviadas_profissional_id ON public.orientacoes_enviadas (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_orientacoes_modelo_servicos_clinica_id ON public.orientacoes_modelo_servicos (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_pacote_servicos_servico_id ON public.pacote_servicos (servico_id);
+CREATE INDEX IF NOT EXISTS idx_fk_pacotes_contratados_profissional_id ON public.pacotes_contratados (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_pacotes_contratados_template_id ON public.pacotes_contratados (template_id) WHERE template_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_pagamentos_transacoes_clinica_id ON public.pagamentos_transacoes (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_profissional_pacotes_pacote_id ON public.profissional_pacotes (pacote_id);
+CREATE INDEX IF NOT EXISTS idx_fk_profissional_servicos_servico_id ON public.profissional_servicos (servico_id);
+CREATE INDEX IF NOT EXISTS idx_fk_promocoes_pacote_id ON public.promocoes (pacote_id) WHERE pacote_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_promocoes_servico_id ON public.promocoes (servico_id) WHERE servico_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_retornos_contatos_cliente_id ON public.retornos_contatos (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_retornos_contatos_servico_id ON public.retornos_contatos (servico_id) WHERE servico_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_retornos_dispensados_agendamento_id ON public.retornos_dispensados (agendamento_id);
+CREATE INDEX IF NOT EXISTS idx_fk_retornos_dispensados_cliente_id ON public.retornos_dispensados (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_servico_insumos_clinica_id ON public.servico_insumos (clinica_id);
+CREATE INDEX IF NOT EXISTS idx_fk_servico_insumos_insumo_id ON public.servico_insumos (insumo_id);
+CREATE INDEX IF NOT EXISTS idx_fk_termos_assinados_cliente_id ON public.termos_assinados (cliente_id);
+CREATE INDEX IF NOT EXISTS idx_fk_termos_assinados_modelo_id ON public.termos_assinados (modelo_id) WHERE modelo_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_termos_assinados_profissional_id ON public.termos_assinados (profissional_id) WHERE profissional_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_vendas_produtos_caixa_id ON public.vendas_produtos (caixa_id) WHERE caixa_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_vendas_produtos_cliente_id ON public.vendas_produtos (cliente_id) WHERE cliente_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_fk_vendas_produtos_produto_id ON public.vendas_produtos (produto_id);
+CREATE INDEX IF NOT EXISTS idx_fk_vendas_produtos_profissional_id ON public.vendas_produtos (profissional_id) WHERE profissional_id IS NOT NULL;
+
+-- ============================================================================
+-- >>> 20270121000700_recursos_do_plano_por_codigo.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro, P-29: recurso do plano por código, e não pelo texto da vitrine
+-- ----------------------------------------------------------------------------
+-- `recursos` continua sendo o texto mostrado no cartão do plano. Quem libera função é
+-- `recursos_codigos`. Código que não está no plano é recusado, e clínica sem plano também.
+-- Códigos: nfe, pacotes_produtos, promocoes_destaque, relatorios_avancados,
+--          multi_clinica, api_integracoes.
+-- ============================================================================
+ALTER TABLE public.planos_assinatura ADD COLUMN IF NOT EXISTS recursos_codigos TEXT[] NOT NULL DEFAULT '{}';
+
+COMMENT ON COLUMN public.planos_assinatura.recursos IS 'Texto da vitrine. Não libera nada: ver recursos_codigos.';
+COMMENT ON COLUMN public.planos_assinatura.recursos_codigos IS 'O que o plano libera, por código (fn_clinic_has_feature).';
+
+ALTER TABLE public.planos_assinatura DROP CONSTRAINT IF EXISTS planos_recursos_codigos_validos;
+ALTER TABLE public.planos_assinatura ADD CONSTRAINT planos_recursos_codigos_validos CHECK (
+    recursos_codigos <@ ARRAY['nfe', 'pacotes_produtos', 'promocoes_destaque', 'relatorios_avancados',
+                              'multi_clinica', 'api_integracoes']);
+
+-- Cada plano começa liberando o mesmo que o texto dele libera hoje.
+WITH palavras (codigo, trecho) AS (VALUES
+    ('nfe', 'nf-e'), ('nfe', 'nfe'), ('nfe', 'nota fiscal'),
+    ('pacotes_produtos', 'pacotes'), ('pacotes_produtos', 'tudo do pro'),
+    ('promocoes_destaque', 'promocoes'), ('promocoes_destaque', 'tudo do pro'),
+    ('relatorios_avancados', 'relatorios avancados'), ('relatorios_avancados', 'relatorios completos'),
+    ('relatorios_avancados', 'tudo do pro'),
+    ('multi_clinica', 'multi-clinica'), ('multi_clinica', 'multi clinica'),
+    ('api_integracoes', 'api')
+), achados AS (
+    SELECT pa.id, array_agg(DISTINCT w.codigo ORDER BY w.codigo) AS codigos
+      FROM public.planos_assinatura pa
+      JOIN LATERAL jsonb_array_elements_text(
+               CASE WHEN jsonb_typeof(pa.recursos) = 'array' THEN pa.recursos ELSE '[]'::jsonb END) AS r(texto) ON true
+      JOIN palavras w ON public.fn_norm_token(r.texto) LIKE '%' || w.trecho || '%'
+                      OR public.fn_norm_token(r.texto) LIKE '%acesso a todos os recursos%'
+     GROUP BY pa.id
+)
+UPDATE public.planos_assinatura pa SET recursos_codigos = a.codigos
+  FROM achados a WHERE a.id = pa.id AND pa.recursos_codigos = '{}';
+
+-- Plano sem nenhum texto liberava tudo no banco. Quem já assina um assim não perde nada.
+UPDATE public.planos_assinatura pa
+   SET recursos_codigos = ARRAY['nfe', 'pacotes_produtos', 'promocoes_destaque', 'relatorios_avancados',
+                                'multi_clinica', 'api_integracoes']
+ WHERE COALESCE(pa.recursos, '[]'::jsonb) = '[]'::jsonb AND pa.recursos_codigos = '{}'
+   AND EXISTS (SELECT 1 FROM public.assinaturas_clinicas ac WHERE ac.plano_id = pa.id);
+
+CREATE OR REPLACE FUNCTION public.fn_clinic_has_feature(p_clinica UUID, p_feature TEXT)
+RETURNS BOOLEAN
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT EXISTS (
+        SELECT 1
+          FROM public.assinaturas_clinicas ac
+          JOIN public.planos_assinatura pa ON pa.id = ac.plano_id
+         WHERE ac.clinica_id = p_clinica AND p_feature = ANY (pa.recursos_codigos));
+$$;
+
+-- ============================================================================
+-- >>> 20270121000800_painel_e_lista_de_clientes.sql
+-- ============================================================================
+-- ============================================================================
+-- Auditoria de dezembro: P-24 (último atendimento) e P-19 (consultas do painel)
+-- ----------------------------------------------------------------------------
+-- P-24  "Último atendimento" usava a maior data, com horários futuros e cancelados.
+--       Agora é o último concluído, e o próximo marcado vem à parte.
+-- P-19  Os primeiros passos do painel baixavam a lista de serviços, a equipe e mais três
+--       tabelas só para saber se havia algo nelas. Vira uma consulta.
+-- ============================================================================
+
+INSERT INTO public.mensagens_sistema (codigo, texto) VALUES
+    ('clientes.sem_permissao', 'Você não tem permissão para ver os clientes desta clínica.'),
+    ('super.clientes_sem_permissao', 'Só o super admin vê a lista geral de clientes.')
+ON CONFLICT (codigo) DO UPDATE SET texto = EXCLUDED.texto;
+
+-- O retorno ganhou uma coluna: o Postgres pede para apagar e criar de novo.
+DROP FUNCTION IF EXISTS public.listar_clientes_clinica(UUID);
+CREATE OR REPLACE FUNCTION public.listar_clientes_clinica(p_clinica UUID)
+RETURNS TABLE (id UUID, nome_completo TEXT, email TEXT, telefone TEXT, tipo TEXT, cargo TEXT,
+               avatar_url TEXT, ativo BOOLEAN, criado_em TIMESTAMPTZ,
+               ultimo_agendamento TIMESTAMPTZ, tem_concluido BOOLEAN, proximo_agendamento TIMESTAMPTZ)
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF NOT (public.is_clinic_member(p_clinica) OR public.is_super_admin()) THEN
+        RAISE EXCEPTION '%', public.msg('clientes.sem_permissao') USING ERRCODE = '42501';
+    END IF;
+
+    RETURN QUERY
+    WITH ag AS (
+        SELECT a.cliente_id,
+               max(a.data_hora) FILTER (WHERE a.status = 'concluido') AS ultimo,
+               min(a.data_hora) FILTER (WHERE a.status IN ('pendente', 'confirmado') AND a.data_hora >= now()) AS proximo
+          FROM public.agendamentos a
+         WHERE a.clinica_id = p_clinica AND a.cliente_id IS NOT NULL
+         GROUP BY a.cliente_id
+    )
+    SELECT p.id, p.nome_completo, p.email, p.telefone, p.tipo, p.cargo, p.avatar_url,
+           p.ativo, p.criado_em, ag.ultimo, ag.ultimo IS NOT NULL, ag.proximo
+      FROM public.clinica_clientes cc
+      JOIN public.perfis p ON p.id = cc.cliente_id
+      LEFT JOIN ag ON ag.cliente_id = cc.cliente_id
+     WHERE cc.clinica_id = p_clinica AND p.tipo = 'cliente'
+     ORDER BY p.nome_completo;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.listar_clientes_clinica(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.listar_clientes_clinica(UUID) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.super_admin_clientes(p_busca text DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_result jsonb;
+  v_busca  text := NULLIF(btrim(p_busca), '');
+BEGIN
+  IF NOT public.is_super_admin() THEN
+    RAISE EXCEPTION '%', public.msg('super.clientes_sem_permissao') USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(to_jsonb(c) ORDER BY c.criado_em DESC), '[]'::jsonb)
+    INTO v_result
+  FROM (
+    SELECT
+      p.id,
+      p.nome_completo,
+      p.email,
+      p.telefone,
+      p.cpf,
+      p.ativo,
+      p.avatar_url,
+      p.criado_em,
+      p.ultimo_login,
+      COALESCE(ag.total, 0)    AS total_agendamentos,
+      COALESCE(ag.clinicas, 0) AS clinicas_distintas,
+      ag.ultimo                AS ultimo_agendamento,
+      COALESCE(ag.gasto, 0)    AS total_gasto
+    FROM public.perfis p
+    LEFT JOIN LATERAL (
+      SELECT
+        count(*)                                              AS total,
+        count(DISTINCT a.clinica_id)                          AS clinicas,
+        max(a.data_hora) FILTER (WHERE a.status = 'concluido') AS ultimo,
+        COALESCE(sum(a.valor_pago) FILTER (WHERE a.pago), 0)  AS gasto
+      FROM public.agendamentos a
+      WHERE a.cliente_id = p.id
+    ) ag ON true
+    WHERE p.tipo = 'cliente'
+      AND (
+        v_busca IS NULL
+        OR p.nome_completo ILIKE '%' || v_busca || '%'
+        OR p.email         ILIKE '%' || v_busca || '%'
+        OR p.telefone      ILIKE '%' || v_busca || '%'
+        OR p.cpf           ILIKE '%' || v_busca || '%'
+      )
+  ) c;
+
+  RETURN v_result;
+END;
+$$;
+
+-- Sem SECURITY DEFINER: cada pessoa só enxerga o que as regras das tabelas já deixam.
+CREATE OR REPLACE FUNCTION public.clinica_primeiros_passos(p_clinica UUID)
+RETURNS JSONB
+LANGUAGE sql STABLE
+SET search_path = ''
+AS $$
+    SELECT jsonb_build_object(
+        'servico',      EXISTS (SELECT 1 FROM public.servicos WHERE clinica_id = p_clinica AND ativo),
+        'profissional', EXISTS (SELECT 1 FROM public.profissional_clinicas pc
+                                  JOIN public.perfis p ON p.id = pc.profissional_id
+                                 WHERE pc.clinica_id = p_clinica AND pc.ativo AND pc.papel = 'profissional'),
+        'horario',      EXISTS (SELECT 1 FROM public.horarios_clinica WHERE clinica_id = p_clinica),
+        'pagamento',    EXISTS (SELECT 1 FROM public.pagamentos_config WHERE clinica_id = p_clinica AND ativo),
+        'identidade',   EXISTS (SELECT 1 FROM public.configuracoes_clinica WHERE clinica_id = p_clinica AND COALESCE(logo_url, '') <> '')
+    );
+$$;
+REVOKE ALL ON FUNCTION public.clinica_primeiros_passos(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.clinica_primeiros_passos(UUID) TO authenticated, service_role;

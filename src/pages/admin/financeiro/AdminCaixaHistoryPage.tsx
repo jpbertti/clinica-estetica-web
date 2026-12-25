@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ChevronDown, RotateCcw } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
-import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats } from '@/repositories/caixa';
+import { caixaRepo, calcSaldoEsperado, type CaixaDetailedStats, type MudancaCaixa } from '@/repositories/caixa';
 import { useAuth } from '@/stores/auth';
 import type { CaixaModel } from '@/types/models';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
 import { Modal } from '@/components/dialogs/Modal';
-import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
+import { Textarea } from '@/components/ui/Textarea';
 import { moeda, dataBR, dataHoraBR, horaBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
@@ -44,12 +44,18 @@ export default function AdminCaixaHistoryPage() {
   const t = useT();
   const base = useLocation().pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  // Reabrir é só do admin (o banco também confere); a equipe com 'caixa' consulta.
+  const podeReabrir = useAuth((s) => s.isAdmin());
   const [filterDate, setFilterDate] = useState<string>('');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [detailTarget, setDetailTarget] = useState<CaixaModel | null>(null);
   const [detailStats, setDetailStats] = useState<CaixaDetailedStats | null>(null);
+  const [mudancas, setMudancas] = useState<MudancaCaixa[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [reopenTarget, setReopenTarget] = useState<CaixaModel | null>(null);
+  const [motivo, setMotivo] = useState('');
+  const [reabrindo, setReabrindo] = useState(false);
+  const motivoValido = motivo.trim().length >= 3;
 
   const [limite, setLimite] = useState(POR_PAGINA);
   const { data: items = EMPTY_CAIXAS, isLoading: loading, isFetching, refetch } = useQuery({
@@ -83,7 +89,8 @@ export default function AdminCaixaHistoryPage() {
     setDetailTarget(c);
     setDetailLoading(true);
     try {
-      const s = await caixaRepo.getDetailedStats(c.id);
+      const [s, m] = await Promise.all([caixaRepo.getDetailedStats(c.id), caixaRepo.mudancas(c.id)]);
+      setMudancas(m);
       setDetailStats(s);
     } catch (e) {
       toast.error(humanizeError(e, t('caixaHistorico.loadDetailError')));
@@ -92,15 +99,23 @@ export default function AdminCaixaHistoryPage() {
     }
   };
 
+  const fecharReabrir = () => {
+    setReopenTarget(null);
+    setMotivo('');
+  };
+
   const handleReopen = async () => {
-    if (!reopenTarget || !clinicaAtivaId) return;
+    if (!reopenTarget || !motivoValido) return;
+    setReabrindo(true);
     try {
-      await caixaRepo.reopen(clinicaAtivaId, reopenTarget.id);
+      await caixaRepo.reopen(reopenTarget.id, motivo);
       toast.success(t('caixaHistorico.reopened'));
-      setReopenTarget(null);
+      fecharReabrir();
       await load();
     } catch (e) {
       toast.error(humanizeError(e, t('caixaHistorico.reopenError')));
+    } finally {
+      setReabrindo(false);
     }
   };
 
@@ -202,7 +217,7 @@ export default function AdminCaixaHistoryPage() {
                         <Button variant="primary" size="sm" onClick={() => openDetail(c)}>
                           {t('comum.verDetalhes')}
                         </Button>
-                        {isFechado && (
+                        {isFechado && podeReabrir && (
                           <Button variant="text" size="sm" leftIcon={<CaixaAberto />} onClick={() => setReopenTarget(c)}>
                             {t('caixaHistorico.reopen')}
                           </Button>
@@ -229,6 +244,7 @@ export default function AdminCaixaHistoryPage() {
         onClose={() => {
           setDetailTarget(null);
           setDetailStats(null);
+          setMudancas([]);
         }}
         title={t('caixaHistorico.detailTitle')}
         subtitle={detailTarget ? dataHoraBR(detailTarget.abertoEm) : undefined}
@@ -338,20 +354,67 @@ export default function AdminCaixaHistoryPage() {
                 positive: false,
               }))}
             />
+            {mudancas.length > 0 && (
+              <div>
+                <p className="eyebrow mb-2">{t('caixaHistorico.changes')}</p>
+                <ul className="divide-y divide-divider rounded-xl border border-divider bg-bg-card">
+                  {mudancas.map((m) => (
+                    <li key={m.id} className="px-3 py-2 text-sm">
+                      <p className="font-semibold text-primary">
+                        {m.lancamento
+                          ? t(m.acao === 'excluir' ? 'caixaHistorico.changeRemoved' : 'caixaHistorico.changeEdited')
+                          : t('caixaHistorico.changeReopened')}
+                        {m.valorAntes != null && (
+                          <span className="num font-normal text-ink">
+                            {' '}
+                            {m.valorDepois != null && m.valorDepois !== m.valorAntes
+                              ? t('caixaHistorico.changeFromTo', { de: moeda(m.valorAntes), para: moeda(m.valorDepois) })
+                              : moeda(m.valorAntes)}
+                          </span>
+                        )}
+                      </p>
+                      {m.motivo && <p className="text-ink">{m.motivo}</p>}
+                      <p className="text-ink-muted">
+                        {[m.quem, dataHoraBR(m.quando)].filter(Boolean).join(' · ')}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
       </Modal>
 
-      <ConfirmDialog
+      <Modal
         open={!!reopenTarget}
+        onClose={reabrindo ? () => {} : fecharReabrir}
         title={t('caixaHistorico.reopenTitle')}
-        message={t('caixaHistorico.reopenMsg')}
-        variant="primary"
+        subtitle={reopenTarget ? dataHoraBR(reopenTarget.abertoEm) : undefined}
         icon={<CaixaAberto />}
-        confirmLabel={t('caixaHistorico.reopen')}
-        onConfirm={handleReopen}
-        onCancel={() => setReopenTarget(null)}
-      />
+        size="sm"
+      >
+        <p className="text-sm text-ink-muted">{t('caixaHistorico.reopenMsg')}</p>
+        <div className="mt-4">
+          <Textarea
+            id="motivo-reabrir"
+            label={t('caixaHistorico.reopenReason')}
+            placeholder={t('caixaHistorico.reopenReasonExample')}
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            maxLength={300}
+            disabled={reabrindo}
+          />
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <Button variant="cancel" onClick={fecharReabrir} disabled={reabrindo}>
+            {t('comum.cancelar')}
+          </Button>
+          <Button onClick={handleReopen} loading={reabrindo} disabled={!motivoValido}>
+            {t('caixaHistorico.reopen')}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

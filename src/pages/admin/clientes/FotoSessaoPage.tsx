@@ -15,9 +15,12 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { Loading } from '@/components/common/Loading';
 import { EmptyState } from '@/components/common/EmptyState';
+import { ProntuarioRestrito } from '@/features/clientes/ProntuarioRestrito';
+import { useVeProntuario } from '@/features/clientes/useVeProntuario';
 import type { AppointmentModel, FotoArquivoModel, FotoMomento, FotoSessaoModel } from '@/types/models';
 import { FotosPrint } from '@/features/fotos/components/FotosPrint';
 import { dataBR, dataHoraBR } from '@/utils/format';
+import { diaLocal } from '@/features/evolucao/evolucao';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
@@ -25,7 +28,8 @@ import { atualizarTelas } from '@/lib/queryClient';
 
 const Lapis = iconeSistema('lapis');
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+// Dia do aparelho: em UTC, depois das 21h no Brasil a sessão nascia com a data de amanhã.
+const hoje = () => diaLocal(new Date().toISOString());
 
 export default function FotoSessaoPage() {
   const { id = '', sessaoId = '' } = useParams<{ id: string; sessaoId: string }>();
@@ -38,6 +42,7 @@ export default function FotoSessaoPage() {
   const voltarPara = useVoltarPara(`${basePath}?tab=fotos`);
 
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const semProntuario = useVeProntuario(clinicaAtivaId, id) === false;
   const userId = useAuth((s) => s.userId);
   const userNome = useAuth((s) => s.userNome);
   const isProfRole = useAuth((s) => s.isProfissional());
@@ -159,6 +164,8 @@ export default function FotoSessaoPage() {
       toast.success(files.length > 1 ? t('foto.photosAdded') : t('foto.photoAdded'));
     } catch (e) {
       toast.error(humanizeError(e, t('foto.uploadError')));
+      // Num envio de várias, as que subiram antes da falha já aparecem (e não são reenviadas).
+      await reload().catch(() => { /* a tela segue com o que tinha */ });
     } finally {
       setUploading(null);
       if (antesInput.current) antesInput.current.value = '';
@@ -201,6 +208,7 @@ export default function FotoSessaoPage() {
   };
 
   if (loading) return <Loading />;
+  if (semProntuario) return <ProntuarioRestrito onVoltar={() => navigate(voltarPara)} />;
   if (erro) {
     return (
       <div className="mx-auto w-full max-w-6xl">
@@ -228,8 +236,8 @@ export default function FotoSessaoPage() {
           </div>
           <Textarea label={t('listaEspera.obsOptional')} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           <div>
-            <span className="label">{t('foto.linkAppt')}</span>
-            <select className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
+            <label className="label" htmlFor="foto-atendimento">{t('foto.linkAppt')}</label>
+            <select id="foto-atendimento" className="input-field" value={agendamentoId} onChange={(e) => setAgendamentoId(e.target.value)}>
               <option value="">{t('foto.noLink')}</option>
               {appts.map((a) => (
                 <option key={a.id} value={a.id}>{dataHoraBR(a.dataHora)} · {a.servicoNome ?? t('comum.atendimento')}</option>
@@ -432,7 +440,8 @@ function ColunaEditavel({
               )}
               <button type="button"
                 onClick={() => onRemove(f)}
-                className="absolute right-1 top-1 rounded-full bg-black/55 p-1.5 text-white opacity-0 transition group-hover:opacity-100"
+                className="absolute right-1 top-1 rounded-full bg-black/55 p-1.5 text-white opacity-0 transition focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
+                aria-label={t('foto.removePhotoTitle')}
                 title={t('comum.remover')}
               >
                 <Trash2 className="h-3.5 w-3.5" />

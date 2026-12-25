@@ -150,6 +150,64 @@ export type Database = {
           },
         ]
       }
+      financeiro_auditoria: {
+        Row: {
+          acao: string
+          antes: Json | null
+          caixa_id: string | null
+          clinica_id: string
+          criado_em: string
+          depois: Json | null
+          id: number
+          motivo: string | null
+          registro_id: string
+          tabela: string
+          usuario_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          antes?: Json | null
+          caixa_id?: string | null
+          clinica_id: string
+          criado_em?: string
+          depois?: Json | null
+          id?: number
+          motivo?: string | null
+          registro_id: string
+          tabela: string
+          usuario_id?: string | null
+        }
+        Update: {
+          acao?: string
+          antes?: Json | null
+          caixa_id?: string | null
+          clinica_id?: string
+          criado_em?: string
+          depois?: Json | null
+          id?: number
+          motivo?: string | null
+          registro_id?: string
+          tabela?: string
+          usuario_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financeiro_auditoria_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financeiro_auditoria_usuario_id_fkey"
+            columns: ["usuario_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       politica_faltas: {
         Row: {
           atualizado_em: string
@@ -590,6 +648,7 @@ export type Database = {
         Row: {
           atualizado_em: string
           clinica_id: string
+          conta_periodo: boolean
           criado_em: string
           descricao: string | null
           forma_pagamento: string | null
@@ -606,6 +665,7 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           clinica_id: string
+          conta_periodo?: boolean
           criado_em?: string
           descricao?: string | null
           forma_pagamento?: string | null
@@ -621,6 +681,7 @@ export type Database = {
         Update: {
           atualizado_em?: string
           clinica_id?: string
+          conta_periodo?: boolean
           criado_em?: string
           descricao?: string | null
           forma_pagamento?: string | null
@@ -651,8 +712,12 @@ export type Database = {
           clinica_id: string
           criado_em: string
           criado_por: string | null
+          cupom: Json | null
           diferenca: number | null
+          forma_pagamento: string | null
+          gateway_customer_id: string | null
           gateway_payment_id: string | null
+          gateway_subscription_id: string | null
           id: string
           plano_id: string
           plano_id_de: string | null
@@ -671,8 +736,12 @@ export type Database = {
           clinica_id: string
           criado_em?: string
           criado_por?: string | null
+          cupom?: Json | null
           diferenca?: number | null
+          forma_pagamento?: string | null
+          gateway_customer_id?: string | null
           gateway_payment_id?: string | null
+          gateway_subscription_id?: string | null
           id?: string
           plano_id: string
           plano_id_de?: string | null
@@ -690,8 +759,12 @@ export type Database = {
           clinica_id?: string
           criado_em?: string
           criado_por?: string | null
+          cupom?: Json | null
           diferenca?: number | null
+          forma_pagamento?: string | null
+          gateway_customer_id?: string | null
           gateway_payment_id?: string | null
+          gateway_subscription_id?: string | null
           id?: string
           plano_id?: string
           plano_id_de?: string | null
@@ -2455,6 +2528,72 @@ export type Database = {
           },
         ]
       }
+      fichas_anamnese_versoes: {
+        Row: {
+          alterado_em: string
+          alterado_por: string | null
+          cliente_id: string
+          clinica_id: string
+          ficha_id: string
+          id: string
+          respostas_cliente: Json
+          respostas_profissional: Json
+          valida_desde: string
+        }
+        ComputedFields: never
+        Insert: {
+          alterado_em?: string
+          alterado_por?: string | null
+          cliente_id: string
+          clinica_id: string
+          ficha_id: string
+          id?: string
+          respostas_cliente: Json
+          respostas_profissional: Json
+          valida_desde: string
+        }
+        Update: {
+          alterado_em?: string
+          alterado_por?: string | null
+          cliente_id?: string
+          clinica_id?: string
+          ficha_id?: string
+          id?: string
+          respostas_cliente?: Json
+          respostas_profissional?: Json
+          valida_desde?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fichas_anamnese_versoes_alterado_por_fkey"
+            columns: ["alterado_por"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fichas_anamnese_versoes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "perfis"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fichas_anamnese_versoes_clinica_id_fkey"
+            columns: ["clinica_id"]
+            isOneToOne: false
+            referencedRelation: "clinicas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fichas_anamnese_versoes_ficha_id_fkey"
+            columns: ["ficha_id"]
+            isOneToOne: false
+            referencedRelation: "fichas_anamnese"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fidelidade_config: {
         Row: {
           ativo: boolean
@@ -3056,8 +3195,10 @@ export type Database = {
           id: string
           mensagem: string | null
           provider: string
+          proxima_tentativa: string | null
           status: string
           telefone: string | null
+          tentativas: number
         }
         ComputedFields: never
         Insert: {
@@ -3068,8 +3209,10 @@ export type Database = {
           id?: string
           mensagem?: string | null
           provider?: string
+          proxima_tentativa?: string | null
           status?: string
           telefone?: string | null
+          tentativas?: number
         }
         Update: {
           agendamento_id?: string
@@ -3079,8 +3222,10 @@ export type Database = {
           id?: string
           mensagem?: string | null
           provider?: string
+          proxima_tentativa?: string | null
           status?: string
           telefone?: string | null
+          tentativas?: number
         }
         Relationships: [
           {
@@ -4254,6 +4399,7 @@ export type Database = {
           preco_mensal: number
           preco_original: number | null
           recursos: Json | null
+          recursos_codigos: string[]
         }
         ComputedFields: never
         Insert: {
@@ -4270,6 +4416,7 @@ export type Database = {
           preco_mensal?: number
           preco_original?: number | null
           recursos?: Json | null
+          recursos_codigos?: string[]
         }
         Update: {
           ativo?: boolean
@@ -4285,6 +4432,7 @@ export type Database = {
           preco_mensal?: number
           preco_original?: number | null
           recursos?: Json | null
+          recursos_codigos?: string[]
         }
         Relationships: []
       }
@@ -5530,6 +5678,81 @@ export type Database = {
       }
     }
     Functions: {
+      clinica_primeiros_passos: { Args: { p_clinica: string }; Returns: Json }
+      painel_resumo: {
+        Args: { p_clinica: string; p_fim: string; p_inicio: string }
+        Returns: Json
+      }
+      reabrir_caixa: {
+        Args: { p_caixa: string; p_motivo: string }
+        Returns: undefined
+      }
+      relatorio_clientes: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+        }
+        Returns: Json
+      }
+      relatorio_financeiro_clinica: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+        }
+        Returns: Json
+      }
+      relatorio_financeiro_profissional: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+          p_profissional: string
+        }
+        Returns: Json
+      }
+      relatorio_linhas_comissao: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+          p_origem: string
+        }
+        Returns: Json
+      }
+      relatorio_operacional: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_fuso?: string
+          p_inicio: string
+          p_profissional?: string | null
+        }
+        Returns: Json
+      }
+      relatorio_vendas_produtos: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_inicio: string
+          p_profissional?: string | null
+        }
+        Returns: Json
+      }
+      relatorio_vendas_servicos: {
+        Args: {
+          p_clinica: string
+          p_fim: string
+          p_inicio: string
+          p_profissional?: string | null
+        }
+        Returns: Json
+      }
       salvar_politica_faltas: {
         Args: {
           p_bloqueio_ativo: boolean
@@ -6188,6 +6411,18 @@ export type Database = {
       }
       fn_clinica_suspensa: { Args: { p_clinica: string }; Returns: boolean }
       fn_cpf_valido: { Args: { p_cpf: string }; Returns: boolean }
+      ficha_fechada: {
+        Args: { p_ficha: string }
+        Returns: boolean
+      }
+      pode_ver_prontuario: {
+        Args: { p_clinica: string; p_cliente: string }
+        Returns: boolean
+      }
+      fn_contratacao_no_pagamento: {
+        Args: { p_troca: string; p_valor: number; p_vencimento: string }
+        Returns: Json
+      }
       fn_cupom_plataforma_devolver: {
         Args: { p_clinica_id: string; p_cupom_id: string }
         Returns: undefined
@@ -6505,6 +6740,7 @@ export type Database = {
           email: string
           id: string
           nome_completo: string
+          proximo_agendamento: string
           telefone: string
           tem_concluido: boolean
           tipo: string

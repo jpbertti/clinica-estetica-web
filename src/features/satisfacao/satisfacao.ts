@@ -31,7 +31,7 @@ export function arredondar(x: number): number {
   return Math.sign(x) * Math.round(Math.abs(x));
 }
 
-function resumoDaDistribuicao(notas: Distribuicao): ResumoSatisfacao {
+export function resumoDaDistribuicao(notas: Distribuicao): ResumoSatisfacao {
   const total = notas.reduce((a, b) => a + b, 0);
   if (total === 0) return { total: 0, media: null, notas, indice: null };
   const soma = notas.reduce((acc, n, i) => acc + n * (i + 1), 0);

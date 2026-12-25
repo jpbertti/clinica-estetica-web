@@ -9,7 +9,10 @@ export function downloadCsv(
   rows: Array<Array<string | number | null | undefined>>,
 ): void {
   const escape = (v: string | number | null | undefined): string => {
-    const s = v == null ? '' : String(v);
+    let s = v == null ? '' : String(v);
+    // Texto que a planilha leria como fórmula (ex.: nome de cliente começando com "=")
+    // vai com apóstrofo, para abrir como texto. Número negativo continua número.
+    if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d.,]+%?$/.test(s)) s = `'${s}`;
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [headers, ...rows].map((row) => row.map(escape).join(';'));

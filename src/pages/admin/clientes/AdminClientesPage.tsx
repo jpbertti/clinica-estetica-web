@@ -170,8 +170,11 @@ export default function AdminClientesPage() {
                   <>
                     <ItemDado
                       rotulo={t('appCliente.lastShort')}
-                      valor={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('appCliente.noAppointments')}
+                      valor={c.ultimoAgendamento ? dataBR(c.ultimoAgendamento) : t('appCliente.noVisits')}
                     />
+                    {c.proximoAgendamento && (
+                      <ItemDado rotulo={t('appCliente.nextShort')} valor={dataBR(c.proximoAgendamento)} />
+                    )}
                     <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden />
                   </>
                 }

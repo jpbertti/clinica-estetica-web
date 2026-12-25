@@ -2,7 +2,7 @@ import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import type { Json, TablesUpdate } from '@/types/database';
 import { auditoriaAcessoRepo } from './auditoriaAcesso';
-import type { FichaAnamneseInput, FichaAnamneseModel } from '@/types/models';
+import type { FichaAnamneseInput, FichaAnamneseModel, FichaVersaoModel } from '@/types/models';
 import { unwrap } from '@/lib/appError';
 
 const SELECT = `
@@ -100,6 +100,29 @@ export const anamneseRepo = {
     if (patch.respostasCliente !== undefined) payload.respostas_cliente = patch.respostasCliente as NonNullable<Json>;
     if (patch.respostasProfissional !== undefined) payload.respostas_profissional = patch.respostasProfissional as NonNullable<Json>;
     await unwrap(supabase.from('fichas_anamnese').update(payload).eq('id', id));
+  },
+
+  /** O que a ficha dizia antes de cada alteração, da mais recente para a mais antiga. */
+  async listarVersoes(fichaId: string): Promise<FichaVersaoModel[]> {
+    const data = await unwrap(supabase
+      .from('fichas_anamnese_versoes')
+      .select('id, respostas_cliente, respostas_profissional, alterado_em, autor:perfis!alterado_por( nome_completo )')
+      .eq('ficha_id', fichaId)
+      .order('alterado_em', { ascending: false }));
+    return (data ?? []).map((v) => ({
+      id: v.id,
+      respostas: {
+        ...(v.respostas_cliente as Record<string, unknown>),
+        ...(v.respostas_profissional as Record<string, unknown>),
+      },
+      alteradoEm: v.alterado_em,
+      alteradoPorNome: v.autor?.nome_completo ?? null,
+    }));
+  },
+
+  /** Depois do atendimento a cliente só lê a ficha. */
+  async fechada(id: string): Promise<boolean> {
+    return (await unwrap(supabase.rpc('ficha_fechada', { p_ficha: id }))) === true;
   },
 
   async remove(id: string): Promise<void> {

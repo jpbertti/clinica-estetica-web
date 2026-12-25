@@ -22,6 +22,7 @@ import { useAuth } from '@/stores/auth';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 interface LocationState {
   procedure?: ServiceModel;
@@ -84,14 +85,17 @@ export default function AdminEditProcedimentoPage() {
     const fieldErrors = validateProcedimentoFields(values, t);
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
+      focarPrimeiroErro();
       return;
     }
     if (values.precoPromocional != null && values.precoPromocional >= values.preco) {
       toast.error(t('procedimentoForm.promoLessThanPrice'));
+      focarPrimeiroErro();
       return;
     }
     if (receita.temErro) {
       toast.error(t('insumos.receita.confira'));
+      focarPrimeiroErro();
       return;
     }
     setSaving(true);

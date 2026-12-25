@@ -525,6 +525,10 @@ function PorDentro() {
 
       <div
         ref={trilho}
+        // Sem botões dentro: o foco no trilho deixa rolar pelo teclado.
+        role="group"
+        aria-labelledby="dentro-titulo"
+        tabIndex={0}
         className={cn(
           'lpn-rail mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto px-4 pb-4 md:px-6 lg:pl-[max(1.5rem,calc((100vw-72rem)/2+1.5rem))] lg:pr-[10vw]',
           // Com o trilho preso na rolagem, quem anda para o lado é o GSAP.
@@ -624,7 +628,7 @@ function DoisLados() {
               </Celular>
             </div>
             <div className="flex flex-col justify-center">
-              <p className="eyebrow-sm">{t('landingNova.lados.clientLabel')}</p>
+              <p className="eyebrow-sm !text-ink/75">{t('landingNova.lados.clientLabel')}</p>
               <p className="mt-2 font-display text-xl font-bold leading-snug text-primary">{t('landingNova.lados.clientTitle')}</p>
               <p className="mt-3 text-base leading-relaxed text-ink/75">{t('landingNova.lados.clientBody')}</p>
               <Link to="/clinicas" className="link-action mt-5 inline-flex items-center gap-1.5 text-sm">
@@ -639,7 +643,7 @@ function DoisLados() {
               </Celular>
             </div>
             <div className="flex flex-col justify-center">
-              <p className="font-display text-sm font-medium italic text-accent-bright">{t('landingNova.lados.clinicLabel')}</p>
+              <p className="font-display text-sm font-medium italic text-white/90">{t('landingNova.lados.clinicLabel')}</p>
               <p className="mt-2 font-display text-xl font-bold leading-snug text-white">{t('landingNova.lados.clinicTitle')}</p>
               <p className="mt-3 text-base leading-relaxed text-white/80">{t('landingNova.lados.clinicBody')}</p>
             </div>
@@ -722,7 +726,7 @@ function Planos() {
               >
                 <span className="relative">{c.label}</span>
                 {c.badge && (
-                  <span className={cn('relative text-xs font-bold', ciclo === c.key ? 'text-accent-bright' : 'text-accent')}>{c.badge}</span>
+                  <span className={cn('relative text-xs font-bold', ciclo === c.key ? 'text-white/90' : 'text-accent')}>{c.badge}</span>
                 )}
               </button>
             ))}
@@ -753,15 +757,15 @@ function Planos() {
                 >
                   {forte && <span className="absolute right-6 top-6 font-display text-sm italic text-accent-bright">{t('landing.plans.popular')}</span>}
                   <h3 className={cn('font-display text-2xl font-bold', forte ? 'text-white' : 'text-primary')}>{p.nome}</h3>
-                  {p.descricao && <p className={cn('mt-1 text-sm', forte ? 'text-white/70' : 'text-ink/65')}>{p.descricao}</p>}
+                  {p.descricao && <p className={cn('mt-1 text-sm', forte ? 'text-white/70' : 'text-ink/70')}>{p.descricao}</p>}
                   <div className="mt-6">
-                    {riscado && <span className={cn('num text-sm line-through', forte ? 'text-white/50' : 'text-ink/45')}>{moeda(v.original!)}</span>}
+                    {riscado && <span className={cn('num text-sm line-through', forte ? 'text-white/50' : 'text-ink/70')}>{moeda(v.original!)}</span>}
                     <p>
                       <span className={cn('num font-display text-4xl font-bold', forte ? 'text-white' : 'text-ink')}>{moeda(v.mensal)}</span>
-                      <span className={cn('ml-1 text-sm', forte ? 'text-white/70' : 'text-ink/60')}>{t('landing.plans.perMonth')}</span>
+                      <span className={cn('ml-1 text-sm', forte ? 'text-white/70' : 'text-ink/70')}>{t('landing.plans.perMonth')}</span>
                     </p>
                     {ciclo !== 'mensal' && (
-                      <p className={cn('mt-1 text-xs', forte ? 'text-white/60' : 'text-ink/55')}>
+                      <p className={cn('mt-1 text-xs', forte ? 'text-white/60' : 'text-ink/70')}>
                         {ciclo === 'semestral' ? t('landing.plans.billedSemiannually') : t('landing.plans.billedAnnually')}{' '}
                         <span className="num">{moeda(v.mensal * (ciclo === 'semestral' ? 6 : 12))}</span>
                       </p>
@@ -789,7 +793,7 @@ function Planos() {
             })}
           </div>
         )}
-        <p className="mt-6 text-sm text-ink/60">{t('landingNova.planos.foot')}</p>
+        <p className="mt-6 text-sm text-ink/70">{t('landingNova.planos.foot')}</p>
       </div>
     </section>
   );
@@ -867,7 +871,8 @@ function NoBolso() {
             ))}
           </GrupoDeslizante>
 
-          <ol id="no-celular-passos" role="tabpanel" className="mt-8 grid max-w-[46ch] gap-5">
+          <div id="no-celular-passos" role="tabpanel">
+          <ol className="mt-8 grid max-w-[46ch] gap-5">
             {(['s1', 's2', 's3'] as const).map((k, i) => {
               const ativo = passo === i;
               return (
@@ -880,14 +885,15 @@ function NoBolso() {
                   >
                     {i + 1}
                   </span>
-                  <span className={cn('pt-1.5 leading-relaxed transition-colors duration-300', ativo ? 'text-ink' : 'text-ink/55')}>
+                  <span className={cn('pt-1.5 leading-relaxed transition-colors duration-300', ativo ? 'text-ink' : 'text-ink/70')}>
                     {t(`landing.pwa.${so}.${k}`)}
                   </span>
                 </li>
               );
             })}
           </ol>
-          <p className="mt-8 text-sm text-ink/60">{t('landing.pwa.done')}</p>
+          </div>
+          <p className="mt-8 text-sm text-ink/70">{t('landing.pwa.done')}</p>
         </div>
 
         <div className="mx-auto w-full max-w-[300px]">

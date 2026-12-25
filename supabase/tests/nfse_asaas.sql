@@ -120,6 +120,9 @@ SELECT pg_temp.ok('C2 config guarda retenção de ISS e o serviço municipal',
 -- ---------------------------------------------------------------------------
 -- E. O que o app pode criar
 -- ---------------------------------------------------------------------------
+-- Emitir nota pede a permissão financeiro (P-30 da auditoria de dezembro).
+UPDATE public.profissional_clinicas SET permissoes = COALESCE(permissoes, '{}') || '{"financeiro": true}'
+ WHERE profissional_id = pg_temp.id('p1') AND clinica_id = pg_temp.id('c1');
 SELECT pg_temp.como(pg_temp.id('p1'));
 SELECT pg_temp.ok('E1 atendimento ainda não pago: nota recusada com aviso',
     COALESCE(pg_temp.nova_nota(pg_temp.id('ag_aberto')), '') LIKE '%depois do pagamento%');

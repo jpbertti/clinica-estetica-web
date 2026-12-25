@@ -45,11 +45,13 @@ export function AccountMenu({ items, onSair }: { items: NavItem[]; onSair: () =>
       <button type="button"
         onClick={() => setAberto((v) => !v)}
         className={cn('flex h-9 items-center gap-1 rounded-full bg-bg pl-1 pr-2 transition-colors hover:bg-divider max-md:h-10 max-md:pl-1.5', VIDRO_CELULAR)}
-        aria-label={t('navegacao.contaMenu')}
         aria-haspopup="menu"
         aria-expanded={aberto}
       >
-        <Avatar src={userAvatarUrl} name={userNome} size={28} duasLetras className="bg-ink-muted text-white" />
+        <span className="sr-only">{t('navegacao.contaMenu')}</span>
+        <span aria-hidden className="inline-flex">
+          <Avatar src={userAvatarUrl} name={userNome} size={28} duasLetras className="bg-ink-muted text-white" />
+        </span>
         <ChevronDown className={cn('h-4 w-4 text-ink-muted transition-transform duration-fast', aberto && 'rotate-180')} />
       </button>
 

@@ -68,6 +68,8 @@ function montar(c: Cenario = {}) {
         pagamento_segredos: () => ({ data: c.segredos === null ? null : { ...SEGREDOS, ...(c.segredos ?? {}) }, error: null }),
         fn_pagamento_confirmar: () => (c.erroRpc ? { data: null, error: c.erroRpc } : { data: true, error: null }),
         fn_pagamento_estornar: () => ({ data: null, error: null }),
+        fn_pagamento_estornar_parte: () => ({ data: true, error: null }),
+        fn_pagamento_avisar_clinica: () => ({ data: null, error: null }),
       },
       erroInsert: (tabela, linha) => {
         if (tabela !== 'asaas_webhook_eventos') return null;
@@ -187,6 +189,7 @@ describe('asaas-webhook: pagamento', () => {
     const { corpo, banco } = await enviar();
     expect(corpo).toEqual({ ok: true, skipped: 'valor_divergente' });
     expect(confirmou(banco)).toBe(false);
+    expect(banco.rpcs).toContainEqual({ nome: 'fn_pagamento_avisar_clinica', args: { p_transacao: 'tx-1', p_motivo: 'valor_divergente', p_valor: expect.any(Number) } });
   });
 
   it('cartão em 4x: a primeira parcela já confirma', async () => {
@@ -210,6 +213,37 @@ describe('asaas-webhook: pagamento', () => {
     getPayment.mockResolvedValueOnce({ id: 'pay-1', status: 'REFUNDED', value: 200 });
     const { banco } = await enviar({ ...PAGO, id: 'evt-3', event: 'PAYMENT_REFUNDED' });
     expect(banco.rpcs.some((r) => r.nome === 'fn_pagamento_estornar')).toBe(true);
+  });
+
+  it('estorno só pedido ou em andamento: nada muda até concluir (P-12)', async () => {
+    for (const status of ['REFUND_REQUESTED', 'REFUND_IN_PROGRESS', 'AWAITING_CHARGEBACK_REVERSAL']) {
+      getPayment.mockResolvedValueOnce({ id: 'pay-1', status, value: 200 });
+      const { banco } = await enviar({ ...PAGO, id: `evt-${status}` }, { tx: { status: 'confirmado' } });
+      expect(banco.rpcs.map((r) => r.nome)).toEqual(['pagamento_segredos']);
+      expect(banco.tabelas.pagamentos_transacoes[0].status).toBe('confirmado');
+    }
+  });
+
+  it('contestação: avisa a clínica e não desfaz o pagamento', async () => {
+    getPayment.mockResolvedValueOnce({ id: 'pay-1', status: 'CHARGEBACK_REQUESTED', value: 200 });
+    const { banco } = await enviar({ ...PAGO, id: 'evt-cb', event: 'PAYMENT_CHARGEBACK_REQUESTED' }, { tx: { status: 'confirmado' } });
+    expect(banco.rpcs).toContainEqual({ nome: 'fn_pagamento_avisar_clinica', args: { p_transacao: 'tx-1', p_motivo: 'contestacao', p_valor: null } });
+    expect(banco.rpcs.some((r) => r.nome === 'fn_pagamento_estornar')).toBe(false);
+  });
+
+  it('estorno parcial: lança só o que o Asaas diz que já voltou', async () => {
+    getPayment.mockResolvedValueOnce({
+      id: 'pay-1', status: 'RECEIVED', value: 200,
+      refunds: [{ status: 'DONE', value: 30.1 }, { status: 'DONE', value: 20.2 }, { status: 'PENDING', value: 50 }, { status: 'CANCELLED', value: 9 }],
+    });
+    const { banco } = await enviar({ ...PAGO, id: 'evt-pr', event: 'PAYMENT_PARTIALLY_REFUNDED' }, { tx: { status: 'confirmado' } });
+    expect(banco.rpcs).toContainEqual({ nome: 'fn_pagamento_estornar_parte', args: { p_transacao: 'tx-1', p_total: 50.3 } });
+    expect(confirmou(banco)).toBe(false);
+  });
+
+  it('estorno negado: avisa e o pagamento continua', async () => {
+    const { banco } = await enviar({ ...PAGO, id: 'evt-rd', event: 'PAYMENT_REFUND_DENIED' }, { tx: { status: 'confirmado' } });
+    expect(banco.rpcs).toContainEqual({ nome: 'fn_pagamento_avisar_clinica', args: { p_transacao: 'tx-1', p_motivo: 'estorno_negado', p_valor: null } });
   });
 
   it('vencido: a transação pendente vira "falhou"', async () => {

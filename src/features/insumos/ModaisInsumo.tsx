@@ -32,6 +32,7 @@ import {
   type RascunhoEntrada,
   type SentidoAjuste,
 } from './insumos';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const ENTRADA: RascunhoEntrada = { embalagens: '1', valorTotal: null, lote: '', validade: '', fornecedor: '' };
 
@@ -68,7 +69,7 @@ export function EntradaInsumoModal({
   const salvar = async () => {
     const e = validarEntrada(r, hoje);
     setErros(e);
-    if (Object.values(e).some(Boolean)) return;
+    if (Object.values(e).some(Boolean)) return focarPrimeiroErro();
     setSalvando(true);
     try {
       await insumosRepo.registrarEntrada(insumo.id, r);
@@ -206,7 +207,7 @@ export function AjusteInsumoModal({
   const salvar = async () => {
     const e = validarAjuste(r, lote.saldo, lote.semLote);
     setErros(e);
-    if (Object.values(e).some(Boolean)) return;
+    if (Object.values(e).some(Boolean)) return focarPrimeiroErro();
     setSalvando(true);
     try {
       await insumosRepo.ajustar(lote.id, quantidadeDoAjuste(r), r.motivo, r.observacao);
@@ -278,6 +279,7 @@ export function AjusteInsumoModal({
           </label>
           <textarea
             id="ajuste-observacao"
+            aria-invalid={erros.observacao ? true : undefined}
             rows={2}
             maxLength={OBSERVACAO_MAX}
             className="input-field resize-none"

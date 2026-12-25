@@ -509,10 +509,12 @@ function Linha({
 }) {
   return (
     <div className="flex items-center gap-3 px-5 py-4">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
-        {icon}
-      </span>
-      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dt className="flex items-center gap-3 text-sm text-ink-muted">
+        <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary">
+          {icon}
+        </span>
+        {label}
+      </dt>
       <dd className="ml-auto min-w-0 text-right text-sm font-semibold text-primary">{children}</dd>
     </div>
   );

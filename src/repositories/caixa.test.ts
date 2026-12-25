@@ -3,13 +3,18 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // Linhas da tabela `contas` que o Supabase falso devolve.
 let contas: Record<string, unknown>[] = [];
 
+let mudancas: Record<string, unknown>[] = [];
+const rpc = vi.fn();
+
 vi.mock('@/lib/supabase', () => {
   const query = {
     select: () => query,
     eq: () => query,
+    or: () => query,
+    order: () => Promise.resolve({ data: mudancas, error: null }),
     then: (ok: (r: { data: unknown; error: null }) => unknown) => Promise.resolve({ data: contas, error: null }).then(ok),
   };
-  return { supabase: { from: () => query } };
+  return { supabase: { from: () => query, rpc: (...a: unknown[]) => rpc(...a) } };
 });
 
 import { caixaRepo, calcSaldoEsperado } from './caixa';
@@ -96,5 +101,27 @@ describe('calcSaldoEsperado', () => {
     expect(calcSaldoEsperado(100, s)).toBe(300);
     // O total geral de saídas continua com tudo (relatório).
     expect(s.totalSaidas).toBe(600);
+  });
+});
+
+// Auditoria 12/2026, P-02: a regra é do banco (supabase/tests/caixa_fechado.sql).
+describe('caixa fechado', () => {
+  it('reabrir manda o motivo; a recusa do banco sobe', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    await caixaRepo.reopen('cx', '  troco errado ');
+    expect(rpc).toHaveBeenCalledWith('reabrir_caixa', { p_caixa: 'cx', p_motivo: 'troco errado' });
+    rpc.mockResolvedValue({ data: null, error: { code: '23514', message: 'Já existe um caixa aberto nesta clínica.' } });
+    await expect(caixaRepo.reopen('cx', 'troco errado')).rejects.toMatchObject({ message: 'Já existe um caixa aberto nesta clínica.' });
+  });
+
+  it('mudanças: quem, motivo e o valor antes e depois', async () => {
+    mudancas = [
+      { id: 1, acao: 'reabrir', tabela: 'caixas', motivo: 'troco', criado_em: 'q', antes: { status: 'fechado' }, depois: {}, usuario: { nome_completo: 'Ana' } },
+      { id: 2, acao: 'alterar', tabela: 'contas', motivo: null, criado_em: 'q', antes: { valor: '500.00' }, depois: { valor: 450 }, usuario: null },
+    ];
+    expect(await caixaRepo.mudancas('cx')).toEqual([
+      { id: 1, acao: 'reabrir', lancamento: false, motivo: 'troco', quando: 'q', quem: 'Ana', valorAntes: null, valorDepois: null },
+      { id: 2, acao: 'alterar', lancamento: true, motivo: null, quando: 'q', quem: null, valorAntes: 500, valorDepois: 450 },
+    ]);
   });
 });

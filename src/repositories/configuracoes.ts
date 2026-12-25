@@ -8,6 +8,9 @@ export interface ClinicaInfoPublica {
   endereco: string | null;
   telefone_fixo: string | null;
   whatsapp: string | null;
+  cidade: string | null;
+  uf: string | null;
+  logo_url: string | null;
 }
 
 /** Escrita e leituras pontuais de `configuracoes_clinica`. A carga completa fica no store `appConfig`. */
@@ -45,7 +48,7 @@ export const configuracoesRepo = {
     return unwrap(
       supabase
         .from('configuracoes_clinica')
-        .select('nome_comercial, endereco, telefone_fixo, whatsapp')
+        .select('nome_comercial, endereco, telefone_fixo, whatsapp, cidade, uf, logo_url')
         .eq('clinica_id', clinicaId)
         .maybeSingle()
     );

@@ -474,14 +474,15 @@ export default function PerfilPage() {
 
 function InfoCelula({ icone, label, value }: { icone: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-3 px-4 py-4 md:px-5">
-      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
-        {icone}
-      </span>
-      <div className="min-w-0">
-        <dt className="meta-label">{label}</dt>
-        <dd className="mt-1 truncate text-base font-medium text-ink" title={value}>{value}</dd>
-      </div>
+    // Dentro da <dl>, cada grupo só pode ter <dt> e <dd>: o ícone entra no próprio <dt>.
+    <div className="relative min-w-0 py-4 pl-16 pr-4">
+      <dt className="meta-label ml-1">
+        <span aria-hidden className="absolute left-4 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-primary/10 text-primary [&>svg]:h-5 [&>svg]:w-5">
+          {icone}
+        </span>
+        {label}
+      </dt>
+      <dd className="ml-1 mt-1 truncate text-base font-medium text-ink" title={value}>{value}</dd>
     </div>
   );
 }

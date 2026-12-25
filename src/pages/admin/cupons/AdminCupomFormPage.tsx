@@ -37,6 +37,7 @@ import {
 } from '@/features/cuponsClinica/cupons';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 const Cupom = iconeSistema('cupom');
 
@@ -141,6 +142,7 @@ export default function AdminCupomFormPage() {
     setErros(e);
     if (Object.values(e).some(Boolean)) {
       toast.error(t('cupomClinica.erroConfira'));
+      focarPrimeiroErro();
       return;
     }
     setSalvando(true);
@@ -359,7 +361,7 @@ export default function AdminCupomFormPage() {
                 erro={erros.pacotes ? t(erros.pacotes) : undefined}
               />
             )}
-            {erros.onde && <p className="text-sm text-status-error">{t(erros.onde)}</p>}
+            {erros.onde && <p data-erro className="text-sm text-status-error">{t(erros.onde)}</p>}
             <div>
               <p className="label">
                 {t('cupomClinica.soUmaCliente')} <span className="font-normal text-ink-muted">· {t('formulario.optional')}</span>

@@ -61,7 +61,7 @@ export default function AvaliacaoSucessoPage() {
         <div className="rounded-2xl bg-bg-card p-5 shadow-card">
           <div className="flex items-center justify-between">
             <span className="meta-label">{t('sucesso.review.summary')}</span>
-            <div className="flex" aria-label={`${nota}/5`}>
+            <div className="flex" role="img" aria-label={`${nota}/5`}>
               {[0, 1, 2, 3, 4].map((i) => (
                 <Star
                   key={i}

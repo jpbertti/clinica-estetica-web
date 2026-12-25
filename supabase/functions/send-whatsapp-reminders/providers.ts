@@ -11,14 +11,10 @@
 // envs globais da função (Supabase secrets), não por clínica.
 // ============================================================================
 
-export type SendResult = { ok: boolean; error?: string };
+import { corpoModeloMeta, type SendResult, type Variaveis, type WhatsAppProvider } from './mensagem.ts';
 
-export interface WhatsAppProvider {
-  /** Identificador gravado em lembretes_log.provider. */
-  readonly name: string;
-  /** Envia `message` para `to` (telefone E.164, ex: 5511999998888). */
-  send(to: string, message: string): Promise<SendResult>;
-}
+/** 400, 404 e 422 dizem que o pedido está errado (número inexistente, por exemplo). */
+const recusado = (status: number) => status === 400 || status === 404 || status === 422;
 
 /** Lê uma env obrigatória; lança erro claro se faltar. */
 function requireEnv(key: string): string {
@@ -59,7 +55,7 @@ class EvolutionProvider implements WhatsAppProvider {
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       });
       if (!res.ok) {
-        return { ok: false, error: `Evolution HTTP ${res.status}: ${await res.text()}` };
+        return { ok: false, error: `Evolution HTTP ${res.status}: ${await res.text()}`, definitivo: recusado(res.status) };
       }
       return { ok: true };
     } catch (e) {
@@ -70,37 +66,39 @@ class EvolutionProvider implements WhatsAppProvider {
 
 // ----------------------------------------------------------------------------
 // META / WhatsApp Cloud API (oficial). Estável, sem ban, custo por mensagem.
-// Requer template aprovado para envio fora da janela de 24h.
-// Envs: META_TOKEN, META_PHONE_ID, (opcional) META_TEMPLATE, META_TEMPLATE_LANG
+// Lembrete é conversa iniciada pela clínica: fora da janela de 24 h, o WhatsApp
+// só entrega modelo aprovado. Texto livre é aceito pela API e some depois, sem
+// erro na hora, então sem META_TEMPLATE o envio falha aqui, com o motivo.
 //
-// OBS: por padrão envia como texto livre (só funciona dentro da janela de 24h).
-// Para lembretes proativos, configure META_TEMPLATE com um template utilitário
-// aprovado — a implementação de template fica como TODO marcado abaixo.
+// Envs: META_TOKEN, META_PHONE_ID, META_TEMPLATE (nome do modelo aprovado) e,
+// opcionais, META_TEMPLATE_LANG (pt_BR), META_TEMPLATE_PARAMS (o que vai em
+// {{1}}, {{2}}... do corpo do modelo, nesta ordem) e META_GRAPH_VERSION.
 // ----------------------------------------------------------------------------
 class MetaCloudProvider implements WhatsAppProvider {
   readonly name = 'meta';
-  async send(to: string, message: string): Promise<SendResult> {
+  async send(to: string, _message: string, variaveis: Variaveis): Promise<SendResult> {
     try {
       const token = requireEnv('META_TOKEN');
       const phoneId = requireEnv('META_PHONE_ID');
-      const res = await fetch(`https://graph.facebook.com/v21.0/${phoneId}/messages`, {
+      const nome = requireEnv('META_TEMPLATE');
+      const versao = Deno.env.get('META_GRAPH_VERSION') ?? 'v26.0';
+      const res = await fetch(`https://graph.facebook.com/${versao}/${phoneId}/messages`, {
         method: 'POST',
         signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          messaging_product: 'whatsapp',
-          to,
-          type: 'text',
-          text: { body: message },
-          // TODO: para envio proativo (>24h), trocar por { type: 'template', template: {...} }
-          // usando META_TEMPLATE / META_TEMPLATE_LANG e mapear os placeholders nos components.
-        }),
+        body: JSON.stringify(
+          corpoModeloMeta(to, variaveis, {
+            nome,
+            idioma: Deno.env.get('META_TEMPLATE_LANG'),
+            params: Deno.env.get('META_TEMPLATE_PARAMS'),
+          }),
+        ),
       });
       if (!res.ok) {
-        return { ok: false, error: `Meta HTTP ${res.status}: ${await res.text()}` };
+        return { ok: false, error: `Meta HTTP ${res.status}: ${await res.text()}`, definitivo: recusado(res.status) };
       }
       return { ok: true };
     } catch (e) {

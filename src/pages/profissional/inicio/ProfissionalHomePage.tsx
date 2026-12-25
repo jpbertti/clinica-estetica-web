@@ -35,6 +35,7 @@ import { useT, useI18n } from '@/i18n';
 import { resumoDasNotas, textoIndice, textoMedia } from '@/features/satisfacao/satisfacao';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
 
@@ -48,7 +49,7 @@ const STATUS_KEY: Record<AppointmentStatus, string> = {
 };
 
 const STATUS_CLASS: Record<AppointmentStatus, string> = {
-  pendente: 'bg-accent/15 text-accent',
+  pendente: 'bg-accent/10 text-accent',
   confirmado: 'bg-soft-green text-primary',
   cancelado: 'bg-status-error-light text-status-error',
   concluido: 'bg-primary/10 text-primary',
@@ -76,6 +77,7 @@ export default function ProfissionalHomePage() {
   const [listView, setListView] = useState<'hoje' | 'proximos' | null>(null);
 
   const { data: upcoming = [], isLoading: loading } = useQuery({
+    ...ATUALIZA_SOZINHA,
     queryKey: ['prof', 'upcoming', userId],
     queryFn: () => appointmentsRepo.getUpcoming(userId as string),
     enabled: !!userId,

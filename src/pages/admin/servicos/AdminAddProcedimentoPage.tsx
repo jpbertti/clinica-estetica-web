@@ -19,6 +19,7 @@ import {
 } from '@/components/admin/ProcedimentoForm';
 import { humanizeError } from '@/lib/errors';
 import { atualizarTelas } from '@/lib/queryClient';
+import { focarPrimeiroErro } from '@/lib/focarErro';
 
 export default function AdminAddProcedimentoPage() {
   const navigate = useNavigate();
@@ -52,14 +53,17 @@ export default function AdminAddProcedimentoPage() {
     const fieldErrors = validateProcedimentoFields(values, t);
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
+      focarPrimeiroErro();
       return;
     }
     if (values.precoPromocional != null && values.precoPromocional >= values.preco) {
       toast.error(t('procedimentoForm.promoLessThanPrice'));
+      focarPrimeiroErro();
       return;
     }
     if (receita.temErro) {
       toast.error(t('insumos.receita.confira'));
+      focarPrimeiroErro();
       return;
     }
     setSaving(true);
