@@ -212,6 +212,30 @@ describe('subscription-manage: forma de pagamento e cancelamento', () => {
     expect(banco.tabelas.assinaturas_trocas[0].status).toBe('cancelada');
   });
 
+  it('o Asaas não confirma o cancelamento: erro, e a assinatura não é dada como cancelada', async () => {
+    const m = montar({});
+    asaas.cancelSubscription.mockRejectedValue(new Error('Asaas HTTP 500 [DELETE /subscriptions/:id → 500]'));
+    const res = await gerenciarAssinatura({ clinicaId: CLINICA, action: 'cancel' }, m.deps);
+    expect(await res.json()).toMatchObject({ ok: false, code: 'gateway_error' });
+    expect(m.banco.tabelas.assinaturas_clinicas[0].status).toBe('ativa');
+  });
+
+  it('a recorrência já não existe no Asaas (404): cancela normalmente', async () => {
+    const m = montar({});
+    asaas.cancelSubscription.mockRejectedValue(new Error('Asaas HTTP 404 [DELETE /subscriptions/:id → 404]'));
+    const res = await gerenciarAssinatura({ clinicaId: CLINICA, action: 'cancel' }, m.deps);
+    expect(await res.json()).toMatchObject({ ok: true });
+  });
+
+  it('desistir de uma contratação: encerra a recorrência nova e devolve o cupom', async () => {
+    const troca = { tipo: 'contratacao', gateway_subscription_id: 'sub_2', cupom: { id: 'cup-1' } };
+    const { corpo, banco } = await pedir({ action: 'cancel_change' }, { troca });
+    expect(corpo).toEqual({ ok: true });
+    expect(asaas.cancelSubscription.mock.calls.map((c) => c[2])).toEqual(['sub_2']);
+    expect(banco.rpcs.map((r) => r.nome)).toContain('fn_cupom_plataforma_devolver');
+    expect(banco.tabelas.assinaturas_clinicas[0].status).toBe('ativa');
+  });
+
   it('já cancelada: already_canceled', async () => {
     expect((await pedir({ action: 'cancel' }, { assinatura: { status: 'cancelada' } })).corpo).toMatchObject({ ok: false, code: 'already_canceled' });
   });

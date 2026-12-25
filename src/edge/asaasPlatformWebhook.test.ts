@@ -17,12 +17,18 @@ type Cenario = {
   cobranca?: Record<string, unknown>;
   falhaAsaas?: string;
   troca?: Record<string, unknown>;
+  /** Contratação aguardando a 1ª cobrança (sub_2). */
+  contratacao?: Record<string, unknown>;
+  assinatura?: Record<string, unknown>;
+  fatura?: Record<string, unknown>;
+  contratacaoAplicada?: Record<string, unknown> | null;
+  erroContratacao?: { message: string };
   tokenEsperado?: string | undefined;
   apiKey?: string | undefined;
   erroEvento?: { code?: string; message: string };
 };
 
-let asaas: { getPayment: ReturnType<typeof vi.fn>; cancelPayment: ReturnType<typeof vi.fn>; updateSubscriptionPlan: ReturnType<typeof vi.fn> };
+let asaas: { getPayment: ReturnType<typeof vi.fn>; cancelPayment: ReturnType<typeof vi.fn>; cancelSubscription: ReturnType<typeof vi.fn>; updateSubscriptionPlan: ReturnType<typeof vi.fn> };
 let cupom: { aplicarCupomNaCobranca: ReturnType<typeof vi.fn>; reaplicarCupomNasPendentes: ReturnType<typeof vi.fn> };
 let avisarAdmins: ReturnType<typeof vi.fn>;
 
@@ -48,6 +54,7 @@ function montar(c: Cenario = {}) {
       };
     }),
     cancelPayment: vi.fn(async () => undefined),
+    cancelSubscription: vi.fn(async () => undefined),
     updateSubscriptionPlan: vi.fn(async () => undefined),
   };
   cupom = {
@@ -68,12 +75,15 @@ function montar(c: Cenario = {}) {
           gateway_subscription_id: 'sub_1',
           card_last4: null,
           bloqueio_em: null,
+          ...c.assinatura,
         },
       ],
-      assinaturas_faturas: [],
+      assinaturas_faturas: c.fatura ? [{ id: 'f-1', clinica_id: CLINICA, gateway_payment_id: 'pay_1', status: 'pendente', ...c.fatura }] : [],
       assinaturas_trocas: c.troca
-        ? [{ id: 'tr-1', gateway_payment_id: 'pay_1', status: 'aguardando', plano_id: 'pl-2', ciclo: 'mensal', valor_ciclo: 199.9, ...c.troca }]
-        : [],
+        ? [{ id: 'tr-1', tipo: 'upgrade', gateway_payment_id: 'pay_1', status: 'aguardando', plano_id: 'pl-2', ciclo: 'mensal', valor_ciclo: 199.9, ...c.troca }]
+        : c.contratacao
+          ? [{ id: 'ct-1', clinica_id: CLINICA, tipo: 'contratacao', gateway_payment_id: 'pay_1', gateway_subscription_id: 'sub_2', status: 'aguardando', plano_id: 'pl-2', ciclo: 'mensal', valor_ciclo: 199.9, cupom: null, ...c.contratacao }]
+          : [],
       planos_assinatura: [
         { id: 'pl-1', nome: 'Essencial' },
         { id: 'pl-2', nome: 'Completo' },
@@ -83,7 +93,16 @@ function montar(c: Cenario = {}) {
       notificacoes: [],
     },
     {
-      rpc: { fn_troca_plano_no_pagamento: () => ({ data: null, error: null }) },
+      rpc: {
+        fn_troca_plano_no_pagamento: () => ({ data: null, error: null }),
+        fn_contratacao_no_pagamento: () => ({
+          data:
+            c.contratacaoAplicada === undefined
+              ? { plano_id: 'pl-2', ciclo: 'mensal', proximo_vencimento: '2027-01-10', gateway_anterior: 'sub_1', status_anterior: 'ativa' }
+              : c.contratacaoAplicada,
+          error: c.erroContratacao ?? null,
+        }),
+      },
       erroInsert: (tabela, linha) => {
         if (tabela !== 'asaas_webhook_eventos') return null;
         if (c.erroEvento) return c.erroEvento;
@@ -241,9 +260,116 @@ describe('asaas-platform-webhook: evento repetido', () => {
     expect(await res.json()).toEqual({ error: 'processing_failed' });
     expect(banco.tabelas.asaas_webhook_eventos).toEqual([]);
     // O reenvio entra.
-    asaas.getPayment.mockResolvedValueOnce({ id: 'pay_1', status: 'RECEIVED', value: 99.9, externalReference: CLINICA, dueDate: '2026-12-10' });
+    asaas.getPayment.mockResolvedValueOnce({ id: 'pay_1', status: 'RECEIVED', value: 99.9, subscription: 'sub_1', externalReference: CLINICA, dueDate: '2026-12-10' });
     const reenvio = await processarWebhookPlataforma(aviso(PAGO), deps);
     expect(await reenvio.json()).toEqual({ ok: true, status: 'RECEIVED' });
+  });
+});
+
+describe('asaas-platform-webhook: só a cobrança da assinatura atual mexe nela (P-04)', () => {
+  const VENCIDA = { id: 'evt-v', event: 'PAYMENT_OVERDUE', payment: { id: 'pay_1' } };
+  const ATIVA = { status: 'ativa', proximo_vencimento: '2027-03-10T00:00:00.000Z' };
+
+  it('fatura de uma assinatura antiga vence: a clínica continua ativa, sem aviso de atraso', async () => {
+    const { corpo, banco } = await enviar(VENCIDA, { assinatura: ATIVA, cobranca: { status: 'OVERDUE', subscription: 'sub_velha' } });
+    expect(corpo).toMatchObject({ assinatura: 'antiga' });
+    expect(assinatura(banco)).toMatchObject(ATIVA);
+    expect(banco.tabelas.notificacoes).toEqual([]);
+    expect(avisarAdmins).not.toHaveBeenCalled();
+    expect(banco.tabelas.assinaturas_faturas[0]).toMatchObject({ status: 'cancelado', conta_periodo: false });
+  });
+
+  it('pagamento de uma assinatura antiga: avisa, mas não muda o plano nem o vencimento', async () => {
+    const { banco } = await enviar(PAGO, { assinatura: ATIVA, cobranca: { subscription: 'sub_velha' } });
+    expect(assinatura(banco)).toMatchObject(ATIVA);
+    expect(banco.tabelas.notificacoes[0].titulo).toBe('Pagamento de uma cobrança antiga');
+    expect(banco.tabelas.assinaturas_faturas[0]).toMatchObject({ status: 'pago', conta_periodo: false });
+  });
+
+  it('CONFIRMED e, um mês depois, RECEIVED do mesmo pagamento: o segundo não muda nada', async () => {
+    for (const status of ['cancelada', 'inadimplente']) {
+      const antes = { status, proximo_vencimento: '2027-01-10T00:00:00.000Z', bloqueio_em: '2026-12-01T00:00:00.000Z' };
+      const { corpo, banco } = await enviar(PAGO, { assinatura: antes, fatura: { status: 'pago', pago_em: '2026-11-10T12:00:00.000Z' } });
+      expect(corpo).toMatchObject({ repetido: true });
+      expect(assinatura(banco)).toMatchObject(antes);
+      expect(banco.tabelas.notificacoes).toEqual([]);
+      expect(banco.tabelas.assinaturas_faturas[0].pago_em).toBe('2026-11-10T12:00:00.000Z');
+    }
+  });
+
+  it('o vencimento nunca volta', async () => {
+    const { banco } = await enviar(PAGO, { assinatura: ATIVA });
+    expect(assinatura(banco).proximo_vencimento).toBe('2027-03-10T00:00:00.000Z');
+  });
+
+  it('parcelas seguintes do plano parcelado não empurram o vencimento nem avisam de novo', async () => {
+    const { corpo, banco } = await enviar(PAGO, {
+      assinatura: { ...ATIVA, ciclo: 'anual', gateway_subscription_id: 'pay_p1' },
+      cobranca: { id: 'pay_1', subscription: null, installment: 'ins_1', dueDate: '2027-02-10' },
+    });
+    expect(corpo).toMatchObject({ assinatura: 'parcela' });
+    expect(assinatura(banco)).toMatchObject(ATIVA);
+    expect(banco.tabelas.notificacoes).toEqual([]);
+  });
+
+  it('cancelada: a fatura que sobrou não gera inadimplência; paga, estende sem reativar', async () => {
+    const cancelada = { status: 'cancelada', proximo_vencimento: '2026-12-20T00:00:00.000Z' };
+    const vencida = await enviar(VENCIDA, { assinatura: cancelada, cobranca: { status: 'OVERDUE' } });
+    expect(assinatura(vencida.banco)).toMatchObject(cancelada);
+    const paga = await enviar(PAGO, { assinatura: cancelada });
+    expect(assinatura(paga.banco)).toMatchObject({ status: 'cancelada', proximo_vencimento: '2027-01-10T00:00:00.000Z' });
+  });
+
+  it('segunda fatura vencida não adia o bloqueio já marcado', async () => {
+    const { banco } = await enviar(VENCIDA, {
+      assinatura: { status: 'inadimplente', bloqueio_em: '2026-01-05T00:00:00.000Z' },
+      cobranca: { status: 'OVERDUE' },
+    });
+    expect(assinatura(banco).bloqueio_em).toBe('2026-01-05T00:00:00.000Z');
+  });
+
+  it('cobrança removida no Asaas sai das faturas em aberto', async () => {
+    const { banco } = await enviar({ id: 'evt-d', event: 'PAYMENT_DELETED', payment: { id: 'pay_1' } }, { fatura: {}, cobranca: { status: 'PENDING', deleted: true } });
+    expect(banco.tabelas.assinaturas_faturas[0].status).toBe('cancelado');
+    expect(assinatura(banco).status).toBe('trial');
+  });
+});
+
+describe('asaas-platform-webhook: contratação nova (P-03)', () => {
+  const DA_NOVA = { subscription: 'sub_2' };
+
+  it('paga: aplica no banco e só então encerra a recorrência anterior', async () => {
+    const { corpo, banco } = await enviar(PAGO, { contratacao: {}, cobranca: DA_NOVA });
+    expect(corpo).toMatchObject({ contratacao: 'aplicada' });
+    expect(banco.rpcs[0]).toEqual({ nome: 'fn_contratacao_no_pagamento', args: { p_troca: 'ct-1', p_vencimento: '2026-12-10', p_valor: 99.9 } });
+    expect(asaas.cancelSubscription).toHaveBeenCalledWith('sandbox', CHAVE, 'sub_1');
+    expect(banco.tabelas.assinaturas_faturas[0]).toMatchObject({ status: 'pago', conta_periodo: true });
+    expect(banco.tabelas.notificacoes[0].mensagem).toContain('plano Completo');
+  });
+
+  it('falha ao aplicar: 500 e a fatura não fica paga, para o reenvio valer', async () => {
+    const { res, banco } = await enviar(PAGO, { contratacao: {}, cobranca: DA_NOVA, erroContratacao: { message: 'falhou' } });
+    expect(res.status).toBe(500);
+    expect(banco.tabelas.assinaturas_faturas).toEqual([]);
+    expect(asaas.cancelSubscription).not.toHaveBeenCalled();
+  });
+
+  it('vencida: a contratação cai, o cupom volta e a assinatura não muda', async () => {
+    const { corpo, banco } = await enviar(
+      { id: 'evt-9', event: 'PAYMENT_OVERDUE', payment: { id: 'pay_1' } },
+      { contratacao: { cupom: { id: 'cup-1' } }, assinatura: { status: 'ativa' }, cobranca: { ...DA_NOVA, status: 'OVERDUE' } },
+    );
+    expect(corpo).toMatchObject({ contratacao: 'vencida' });
+    expect(assinatura(banco)).toMatchObject({ status: 'ativa', plano_id: 'pl-1', gateway_subscription_id: 'sub_1' });
+    expect(banco.tabelas.assinaturas_trocas[0].status).toBe('vencida');
+    expect(asaas.cancelSubscription).toHaveBeenCalledWith('sandbox', CHAVE, 'sub_2');
+    expect(banco.rpcs.map((r) => r.nome)).toEqual(['fn_cupom_plataforma_devolver']);
+  });
+
+  it('a fatura da assinatura atual continua valendo enquanto a contratação aguarda', async () => {
+    const { banco } = await enviar(PAGO, { contratacao: { gateway_payment_id: 'pay_2' } });
+    expect(assinatura(banco)).toMatchObject({ status: 'ativa', plano_id: 'pl-1' });
+    expect(banco.tabelas.assinaturas_trocas[0].status).toBe('aguardando');
   });
 });
 

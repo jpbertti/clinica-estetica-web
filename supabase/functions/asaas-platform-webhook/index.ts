@@ -15,6 +15,11 @@
 //     não acontece. Nunca mexe no vencimento nem no status da assinatura.
 //   - troca agendada: aplicada quando a cobrança do período em que ela vale é paga.
 //
+// Contratação nova (assinaturas_trocas, tipo 'contratacao'; auditoria P-03): a
+//   assinatura só muda quando a 1ª cobrança dela é paga; vencida, nada muda.
+// Cobrança de assinatura antiga ou parcela 2 em diante (auditoria P-04): só é
+//   espelhada nas faturas (conta_periodo = false); não muda status nem período.
+//
 // Config no Asaas (conta da plataforma): URL desta função + token =
 //   secret ASAAS_PLATFORM_WEBHOOK_TOKEN (header asaas-access-token).
 // Segurança: token obrigatório; a cobrança é reconsultada no Asaas (o corpo do
@@ -25,7 +30,7 @@
 //   ASAAS_PLATFORM_AMBIENTE, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
 // ============================================================================
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { cancelPayment, getPayment, updateSubscriptionPlan } from '../_shared/asaas.ts';
+import { cancelPayment, cancelSubscription, getPayment, updateSubscriptionPlan } from '../_shared/asaas.ts';
 import { aplicarCupomNaCobranca, reaplicarCupomNasPendentes } from '../_shared/cupom.ts';
 import { avisarAdmins, linkApp } from '../_shared/email/servidor.ts';
 import { processarWebhookPlataforma } from './handler.ts';
@@ -36,7 +41,7 @@ Deno.serve((req: Request) =>
     tokenEsperado: Deno.env.get('ASAAS_PLATFORM_WEBHOOK_TOKEN'),
     apiKey: Deno.env.get('ASAAS_PLATFORM_API_KEY'),
     ambiente: Deno.env.get('ASAAS_PLATFORM_AMBIENTE') === 'producao' ? 'producao' : 'sandbox',
-    asaas: { getPayment, cancelPayment, updateSubscriptionPlan },
+    asaas: { getPayment, cancelPayment, cancelSubscription, updateSubscriptionPlan },
     cupom: { aplicarCupomNaCobranca, reaplicarCupomNasPendentes },
     avisarAdmins,
     linkApp,

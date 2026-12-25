@@ -8,6 +8,7 @@
 // cobrança não é descontada duas vezes.
 // ============================================================================
 import { listSubscriptionPayments, updatePaymentValue, type AsaasAmbiente } from './asaas.ts';
+import type { CupomDaContratacao } from './assinatura.ts';
 import type { SupabaseClient } from './tipos.ts';
 
 export type CupomRow = {
@@ -51,13 +52,25 @@ export async function aplicarCupomNaCobranca(
   svc: SupabaseClient,
   ambiente: AsaasAmbiente,
   apiKey: string,
-  input: { clinicaId: string; paymentId: string; valorAtual: number },
+  input: { clinicaId: string; paymentId: string; valorAtual: number; cupom?: CupomDaContratacao },
 ): Promise<number | null> {
-  const { data: ass } = await svc
-    .from('assinaturas_clinicas')
-    .select('cupom_id, cupom_codigo, cupom_tipo, cupom_valor, cupom_cobrancas_restantes')
-    .eq('clinica_id', input.clinicaId)
-    .maybeSingle();
+  // Contratação que aguarda pagamento: o cupom ainda não está na assinatura, e
+  // quem chama desconta 1 das cobranças restantes.
+  const ass = input.cupom
+    ? {
+        cupom_id: input.cupom.id,
+        cupom_codigo: input.cupom.codigo,
+        cupom_tipo: input.cupom.tipo,
+        cupom_valor: input.cupom.valor,
+        cupom_cobrancas_restantes: input.cupom.restantes,
+      }
+    : (
+        await svc
+          .from('assinaturas_clinicas')
+          .select('cupom_id, cupom_codigo, cupom_tipo, cupom_valor, cupom_cobrancas_restantes')
+          .eq('clinica_id', input.clinicaId)
+          .maybeSingle()
+      ).data;
   if (!ass?.cupom_codigo || !ass.cupom_tipo || ass.cupom_valor == null) return null;
   const restantes: number | null = ass.cupom_cobrancas_restantes;
   if (restantes != null && restantes <= 0) return null;
@@ -84,7 +97,7 @@ export async function aplicarCupomNaCobranca(
     return null;
   }
 
-  if (restantes != null) {
+  if (restantes != null && !input.cupom) {
     await svc
       .from('assinaturas_clinicas')
       .update({ cupom_cobrancas_restantes: restantes - 1, atualizado_em: new Date().toISOString() })

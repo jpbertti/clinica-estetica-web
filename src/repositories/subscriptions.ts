@@ -32,7 +32,8 @@ export type TrocaPlanoResultado = {
 
 export type TrocaPlanoPendente = {
   id: string;
-  tipo: 'upgrade' | 'agendada';
+  /** contratacao: assinatura nova que só vale quando a 1ª fatura for paga. */
+  tipo: 'upgrade' | 'agendada' | 'contratacao';
   planoNome: string;
   ciclo: CicloCobranca;
   valorCiclo: number;
@@ -243,7 +244,7 @@ export const subscriptionsRepo = {
     return data as { ok: boolean; code?: string; message?: string };
   },
 
-  /** Troca de plano aguardando (upgrade sem pagamento ou agendada), se houver. */
+  /** Troca de plano aguardando (upgrade ou contratação sem pagamento, ou agendada), se houver. */
   async getTrocaPendente(clinicaId: string): Promise<TrocaPlanoPendente | null> {
     const data = await unwrap(supabase
       .from('assinaturas_trocas')
@@ -255,7 +256,7 @@ export const subscriptionsRepo = {
     const row = data;
     return {
       id: row.id,
-      tipo: row.tipo === 'upgrade' ? 'upgrade' : 'agendada',
+      tipo: row.tipo === 'upgrade' || row.tipo === 'contratacao' ? row.tipo : 'agendada',
       planoNome: row.plano?.nome ?? '',
       ciclo: row.ciclo as CicloCobranca,
       valorCiclo: Number(row.valor_ciclo ?? 0),

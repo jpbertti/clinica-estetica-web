@@ -77,15 +77,16 @@ export default function AdminAssinaturaPage() {
 
   // ---------- ações ----------
   const desistirDaTroca = async () => {
+    const contratacao = trocaPendente?.tipo === 'contratacao';
     const ok = await confirmar({
-      title: t('assinar.cancelChangeTitle'),
-      message: t('assinar.cancelChangeMsg'),
-      confirmLabel: t('assinar.cancelChange'),
+      title: t(contratacao ? 'assinar.cancelContractTitle' : 'assinar.cancelChangeTitle'),
+      message: t(contratacao ? 'assinar.cancelContractMsg' : 'assinar.cancelChangeMsg'),
+      confirmLabel: t(contratacao ? 'assinar.cancelContract' : 'assinar.cancelChange'),
     });
     if (!ok) return;
     const res = await subscriptionsRepo.cancelChange(clinicaId);
     if (!res.ok) return toast.error(humanizeError(res, t('assinatura.error')));
-    toast.success(t('assinar.cancelChangeDone'));
+    toast.success(t(contratacao ? 'assinar.cancelContractDone' : 'assinar.cancelChangeDone'));
     refetch();
   };
 
@@ -231,16 +232,18 @@ export default function AdminAssinaturaPage() {
                       <p className="text-sm font-semibold text-primary">
                         {trocaPendente.tipo === 'upgrade'
                           ? t('assinar.pendingUpgrade', { plano: trocaPendente.planoNome, valor: moeda(trocaPendente.diferenca ?? 0) })
-                          : t('assinar.pendingScheduled', { plano: trocaPendente.planoNome, data: data_(trocaPendente.valeEm) })}
+                          : trocaPendente.tipo === 'contratacao'
+                            ? t('assinar.pendingContract', { plano: trocaPendente.planoNome })
+                            : t('assinar.pendingScheduled', { plano: trocaPendente.planoNome, data: data_(trocaPendente.valeEm) })}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        {trocaPendente.tipo === 'upgrade' && trocaPendente.urlFatura && (
+                        {trocaPendente.tipo !== 'agendada' && trocaPendente.urlFatura && (
                           <Button size="sm" onClick={() => window.open(trocaPendente.urlFatura!, '_blank', 'noopener')}>
-                            {t('assinar.payDifference')}
+                            {t(trocaPendente.tipo === 'upgrade' ? 'assinar.payDifference' : 'assinar.payInvoice')}
                           </Button>
                         )}
                         <Button size="sm" variant="text" onClick={desistirDaTroca}>
-                          {t('assinar.cancelChange')}
+                          {t(trocaPendente.tipo === 'contratacao' ? 'assinar.cancelContract' : 'assinar.cancelChange')}
                         </Button>
                       </div>
                     </div>

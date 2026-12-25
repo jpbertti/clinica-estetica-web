@@ -648,6 +648,7 @@ export type Database = {
         Row: {
           atualizado_em: string
           clinica_id: string
+          conta_periodo: boolean
           criado_em: string
           descricao: string | null
           forma_pagamento: string | null
@@ -664,6 +665,7 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           clinica_id: string
+          conta_periodo?: boolean
           criado_em?: string
           descricao?: string | null
           forma_pagamento?: string | null
@@ -679,6 +681,7 @@ export type Database = {
         Update: {
           atualizado_em?: string
           clinica_id?: string
+          conta_periodo?: boolean
           criado_em?: string
           descricao?: string | null
           forma_pagamento?: string | null
@@ -709,8 +712,12 @@ export type Database = {
           clinica_id: string
           criado_em: string
           criado_por: string | null
+          cupom: Json | null
           diferenca: number | null
+          forma_pagamento: string | null
+          gateway_customer_id: string | null
           gateway_payment_id: string | null
+          gateway_subscription_id: string | null
           id: string
           plano_id: string
           plano_id_de: string | null
@@ -729,8 +736,12 @@ export type Database = {
           clinica_id: string
           criado_em?: string
           criado_por?: string | null
+          cupom?: Json | null
           diferenca?: number | null
+          forma_pagamento?: string | null
+          gateway_customer_id?: string | null
           gateway_payment_id?: string | null
+          gateway_subscription_id?: string | null
           id?: string
           plano_id: string
           plano_id_de?: string | null
@@ -748,8 +759,12 @@ export type Database = {
           clinica_id?: string
           criado_em?: string
           criado_por?: string | null
+          cupom?: Json | null
           diferenca?: number | null
+          forma_pagamento?: string | null
+          gateway_customer_id?: string | null
           gateway_payment_id?: string | null
+          gateway_subscription_id?: string | null
           id?: string
           plano_id?: string
           plano_id_de?: string | null
@@ -6320,6 +6335,10 @@ export type Database = {
       }
       fn_clinica_suspensa: { Args: { p_clinica: string }; Returns: boolean }
       fn_cpf_valido: { Args: { p_cpf: string }; Returns: boolean }
+      fn_contratacao_no_pagamento: {
+        Args: { p_troca: string; p_valor: number; p_vencimento: string }
+        Returns: Json
+      }
       fn_cupom_plataforma_devolver: {
         Args: { p_clinica_id: string; p_cupom_id: string }
         Returns: undefined

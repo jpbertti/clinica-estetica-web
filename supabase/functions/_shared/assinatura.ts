@@ -1,7 +1,10 @@
 // ============================================================================
 // Regras da troca de plano da mensalidade (subscription-manage).
 // Funções puras, sem rede nem banco, para poderem ser testadas.
+// (encerrarNoGateway fala com o Asaas pelas dependências recebidas.)
 // ============================================================================
+import type * as Asaas from './asaas.ts';
+import { isPaidStatus, type AsaasAmbiente } from './asaas.ts';
 
 export type AssinaturaAtual = {
   status: string | null;
@@ -171,4 +174,66 @@ export function decidirTroca(input: {
     return { tipo: 'upgrade', diferenca, ate: venc.toISOString() };
   }
   return { tipo: 'agendada', em: venc.toISOString() };
+}
+
+// ============================================================================
+// Contratação nova e cobrança de assinatura antiga (auditoria de dezembro, P-03 e P-04)
+// ============================================================================
+
+/** Campos da cobrança que dizem a qual assinatura ela pertence. */
+export type OrigemDaCobranca = { id: string; subscription?: string | null; installment?: string | null };
+
+/**
+ * A cobrança é da assinatura `gatewayId`? Recorrência (sub_...) compara a
+ * assinatura; plano parcelado (pay_...) compara a 1ª parcela.
+ */
+export function cobrancaDaAssinatura(p: OrigemDaCobranca, gatewayId: string | null | undefined): boolean {
+  if (!gatewayId) return false;
+  return p.subscription ? p.subscription === gatewayId : p.id === gatewayId;
+}
+
+/** Cupom guardado na contratação que aguarda pagamento. */
+export type CupomDaContratacao = {
+  id: string;
+  codigo: string;
+  tipo: string;
+  valor: number;
+  /** Cobranças que ainda terão desconto (null = todas). */
+  restantes: number | null;
+};
+
+/** Aviso aos admins quando a cobrança antiga pode ter continuado no Asaas. */
+export const AVISO_COBRANCA_ANTIGA = {
+  titulo: 'Confira a cobrança anterior',
+  mensagem:
+    'Não conseguimos confirmar o encerramento da cobrança anterior da assinatura. Se ela chegar, não pague e fale com o suporte.',
+  tipo: 'assinatura',
+};
+
+/**
+ * Encerra no Asaas uma recorrência (sub_...) ou um parcelamento ainda não pago
+ * (pay_...). Cobrança paga nunca é apagada. Devolve false quando o Asaas não
+ * confirmou: quem chama precisa avisar, porque a cobrança pode continuar.
+ */
+export async function encerrarNoGateway(
+  asaas: Pick<typeof Asaas, 'cancelPayment' | 'cancelSubscription' | 'getPayment'>,
+  ambiente: AsaasAmbiente,
+  apiKey: string,
+  gatewayId: string,
+): Promise<boolean> {
+  try {
+    if (gatewayId.startsWith('pay_')) {
+      const p = await asaas.getPayment(ambiente, apiKey, gatewayId);
+      if (p.deleted || isPaidStatus(String(p.status ?? ''))) return true;
+      await asaas.cancelPayment(ambiente, apiKey, gatewayId);
+    } else {
+      await asaas.cancelSubscription(ambiente, apiKey, gatewayId);
+    }
+    return true;
+  } catch (e) {
+    // Já não existe no Asaas: não há o que encerrar.
+    if (/→ 404\]/.test((e as Error)?.message ?? '')) return true;
+    console.error('[assinatura] não encerrou a cobrança anterior no Asaas');
+    return false;
+  }
 }

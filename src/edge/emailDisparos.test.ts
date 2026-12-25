@@ -1166,7 +1166,7 @@ describe('disparos ligados nas funções e no banco', () => {
   it('webhook da plataforma: fatura nova (fora do cartão já salvo) e inadimplência', () => {
     const fn = ler('supabase/functions/asaas-platform-webhook/handler.ts');
     // Cartão sem cartão salvo também recebe o e-mail: a clínica paga na fatura (item 2.14).
-    expect(fn).toMatch(/!faturaAnterior && st === 'PENDING' && avisarFaturaNova\(p\.billingType, ass\?\.card_last4\)/);
+    expect(fn).toMatch(/!faturaAnterior && !parcelaSeguinte && st === 'PENDING' && avisarFaturaNova\(p\.billingType, ass\?\.card_last4\)/);
     expect(fn).toMatch(/avisarAdmins\(svc, clinicaId, 'fatura_assinatura', `fatura:\$\{p\.id\}`/);
     const vencido = fn.slice(fn.indexOf('} else if (isOverdue) {'), fn.indexOf('} else if (isRefund) {'));
     expect(vencido).toMatch(/avisarAdmins\(svc, clinicaId, 'inadimplencia', `inadimplencia:\$\{p\.id\}`/);
