@@ -49,7 +49,7 @@ const STATUS_KEY: Record<AppointmentStatus, string> = {
 };
 
 const STATUS_CLASS: Record<AppointmentStatus, string> = {
-  pendente: 'bg-accent/15 text-accent',
+  pendente: 'bg-accent/10 text-accent',
   confirmado: 'bg-soft-green text-primary',
   cancelado: 'bg-status-error-light text-status-error',
   concluido: 'bg-primary/10 text-primary',
