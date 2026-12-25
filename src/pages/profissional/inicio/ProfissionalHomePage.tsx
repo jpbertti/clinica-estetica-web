@@ -78,9 +78,9 @@ export default function ProfissionalHomePage() {
 
   const { data: upcoming = [], isLoading: loading } = useQuery({
     ...ATUALIZA_SOZINHA,
-    queryKey: ['prof', 'upcoming', userId],
-    queryFn: () => appointmentsRepo.getUpcoming(userId as string),
-    enabled: !!userId,
+    queryKey: ['prof', 'upcoming', clinicaAtivaId, userId],
+    queryFn: () => appointmentsRepo.getUpcomingForProfessional(userId as string, clinicaAtivaId as string),
+    enabled: !!userId && !!clinicaAtivaId,
   });
 
   // Comissão do mês corrente (receitaTotal do relatório financeiro já é a soma

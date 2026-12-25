@@ -27,6 +27,7 @@ import { estoqueValido } from '@/utils/validacao';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
 import { focarPrimeiroErro } from '@/lib/focarErro';
+import { diaDaPromocao } from '@/utils/promocao';
 
 interface LocationState {
   product?: ProductModel;
@@ -50,9 +51,9 @@ export default function AdminAddEditProdutoPage() {
   const [precoCusto, setPrecoCusto] = useState<number | null>(initial?.precoCusto ?? null);
   const [precoPromocional, setPrecoPromocional] = useState<number | null>(initial?.precoPromocional ?? null);
   const [dataInicioPromocao, setDataInicioPromocao] = useState<string>(
-    initial?.dataInicioPromocao?.slice(0, 10) ?? ''
+    diaDaPromocao(initial?.dataInicioPromocao)
   );
-  const [dataFimPromocao, setDataFimPromocao] = useState<string>(initial?.dataFimPromocao?.slice(0, 10) ?? '');
+  const [dataFimPromocao, setDataFimPromocao] = useState<string>(diaDaPromocao(initial?.dataFimPromocao));
   const [codigoBarras, setCodigoBarras] = useState<string>(initial?.codigoBarras ?? '');
   const [estoqueAtual, setEstoqueAtual] = useState<number>(initial?.estoqueAtual ?? 0);
   const [estoqueMinimo, setEstoqueMinimo] = useState<number>(initial?.estoqueMinimo ?? 1);

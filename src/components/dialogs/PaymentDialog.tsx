@@ -11,7 +11,7 @@ import { moeda } from '@/utils/format';
 import { recompensaValeNoAgendamento } from '@/utils/recompensa';
 import { formaPagamentoLabel } from '@/utils/formaPagamento';
 import { fidelidadeRepo } from '@/repositories/fidelidade';
-import type { AppointmentModel, FidelidadeRecompensaModel, FormaPagamento } from '@/types/models';
+import type { AppointmentModel, FidelidadeRecompensaModel, FormaPagamento, PagamentoRecebido } from '@/types/models';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { cuponsClinicaRepo, type CupomNoAgendamento } from '@/repositories/cuponsClinica';
@@ -22,17 +22,7 @@ import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const Venda = iconeSistema('venda');
 
-export interface PaymentResult {
-  valor_original: number;
-  desconto_valor: number;
-  desconto_tipo: 'reais' | 'percentual' | null;
-  desconto_motivo: string | null;
-  valor_total: number;
-  forma_pagamento: FormaPagamento;
-  parcelas: number;
-  convenio_nome: string | null;
-  observacoes: string;
-}
+export type PaymentResult = PagamentoRecebido;
 
 interface Props {
   open: boolean;
@@ -134,7 +124,7 @@ export function PaymentDialog({
   const [rewardId, setRewardId] = useState('');
 
   useEffect(() => {
-    if (!open || !appointment?.clinicaId || !appointment?.clienteId) {
+    if (!open || !appointment?.clinicaId || !appointment?.clienteId || appointment.pago) {
       setRewards([]);
       setSaldo(0);
       setRewardId('');
@@ -154,7 +144,7 @@ export function PaymentDialog({
     return () => {
       cancel = true;
     };
-  }, [open, appointment?.clinicaId, appointment?.clienteId, appointment?.servicoId]);
+  }, [open, appointment?.clinicaId, appointment?.clienteId, appointment?.servicoId, appointment?.pago]);
 
   const applyReward = (r: FidelidadeRecompensaModel | undefined) => {
     if (!r) return;
@@ -291,58 +281,27 @@ export function PaymentDialog({
       convenio_nome: formaPagamento === 'convenio' ? convenioNome.trim() : null,
       observacoes: observacoes.trim(),
     };
-    // Com cupom, vão os valores que o banco gravou (o gatilho do cupom recusa outros).
-    const comCupom = (c: { codigo: string; valorOriginal: number; desconto: number; total: number }, tipo: PaymentResult['desconto_tipo']): PaymentResult => ({
-      ...comum,
-      valor_original: c.valorOriginal,
-      desconto_valor: c.desconto,
-      desconto_tipo: tipo,
-      desconto_motivo: `Cupom ${c.codigo}`,
-      valor_total: c.total,
-    });
-    let payload: PaymentResult = {
+    // Com cupom vão os valores dele. O cupom conferido aqui e a recompensa vão
+    // no pedido: o banco grava tudo com o pagamento, ou nada (T-36).
+    const payload: PaymentResult = {
       ...comum,
       valor_original: valorOriginal,
       desconto_valor: descontoEmReais,
-      desconto_tipo: descontoEmReais > 0 ? descontoTipo : null,
-      desconto_motivo: descontoEmReais > 0 ? descontoMotivo.trim() : null,
+      desconto_tipo: cupom
+        ? cupomPrevia?.tipo ?? (appointment?.descontoTipo as 'reais' | 'percentual' | null) ?? 'reais'
+        : descontoEmReais > 0 ? descontoTipo : null,
+      desconto_motivo: cupom ? `Cupom ${cupom.codigo}` : descontoEmReais > 0 ? descontoMotivo.trim() : null,
       valor_total: valorTotal,
+      cupom_codigo: cupomPrevia && !cupomAtivo ? cupomPrevia.codigo : null,
+      recompensa_id: rewardId || null,
     };
-    if (cupomAtivo) {
-      payload = comCupom(cupomAtivo, (appointment?.descontoTipo as 'reais' | 'percentual' | null) ?? 'reais');
-    }
 
     setSaving(true);
-    // O resgate e o cupom vêm antes de gravar o pagamento; se a gravação
-    // falha, eles são desfeitos (os pontos e o uso do cupom voltam; item 2.1).
-    let resgatou = false;
-    let aplicouCupom = false;
     try {
-      if (cupomPrevia && appointment) {
-        const r = await cuponsClinicaRepo.aplicar(appointment.id, cupomPrevia.codigo);
-        aplicouCupom = true;
-        payload = comCupom(r, r.tipo);
-      }
-      if (rewardId && appointment?.clinicaId && appointment?.clienteId) {
-        await fidelidadeRepo.resgatar(
-          appointment.clinicaId,
-          appointment.clienteId,
-          rewardId,
-          appointment.id
-        );
-        resgatou = true;
-      }
       await onConfirm(payload);
     } catch (e) {
-      if (resgatou && appointment) {
-        await fidelidadeRepo.desfazerResgate(appointment.id).catch(() => {});
-      }
-      if (aplicouCupom && appointment) {
-        await cuponsClinicaRepo.remover(appointment.id).catch(() => {});
-      }
+      // A janela continua aberta, com o que foi digitado, para tentar de novo.
       toast.error(humanizeError(e, t('registrarPagamento.saveError')));
-      setSaving(false);
-      return;
     } finally {
       setSaving(false);
     }

@@ -180,14 +180,6 @@ export const professionalsRepo = {
     return mapProfessional(row);
   },
 
-  /** % de comissão por atendimento do profissional NA clínica (0 se não puder ver). */
-  async getCommissionPct(id: string, clinicaId: string): Promise<number> {
-    // Falha lança (vai para o lançamento do pagamento); sem permissão a RPC
-    // não devolve a linha e a comissão fica 0.
-    const data = await unwrap(supabase.rpc('perfis_dados_internos', { p_ids: [id], p_clinica: clinicaId }));
-    return Number((data ?? []).find((r) => r.id === id)?.comissao_agendamentos_percentual ?? 0);
-  },
-
   async getWorkingHours(profId: string, clinicaId: string): Promise<HorarioTrabalhoRow[]> {
     const data = await unwrap(supabase
       .from('horarios_trabalho_profissional')

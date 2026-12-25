@@ -1,15 +1,17 @@
 import type { QueryData } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import type { Tables, TablesInsert, TablesUpdate } from '@/types/database';
+import type { Tables, TablesInsert } from '@/types/database';
 import { lerErro } from '@/lib/errors';
 import { textos } from './evaluations';
 import type {
   AppointmentModel,
   AppointmentStatus,
   EvaluationModel,
+  PagamentoRecebido,
 } from '@/types/models';
 import { enviarImagemPublica, pastaDoUsuario } from '@/lib/uploadPublico';
 import { unwrap } from '@/lib/appError';
+import { t } from '@/i18n';
 
 // Só as colunas que o mapRow lê (item 24). Fica de fora o acao_token, o token do
 // link de confirmação do WhatsApp, que não precisa ir para o navegador.
@@ -100,6 +102,11 @@ const mapRow = (row: Linha): AppointmentModel & { evaluation?: EvaluationModel |
   evaluation: mapEvaluation(row.evaluation),
 });
 
+/** Nada gravado: outra pessoa mudou o pagamento antes, ou a permissão saiu. */
+const conferirMudou = (linhas: { id: string }[] | null) => {
+  if (!linhas?.length) throw new Error(t('registrarPagamento.mudouAntes'));
+};
+
 export const appointmentsRepo = {
   /**
    * Listagem para admin/profissional. SEMPRE filtra por uma `clinicaId`.
@@ -157,6 +164,20 @@ export const appointmentsRepo = {
       .select(APPT_SELECT)
       .or(`cliente_id.eq.${userId},profissional_id.eq.${userId}`)
       .gte('data_hora', nowIso)
+      .neq('status', 'cancelado')
+      .neq('status', 'concluido')
+      .order('data_hora', { ascending: true }));
+    return (data ?? []).map(mapRow);
+  },
+
+  /** Próximos atendimentos da profissional na clínica ativa (T-12). */
+  async getUpcomingForProfessional(profId: string, clinicaId: string): Promise<AppointmentModel[]> {
+    const data = await unwrap(supabase
+      .from('agendamentos')
+      .select(APPT_SELECT)
+      .eq('clinica_id', clinicaId)
+      .eq('profissional_id', profId)
+      .gte('data_hora', new Date().toISOString())
       .neq('status', 'cancelado')
       .neq('status', 'concluido')
       .order('data_hora', { ascending: true }));
@@ -326,6 +347,7 @@ export const appointmentsRepo = {
   },
 
   async listForProfessionalInRange(
+    clinicaId: string,
     profId: string,
     fromIso: string,
     toIso: string,
@@ -334,6 +356,7 @@ export const appointmentsRepo = {
     let q = supabase
       .from('agendamentos')
       .select(APPT_SELECT)
+      .eq('clinica_id', clinicaId)
       .eq('profissional_id', profId)
       .gte('data_hora', fromIso)
       .lte('data_hora', toIso)
@@ -344,81 +367,44 @@ export const appointmentsRepo = {
   },
 
   /**
-   * Atualiza status e/ou dados de pagamento. Replica a lógica de
-   * `_updateStatus` do Flutter — usado para "Concluir", "Lançar pagamento",
-   * "Confirmar", "Cancelar", "No-show", etc.
-   *
-   * `paymentData` é o objeto retornado pelo PaymentDialog quando há cobrança.
+   * Recebe o pagamento do atendimento. Cupom, pontos, valores, caixa e status
+   * entram numa operação só no banco (receber_atendimento): ou tudo é gravado,
+   * ou nada. Recusa quem não tem Caixa, caixa fechado e atendimento já pago.
    */
-  async updateStatusOrPayment(input: {
-    appointmentId: string;
-    newStatus: AppointmentStatus | 'pagar';
-    appointmentSnapshot: AppointmentModel;
-    paymentData?: TablesUpdate<'agendamentos'>;
-    descontoAplicadoPor?: string;
-    activeCaixaId?: string | null;
-    comissaoPercentualProfissional?: number;
+  async receberPagamento(input: {
+    agendamentoId: string;
+    caixaId: string;
+    pagamento: PagamentoRecebido;
+    concluir: boolean;
   }) {
-    const {
-      appointmentId,
-      newStatus,
-      appointmentSnapshot: appt,
-      paymentData,
-      descontoAplicadoPor,
-      activeCaixaId,
-      comissaoPercentualProfissional,
-    } = input;
-
-    const updates: TablesUpdate<'agendamentos'> = {};
-    const nowIso = new Date().toISOString();
-
-    if (
-      (newStatus === 'pagar' || (newStatus === 'concluido' && paymentData)) &&
-      comissaoPercentualProfissional !== undefined
-    ) {
-      const valorTotal = Number(
-        paymentData?.valor_total ?? appt.valorTotal ?? appt.servicoPreco ?? 0
-      );
-      updates.valor_comissao = (valorTotal * comissaoPercentualProfissional) / 100;
-    }
-
-    if (newStatus === 'pagar') {
-      if (paymentData) Object.assign(updates, paymentData);
-      updates.pago = true;
-      if (!appt.pago) updates.data_pagamento = nowIso;
-    } else {
-      updates.status = newStatus;
-      if (paymentData) Object.assign(updates, paymentData);
-      if (newStatus === 'concluido' && !appt.pago) {
-        updates.pago = true;
-        updates.data_pagamento = nowIso;
-      }
-    }
-
-    if (
-      paymentData &&
-      typeof paymentData.desconto_valor === 'number' &&
-      paymentData.desconto_valor > 0 &&
-      descontoAplicadoPor
-    ) {
-      updates.desconto_aplicado_por = descontoAplicadoPor;
-      updates.desconto_aplicado_em = nowIso;
-    }
-
-    if ((newStatus === 'concluido' || newStatus === 'pagar') && activeCaixaId) {
-      updates.caixa_id = activeCaixaId;
-    }
-
-    await unwrap(supabase
-      .from('agendamentos')
-      .update(updates)
-      .eq('id', appointmentId));
+    const { cupom_codigo, recompensa_id, ...pagamento } = input.pagamento;
+    await unwrap(supabase.rpc('receber_atendimento', {
+      p_agendamento: input.agendamentoId,
+      p_caixa: input.caixaId,
+      p_pagamento: { ...pagamento },
+      p_concluir: input.concluir,
+      p_cupom: cupom_codigo ?? undefined,
+      p_recompensa: recompensa_id ?? undefined,
+    }));
   },
 
-  /** Reverte o pagamento de um agendamento — usado quando o profissional/admin
-   * desfaz uma cobrança. Apaga vínculo com caixa, comissão e dados financeiros. */
+  /** Corrige um pagamento já lançado; o banco acerta o lançamento do caixa junto (T-09). */
+  async corrigirPagamento(id: string, pagamento: PagamentoRecebido, quem: string | null) {
+    const { cupom_codigo: _cupom, recompensa_id: _recompensa, ...dados } = pagamento;
+    conferirMudou(await unwrap(supabase
+      .from('agendamentos')
+      .update({
+        ...dados,
+        ...(dados.desconto_valor > 0 && quem ? { desconto_aplicado_por: quem, desconto_aplicado_em: new Date().toISOString() } : {}),
+      })
+      .eq('id', id)
+      .eq('pago', true)
+      .select('id')));
+  },
+
+  /** Desfaz o pagamento; o banco tira o lançamento do caixa (ou lança o estorno) e os pontos. */
   async markAsUnpaid(id: string) {
-    await unwrap(supabase
+    conferirMudou(await unwrap(supabase
       .from('agendamentos')
       .update({
         pago: false,
@@ -429,7 +415,9 @@ export const appointmentsRepo = {
         convenio_nome: null,
         valor_comissao: 0,
       })
-      .eq('id', id));
+      .eq('id', id)
+      .eq('pago', true)
+      .select('id')));
   },
 
   /** Troca o profissional responsável por um agendamento. */

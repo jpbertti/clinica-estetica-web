@@ -662,19 +662,25 @@ function CloseCaixaModal({
   onConfirm: (saldoReal: number, obs?: string) => Promise<void>;
 }) {
   const t = useT();
-  const [saldoRealCents, setSaldoRealCents] = useState(Math.round(saldoEsperado * 100));
+  // Abre vazio: o esperado no campo convidava a confirmar sem contar (T-32).
+  const [saldoReal, setSaldoReal] = useState<number | null>(null);
+  const [gavetaVazia, setGavetaVazia] = useState(false);
+  const [erro, setErro] = useState(false);
   const [obs, setObs] = useState('');
   const [saving, setSaving] = useState(false);
-  const saldoReal = saldoRealCents / 100;
+  // Só ao abrir: uma venda em outra aba muda o esperado, não o que foi digitado.
   useEffect(() => {
     if (open) {
-      setSaldoRealCents(Math.round(saldoEsperado * 100));
+      setSaldoReal(null);
+      setGavetaVazia(false);
+      setErro(false);
       setObs('');
       setSaving(false);
     }
-  }, [open, saldoEsperado]);
+  }, [open]);
 
-  const diff = saldoReal - saldoEsperado;
+  const contado = saldoReal ?? (gavetaVazia ? 0 : null);
+  const diff = contado == null ? 0 : contado - saldoEsperado;
 
   return (
     <Modal
@@ -693,8 +699,12 @@ function CloseCaixaModal({
             variant="danger"
             loading={saving}
             onClick={async () => {
+              if (contado == null) {
+                setErro(true);
+                return focarPrimeiroErro();
+              }
               setSaving(true);
-              await onConfirm(saldoReal, obs.trim() || undefined);
+              await onConfirm(contado, obs.trim() || undefined);
               setSaving(false);
             }}
           >
@@ -710,9 +720,28 @@ function CloseCaixaModal({
         </div>
         <MoneyInput
           label={t('caixa.countedFinal')}
-          value={saldoRealCents / 100}
-          onChange={(v) => setSaldoRealCents(Math.round((v ?? 0) * 100))}
+          value={saldoReal}
+          onChange={(v) => {
+            setSaldoReal(v);
+            setGavetaVazia(false);
+            setErro(false);
+          }}
+          error={erro ? t('caixa.countRequired') : undefined}
         />
+        {saldoReal == null && (
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={gavetaVazia}
+              onChange={(e) => {
+                setGavetaVazia(e.target.checked);
+                setErro(false);
+              }}
+              className="h-4 w-4 accent-primary"
+            />
+            {t('caixa.emptyDrawer')}
+          </label>
+        )}
         {Math.abs(diff) > 0.01 && (
           <p
             className={cn(
@@ -726,6 +755,7 @@ function CloseCaixaModal({
         <div>
           <label className="label">{t('caixa.obsOptional')}</label>
           <textarea
+            aria-label={t('caixa.obsOptional')}
             value={obs}
             onChange={(e) => setObs(e.target.value)}
             rows={3}

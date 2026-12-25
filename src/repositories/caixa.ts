@@ -18,6 +18,9 @@ const map = (row: Tables<'caixas'> & { usuario?: { nome_completo: string } | nul
 /** O banco só deixa um caixa aberto por clínica (índice único). */
 const CAIXA_JA_ABERTO = 'Já existe um caixa aberto nesta clínica. Atualize a tela para usar o caixa aberto, ou feche-o antes de abrir outro.';
 
+/** Nada gravado: a permissão saiu ou o caixa mudou em outra tela. */
+const CAIXA_NAO_FECHOU = 'O caixa não foi fechado. Confira com o admin se você ainda tem a permissão Caixa.';
+
 const CAIXA_SELECT = '*, usuario:perfis!usuario_id( nome_completo )';
 
 /** Lançamento de `contas` com os nomes de cliente e profissional. */
@@ -131,7 +134,7 @@ export const caixaRepo = {
   },
 
   async close(id: string, saldoFinalReal: number, observacoes?: string) {
-    await unwrap(supabase
+    const fechados = await unwrap(supabase
       .from('caixas')
       .update({
         saldo_final_real: saldoFinalReal,
@@ -139,7 +142,10 @@ export const caixaRepo = {
         status: 'fechado',
         observacoes,
       })
-      .eq('id', id));
+      .eq('id', id)
+      .select('id'));
+    // Sem a permissão Caixa o banco não muda nada e também não dá erro (T-28).
+    if (!fechados?.length) throw new Error(CAIXA_NAO_FECHOU);
   },
 
   /**

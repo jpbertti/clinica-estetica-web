@@ -106,6 +106,7 @@ export function PackageDetailModal({
   canReceive,
   onReceivePayment,
   onCancel,
+  onRefund,
   onSchedule,
   onClose,
 }: {
@@ -116,6 +117,8 @@ export function PackageDetailModal({
   onReceivePayment: (p: PacoteContratadoModel) => void;
   /** Admin cancela o pacote sem pagamento registrado (o servidor confere). */
   onCancel?: (p: PacoteContratadoModel) => void;
+  /** Registra a devolução do pacote que a cliente cancelou depois de pagar. */
+  onRefund?: (p: PacoteContratadoModel) => void;
   /** Marca a próxima sessão que ainda não tem horário. */
   onSchedule?: (p: PacoteContratadoModel) => void;
   onClose: () => void;
@@ -156,6 +159,22 @@ export function PackageDetailModal({
             </Button>
           )}
         </div>
+      )}
+      {pkg?.reembolsoPendente && (
+        <div className="mb-4 rounded-xl bg-status-warning-light px-4 py-3">
+          <p className="text-sm font-semibold text-status-warning">{t('clienteDetalhe.pkgRefundPending')}</p>
+          <p className="mt-0.5 text-sm text-ink">
+            {t(pkg.pagoOnline ? 'clienteDetalhe.pkgRefundOnline' : 'clienteDetalhe.pkgRefundHint')}
+          </p>
+          {canReceive && onRefund && !pkg.pagoOnline && (
+            <Button size="sm" className="mt-3" onClick={() => onRefund(pkg)}>
+              {t('clienteDetalhe.pkgRefundTitle')}
+            </Button>
+          )}
+        </div>
+      )}
+      {pkg?.reembolsadoEm && (
+        <p className="mb-4 text-sm text-ink-muted">{t('clienteDetalhe.pkgRefundedOn', { data: dataBR(pkg.reembolsadoEm) })}</p>
       )}
       {loading ? (
         <Loading />

@@ -167,6 +167,7 @@ export function useAgenda({
         appointments.sort((a, b) => new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime());
       } else {
         appointments = await appointmentsRepo.listForProfessionalInRange(
+          cId,
           selectedProfId,
           start.toISOString(),
           end.toISOString(),

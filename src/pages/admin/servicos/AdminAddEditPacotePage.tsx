@@ -28,6 +28,7 @@ import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { CategoriaFormModal } from '@/components/admin/CategoriaFormModal';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { focarPrimeiroErro } from '@/lib/focarErro';
+import { diaDaPromocao } from '@/utils/promocao';
 
 const Adicionar = iconeSistema('adicionar');
 const VazioProcedimentos = iconeSistema('vazio-procedimentos');
@@ -62,10 +63,10 @@ export default function AdminAddEditPacotePage() {
     initial?.precoPromocional ?? null
   );
   const [dataInicioPromocao, setDataInicioPromocao] = useState<string>(
-    initial?.dataInicioPromocao?.slice(0, 10) ?? ''
+    diaDaPromocao(initial?.dataInicioPromocao)
   );
   const [dataFimPromocao, setDataFimPromocao] = useState<string>(
-    initial?.dataFimPromocao?.slice(0, 10) ?? ''
+    diaDaPromocao(initial?.dataFimPromocao)
   );
   const [ativo, setAtivo] = useState<boolean>(initial?.ativo ?? true);
   const [imagemUrl, setImagemUrl] = useState<string | null>(initial?.imagemUrl ?? null);

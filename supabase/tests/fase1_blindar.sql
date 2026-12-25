@@ -279,8 +279,15 @@ RESET ROLE;
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.como(pg_temp.id('p1'));
 DO $$ BEGIN
-    UPDATE public.agendamentos SET status = 'concluido', pago = true, valor_pago = 200, data_pagamento = now()
-     WHERE id = pg_temp.id('ag_equipe');
+    BEGIN
+        UPDATE public.agendamentos SET status = 'concluido', pago = true, valor_pago = 200, data_pagamento = now()
+         WHERE id = pg_temp.id('ag_equipe');
+        INSERT INTO _res (teste, ok) VALUES ('E0 profissional sem caixa marcando pago é recusada com mensagem', false);
+    EXCEPTION WHEN check_violation THEN
+        INSERT INTO _res (teste, ok, detalhe) VALUES ('E0 profissional sem caixa marcando pago é recusada com mensagem',
+                                                      SQLERRM LIKE '%permissão Caixa%', SQLERRM);
+    END;
+    UPDATE public.agendamentos SET status = 'concluido' WHERE id = pg_temp.id('ag_equipe');
 END $$;
 RESET ROLE;
 SELECT pg_temp.ok('E1 profissional sem caixa conclui, mas não marca pago',

@@ -17,6 +17,8 @@ type Linha = Record<string, unknown>;
 let caixa: Linha | null;
 let contas: Linha[];
 let erroAoAbrir: { code: string; message: string } | null;
+/** Sem a permissão Caixa, o banco não muda nenhuma linha e não dá erro. */
+let semPermissao: boolean;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -24,6 +26,7 @@ beforeEach(() => {
   caixa = null;
   contas = [];
   erroAoAbrir = null;
+  semPermissao = false;
   useAuth.setState({ userId: 'adm1', clinicaAtivaId: 'c1' } as never);
   sb.responder((c) => {
     if (c.alvo === 'caixas') {
@@ -33,8 +36,9 @@ beforeEach(() => {
         return { data: caixa };
       }
       if (chamou(c, 'update')) {
+        if (semPermissao) return { data: [] };
         caixa = null;
-        return {};
+        return { data: [{ id: 'cx1' }] };
       }
       return { data: caixa };
     }
@@ -161,13 +165,52 @@ describe('caixa aberto', () => {
     await t.user.click(await screen.findByRole('button', { name: 'Fechar caixa' }));
     const modal = await screen.findByRole('dialog');
     const contado = within(modal).getByLabelText('Saldo final em dinheiro contado');
-    expect(contado).toHaveValue('120,00');
-    await t.user.clear(contado);
+    // Abre vazio (T-32): o esperado no campo convidava a confirmar sem contar.
+    expect(contado).toHaveValue('');
+    await t.user.click(within(modal).getByRole('button', { name: 'Confirmar fechamento' }));
+    expect(await within(modal).findByText('Conte o dinheiro da gaveta e digite o valor.')).toBeInTheDocument();
+    expect(sb.de('caixas').some((c) => chamou(c, 'update'))).toBe(false);
     await t.user.type(contado, '10000');
     expect(reais(within(modal).getByText(/Diferença/).textContent)).toMatch(/-R\$ 20,00 \(falta\)/);
     await t.user.click(within(modal).getByRole('button', { name: 'Confirmar fechamento' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Caixa fechado.'));
     expect(arg(sb.de('caixas').find((c) => chamou(c, 'update')), 'update')).toMatchObject({ status: 'fechado', saldo_final_real: 100 });
     expect(await screen.findByRole('button', { name: 'Abrir caixa hoje' })).toBeInTheDocument();
+  });
+
+  it('fechar: uma venda no meio não apaga o que foi digitado (T-32)', async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const t = abrirTela(<QueryClientProvider client={qc}><AdminCaixaPage /></QueryClientProvider>, { caminho: '/admin/caixa' });
+    await t.user.click(await screen.findByRole('button', { name: 'Fechar caixa' }));
+    const modal = await screen.findByRole('dialog');
+    await t.user.type(within(modal).getByLabelText('Saldo final em dinheiro contado'), '10000');
+    await t.user.type(within(modal).getByRole('textbox', { name: /observa/i }), 'faltou troco');
+    contas = [...contas, { id: 9, tipo_conta: 'receber', valor: 70, forma_pagamento: 'dinheiro', categoria: 'venda_produto' }];
+    await qc.invalidateQueries();
+    await waitFor(() => expect(reais(modal.textContent)).toContain('R$ 190,00'));
+    expect(within(modal).getByLabelText('Saldo final em dinheiro contado')).toHaveValue('100,00');
+    expect(within(modal).getByRole('textbox', { name: /observa/i })).toHaveValue('faltou troco');
+  });
+
+  it('fechar: gaveta vazia grava zero', async () => {
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Fechar caixa' }));
+    const modal = await screen.findByRole('dialog');
+    await t.user.click(within(modal).getByLabelText('A gaveta está vazia (R$ 0,00)'));
+    await t.user.click(within(modal).getByRole('button', { name: 'Confirmar fechamento' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Caixa fechado.'));
+    expect(arg(sb.de('caixas').find((c) => chamou(c, 'update')), 'update')).toMatchObject({ saldo_final_real: 0 });
+  });
+
+  it('fechar sem a permissão: diz que não fechou (T-28)', async () => {
+    semPermissao = true;
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Fechar caixa' }));
+    const modal = await screen.findByRole('dialog');
+    await t.user.type(within(modal).getByLabelText('Saldo final em dinheiro contado'), '10000');
+    await t.user.click(within(modal).getByRole('button', { name: 'Confirmar fechamento' }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('O caixa não foi fechado')));
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

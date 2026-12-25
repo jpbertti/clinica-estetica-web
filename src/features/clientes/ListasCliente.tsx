@@ -163,7 +163,11 @@ export function PackagesList({
               />
             </div>
             <p className="mt-2 text-xs font-bold">
-              {pkg.pagoOnline ? (
+              {pkg.reembolsoPendente ? (
+                <span className="text-status-warning">{t('clienteDetalhe.pkgRefundPending')}</span>
+              ) : pkg.reembolsadoEm ? (
+                <span className="text-ink-muted">{t('clienteDetalhe.pkgRefundedOn', { data: dataBR(pkg.reembolsadoEm) })}</span>
+              ) : pkg.pagoOnline ? (
                 <span className="text-status-success">{t('appCliente.pkg.paidOnline')}</span>
               ) : seloPacote(pkg) === 'misto' ? (
                 <span className="text-status-success">{t('appCliente.pkg.paidMixed')}</span>
@@ -182,7 +186,7 @@ export function PackagesList({
             </p>
             <div className="mt-2 flex items-center justify-between">
               <p className="text-xs text-ink-muted">{t('clienteDetalhe.contractedOn')} {dataBR(pkg.dataContratacao)}</p>
-              {pkg.status !== 'cancelado' && (
+              {(pkg.status !== 'cancelado' || pkg.reembolsoPendente || pkg.reembolsadoEm) && (
                 <Button variant="text" size="sm" onClick={() => onOpenDetail(pkg)}>
                   {t('comum.verDetalhes')}
                 </Button>

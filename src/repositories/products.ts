@@ -3,6 +3,7 @@ import type { Tables, TablesInsert } from '@/types/database';
 import type { ProductModel } from '@/types/models';
 import { enviarImagemPublica } from '@/lib/uploadPublico';
 import { unwrap } from '@/lib/appError';
+import { fimDaPromocao, inicioDaPromocao } from '@/utils/promocao';
 
 const mapProduct = (row: Tables<'produtos'>): ProductModel => ({
   id: row.id,
@@ -54,8 +55,8 @@ export const productsRepo = {
       data_vencimento: input.dataVencimento,
       codigo_barras: input.codigoBarras ?? null,
       preco_promocional: input.precoPromocional ?? null,
-      data_inicio_promocao: input.precoPromocional ? input.dataInicioPromocao ?? null : null,
-      data_fim_promocao: input.precoPromocional ? input.dataFimPromocao ?? null : null,
+      data_inicio_promocao: input.precoPromocional ? inicioDaPromocao(input.dataInicioPromocao) ?? null : null,
+      data_fim_promocao: input.precoPromocional ? fimDaPromocao(input.dataFimPromocao) ?? null : null,
     };
     // Sempre incluir clinica_id: o upsert roda como INSERT...ON CONFLICT, e a RLS
     // (WITH CHECK is_clinic_admin(clinica_id)) é avaliada sobre a linha proposta —

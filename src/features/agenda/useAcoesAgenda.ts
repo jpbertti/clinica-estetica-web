@@ -5,7 +5,6 @@ import { useEffect, useReducer } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { appointmentsRepo } from '@/repositories/appointments';
-import { comissaoParaLancamento } from '@/features/atendimentos/comissao';
 import { clinicasRepo } from '@/repositories/clinicas';
 import { caixaRepo } from '@/repositories/caixa';
 import { notificationsRepo } from '@/repositories/notifications';
@@ -14,9 +13,10 @@ import { packagesRepo } from '@/repositories/packages';
 import { loadPackagePayCtx, type PackagePayCtx } from '@/features/atendimentos/packagePayment';
 import type { PaymentResult } from '@/components/dialogs/PaymentDialog';
 import type { ActionId } from '@/components/agenda/AgendaViews';
-import type { AppointmentModel } from '@/types/models';
+import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+import { useAuth } from '@/stores/auth';
 import { avisoDeStatus, type NovoStatus } from './notificacaoStatus';
 import type { EscopoAgenda } from './useAgenda';
 
@@ -70,18 +70,17 @@ export function useAcoesAgenda({
   clinicaId,
   userId,
   userTipo,
-  activeCaixaId,
   recarregar,
 }: {
   escopo: EscopoAgenda;
   clinicaId: string | null;
   userId: string | null;
   userTipo?: string | null;
-  activeCaixaId: string | null;
   recarregar: () => Promise<void>;
 }) {
   const navigate = useNavigate();
   const tr = useT();
+  const podeCaixa = useAuth((s) => s.hasPermissao('caixa'));
   const [dialogos, despachar] = useReducer(dialogosReducer, DIALOGOS_FECHADOS);
   const abrir = (dialogo: Partial<Dialogos>) => despachar({ tipo: 'abrir', dialogo });
   const fechar = (dialogo: keyof Dialogos) => despachar({ tipo: 'fechar', dialogo });
@@ -120,29 +119,12 @@ export function useAcoesAgenda({
     }
   };
 
-  const aplicarStatus = async (
-    appt: AppointmentModel,
-    novo: NovoStatus,
-    pagamento?: PaymentResult,
-    caixaId: string | null = activeCaixaId,
-  ) => {
+  const aplicarStatus = async (appt: AppointmentModel, novo: AppointmentStatus) => {
     if (!userId) return;
     try {
-      let comissao: number | undefined;
-      if (novo === 'pagar' || (novo === 'concluido' && pagamento)) {
-        comissao = await comissaoParaLancamento(appt.profissionalId, appt.clinicaId ?? clinicaId);
-      }
-      await appointmentsRepo.updateStatusOrPayment({
-        appointmentId: appt.id,
-        newStatus: novo,
-        appointmentSnapshot: appt,
-        paymentData: pagamento,
-        descontoAplicadoPor: userId,
-        activeCaixaId: caixaId,
-        comissaoPercentualProfissional: comissao,
-      });
-      await notificar(appt, novo, pagamento);
-      toast.success(tr('comum.updated'));
+      await appointmentsRepo.updateStatus(appt.id, novo);
+      await notificar(appt, novo);
+      toast.success(tr(novo === 'concluido' && !appt.pago ? 'agenda.concluidoSemPagamento' : 'comum.updated'));
       await recarregar();
     } catch (e) {
       toast.error(humanizeError(e, tr('comum.updateError')));
@@ -155,21 +137,24 @@ export function useAcoesAgenda({
       toast.error(tr('agenda.onlyToday'));
       return;
     }
-    const cobra = (novo === 'concluido' && !appt.pago) || novo === 'pagar';
-    if (!cobra) {
-      await aplicarStatus(appt, novo);
+    // Sem a permissão Caixa, conclui sem receber: o pagamento fica para quem
+    // cuida do caixa (T-10).
+    if (novo === 'pagar' ? !podeCaixa : novo !== 'concluido' || appt.pago || !podeCaixa) {
+      if (novo === 'pagar') toast.error(tr('agenda.semCaixa'));
+      else await aplicarStatus(appt, novo);
       return;
     }
-    if (!clinicaId) return;
-    const caixa = await caixaRepo.current(clinicaId).catch(() => null);
+    // O dinheiro entra no caixa da clínica do atendimento (T-12).
+    const cid = appt.clinicaId ?? clinicaId;
+    if (!cid) return;
+    const caixa = await caixaRepo.current(cid).catch(() => null);
     if (!caixa) {
       abrir({ caixaFechado: true });
       return;
     }
     let descontoMaximo = 100;
     try {
-      const cid = appt.clinicaId ?? clinicaId;
-      const fin = cid ? await clinicasRepo.getConfigFinanceira(cid) : null;
+      const fin = await clinicasRepo.getConfigFinanceira(cid);
       descontoMaximo = fin?.descontoMaximoPercentual ?? 100;
     } catch {
       descontoMaximo = 100;
@@ -185,27 +170,27 @@ export function useAcoesAgenda({
     const alvo = dialogos.pagamento;
     if (!alvo) return;
     const { appt, newStatus, pkgCtx, caixaId } = alvo;
-    // Pacote: registra no contrato (uma entrada no caixa; as sessões herdam "pago").
-    if (pkgCtx && !pkgCtx.alreadyPaid) {
-      try {
-        await packagesRepo.registerPayment({
-          contratoId: pkgCtx.contract.id,
-          caixaId,
-          formaPagamento: resultado.forma_pagamento,
-          parcelas: resultado.parcelas,
-          valor: resultado.valor_total,
-        });
-        if (newStatus === 'concluido') await appointmentsRepo.updateStatus(appt.id, 'concluido');
-        await notificar(appt, newStatus, resultado);
-        toast.success(tr('agenda.pkgPaid'));
-        await recarregar();
-      } catch (e) {
-        toast.error(humanizeError(e, tr('agenda.pkgPayError')));
-      }
+    const concluir = newStatus === 'concluido';
+    // Erro aqui sobe para a janela de pagamento, que continua aberta com o que
+    // foi digitado (T-36).
+    if (pkgCtx) {
+      // Pacote: registra no contrato (uma entrada no caixa; as sessões herdam "pago").
+      await packagesRepo.registerPayment({
+        contratoId: pkgCtx.contract.id,
+        caixaId,
+        pagamento: resultado,
+        agendamentoId: appt.id,
+        concluir,
+      });
+    } else if (appt.pago) {
+      await appointmentsRepo.corrigirPagamento(appt.id, resultado, userId);
     } else {
-      await aplicarStatus(appt, newStatus, resultado, caixaId);
+      await appointmentsRepo.receberPagamento({ agendamentoId: appt.id, caixaId, pagamento: resultado, concluir });
     }
     fechar('pagamento');
+    toast.success(tr(pkgCtx ? 'agenda.pkgPaid' : 'comum.updated'));
+    await notificar(appt, newStatus, resultado);
+    await recarregar();
   };
 
   const confirmarNaoPago = async () => {

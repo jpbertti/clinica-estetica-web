@@ -64,3 +64,41 @@ describe('detalhe do pacote: cancelar pelo admin', () => {
     expect(botao()).toBeNull();
   });
 });
+
+describe('devolução do pacote que a cliente cancelou (T-15)', () => {
+  const abrirDevolucao = (pkg: Partial<PacoteContratadoModel>, canReceive = true) => {
+    const onRefund = vi.fn();
+    render(
+      <PackageDetailModal
+        pkg={{ ...PKG, status: 'cancelado', pago: true, ...pkg }}
+        appts={[]}
+        loading={false}
+        canReceive={canReceive}
+        onReceivePayment={vi.fn()}
+        onRefund={onRefund}
+        onClose={vi.fn()}
+      />,
+    );
+    return onRefund;
+  };
+  const registrar = () => screen.queryByRole('button', { name: 'Registrar devolução' });
+
+  it('pago na clínica: mostra a pendência e registra', async () => {
+    const onRefund = abrirDevolucao({ reembolsoPendente: true });
+    expect(screen.getByText('Devolução pendente')).toBeInTheDocument();
+    await userEvent.click(registrar()!);
+    expect(onRefund).toHaveBeenCalledWith(expect.objectContaining({ id: 'k1' }));
+  });
+
+  it('pago online: manda devolver pelo Asaas, sem botão', () => {
+    abrirDevolucao({ reembolsoPendente: true, pagoOnline: true });
+    expect(screen.getByText(/Devolva pelo Asaas/)).toBeInTheDocument();
+    expect(registrar()).toBeNull();
+  });
+
+  it('já devolvido: mostra a data e nenhum botão', () => {
+    abrirDevolucao({ reembolsadoEm: '2026-12-20T15:00:00Z' });
+    expect(screen.getByText(/Valor devolvido em 20\/12\/2026/)).toBeInTheDocument();
+    expect(registrar()).toBeNull();
+  });
+});
