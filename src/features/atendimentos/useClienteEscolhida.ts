@@ -6,7 +6,7 @@ import { useT } from '@/i18n';
 
 /** State com que a lista de espera, os aniversariantes e os retornos abrem o Novo agendamento. */
 interface EstadoClienteEscolhida {
-  waitlist?: { clienteId?: string; clienteNome?: string | null; servicoId?: string | null };
+  waitlist?: { esperaId?: string; clienteId?: string; clienteNome?: string | null; servicoId?: string | null };
 }
 
 /**
@@ -40,4 +40,6 @@ export function useClienteEscolhida(p: {
     if (servico) p.onStep('client');
   });
   useEffect(() => aplicar(), [p.pronto, aplicar]);
+  /** O pedido da lista de espera que este agendamento atende; trocou a cliente, não atende nenhum. */
+  return (clienteId: string) => (escolhida?.clienteId === clienteId ? escolhida.esperaId : undefined);
 }

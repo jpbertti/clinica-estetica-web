@@ -11,6 +11,7 @@ import { packagesRepo } from '@/repositories/packages';
 import type { PacoteContratadoModel } from '@/types/models';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { notificationsRepo } from '@/repositories/notifications';
+import { waitlistRepo } from '@/repositories/waitlist';
 import { pacotePrecoVigente } from '@/features/atendimentos/packagePayment';
 import type { PagamentoConfigPublico } from '@/types/models';
 import { capitalizar, dataLonga, dataBR, horaMin, moeda } from '@/utils/format';
@@ -332,6 +333,17 @@ export default function ConfirmacaoAgendamentoPage() {
         });
       } catch (e) {
         captureError(e, { onde: 'agendamento.avisoCliente' });
+      }
+
+      // Veio da lista de espera: só agora, com o horário marcado, sai da fila (T-24).
+      if (data.esperaId) {
+        try {
+          await waitlistRepo.updateStatus(data.esperaId, 'encaixado');
+          toast.success(t('confirmacao.saiuDaEspera'));
+        } catch (e) {
+          captureError(e, { onde: 'agendamento.listaEspera' });
+          toast.error(t('confirmacao.ficouNaEspera'));
+        }
       }
 
       // 6. O cupom conferido aqui entra no agendamento (vale para pagar online

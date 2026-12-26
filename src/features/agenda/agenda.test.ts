@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
 
 import { avisoDeStatus } from './notificacaoStatus';
-import { DIALOGOS_FECHADOS, dialogosReducer, ehDiaFuturo } from './useAcoesAgenda';
+import { DIALOGOS_FECHADOS, dialogosReducer } from './useAcoesAgenda';
+import { ehDiaFuturo } from './diaFuturo';
 import { lerAlmoco, periodo } from './useAgenda';
 import type { AppointmentModel } from '@/types/models';
 import { moeda } from '@/utils/format';

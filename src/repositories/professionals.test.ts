@@ -242,13 +242,6 @@ describe('horários e agenda', () => {
     expect(sb.de('agendamentos')).toHaveLength(0);
   });
 
-  it('qualquer horário ocupado no dia', async () => {
-    sb.responder({ agendamentos: { data: [{ data_hora: new Date(2026, 10, 3, 9).toISOString() }] } });
-    const r = await repo.getAnyOccupiedTimes(new Date(2026, 10, 3), 'ag1');
-    expect(r[0].duration).toBe(60);
-    expect(chamou(sb.de('agendamentos')[0], 'neq', 'id', 'ag1')).toBe(true);
-  });
-
   it('bloqueios do mês: do profissional ou da clínica toda', async () => {
     await repo.getMonthlyBlocks('c1', 'p1', 2026, 2);
     const c = sb.de('rpc:bloqueios_agenda_periodo')[0];

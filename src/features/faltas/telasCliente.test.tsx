@@ -71,7 +71,10 @@ describe('cancelar pelo app', () => {
     await t.user.click(screen.getAllByRole('radio')[0]);
     await t.user.click(screen.getByRole('button', { name: /Cancelar com taxa de R\$\s60,00/ }));
     await waitFor(() => expect(t.onde()).toBe('/sucesso-cancelamento'));
-    expect(arg(sb.de('rpc:cliente_cancelar_com_taxa')[0], 'rpc')).toEqual({ p_agendamento: 'ag1' });
+    expect(arg(sb.de('rpc:cliente_cancelar_com_taxa')[0], 'rpc')).toEqual({
+      p_agendamento: 'ag1',
+      p_motivo: 'Imprevisto pessoal',
+    });
     expect(sb.de('rpc:cliente_cancelar_agendamento')).toHaveLength(0);
   });
 
@@ -83,9 +86,12 @@ describe('cancelar pelo app', () => {
     const t = abrirTela(<CancelarAgendamentoPage />, { state: { appointment } });
     await waitFor(() => expect(sb.de('rpc:previa_cancelamento')).toHaveLength(1));
     expect(screen.queryByText(/Cancelar agora tem taxa/)).not.toBeInTheDocument();
-    await t.user.click(screen.getAllByRole('radio')[0]);
+    await t.user.click(screen.getByRole('radio', { name: 'Outro' }));
+    await t.user.type(screen.getByLabelText('Comentários adicionais (opcional)'), 'Vou viajar');
     await t.user.click(screen.getByRole('button', { name: 'Confirmar cancelamento' }));
     await waitFor(() => expect(t.onde()).toBe('/sucesso-cancelamento'));
+    // O motivo vai com o cancelamento (T-26).
+    expect(arg(sb.de('rpc:cliente_cancelar_agendamento')[0], 'rpc')).toEqual({ p_agendamento: 'ag1', p_motivo: 'Vou viajar' });
     expect(sb.de('rpc:cliente_cancelar_com_taxa')).toHaveLength(0);
   });
 });

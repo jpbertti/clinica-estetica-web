@@ -67,8 +67,11 @@ describe('leitura', () => {
     await repo.getUserAppointments('u1');
     const [prox, hist, todos] = sb.de('agendamentos');
     for (const q of [prox, hist, todos]) expect(chamou(q, 'or', 'cliente_id.eq.u1,profissional_id.eq.u1')).toBe(true);
-    expect(chamou(prox, 'neq', 'status', 'cancelado')).toBe(true);
-    expect(chamou(prox, 'neq', 'status', 'concluido')).toBe(true);
+    // O de hoje fica em Próximos até o fim do dia, e o de ontem vai para o Histórico (T-25).
+    const hoje = new Date(new Date().setHours(0, 0, 0, 0)).toISOString();
+    expect(chamou(prox, 'gte', 'data_hora', hoje)).toBe(true);
+    expect(chamou(prox, 'in', 'status', ['pendente', 'confirmado'])).toBe(true);
+    expect(chamou(hist, 'or', `status.in.(cancelado,concluido,ausente,no_show),data_hora.lt.${hoje}`)).toBe(true);
     expect(chamou(todos, 'neq', 'status', 'cancelado')).toBe(true);
   });
 

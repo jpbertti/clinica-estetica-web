@@ -47,6 +47,7 @@ import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
 import { podeTerEvolucao } from '@/features/evolucao/evolucao';
 import { useVeProntuario } from '@/features/clientes/useVeProntuario';
+import { esperaODia } from '@/features/agenda/diaFuturo';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 
@@ -105,6 +106,10 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   const go = (path: string) => { onClose(); navigate(path); };
 
   const changeStatus = async (value: AppointmentStatus) => {
+    if (esperaODia(value, appointment.dataHora)) {
+      toast.error(t('agenda.onlyToday'));
+      return;
+    }
     // Concluir sem pagamento → coletar pagamento (caixa + PaymentDialog). Sem a
     // permissão Caixa, conclui e o pagamento fica para quem cuida do caixa (T-10).
     if (value === 'concluido' && !pago && podeCaixa) {
@@ -238,6 +243,11 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
                 {payInfo.formaLabel ? ` · ${payInfo.formaLabel}` : ''} · falta{' '}
                 <span className="font-bold text-status-error">{moeda(payInfo.remaining)}</span>
               </div>
+            )}
+            {appointment.motivoCancelamento && (
+              <p className="mt-1.5 text-sm text-ink">
+                {t('agendaVisao.motivoCancelamento', { motivo: appointment.motivoCancelamento })}
+              </p>
             )}
           </div>
 

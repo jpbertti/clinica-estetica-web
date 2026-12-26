@@ -65,22 +65,12 @@ describe('lista de espera', () => {
   it.each([
     ['/admin/lista-espera', '/admin/agendamentos/novo'],
     ['/profissional/lista-espera', '/profissional/novo-agendamento'],
-  ])('encaixar em %s marca, avisa a cliente e leva os dados para %s', async (caminho, destino) => {
+  ])('encaixar em %s só leva os dados para %s: a cliente segue na fila até o horário ser marcado (T-24)', async (caminho, destino) => {
     const { user, onde, estado } = abrir(caminho);
     await user.click((await screen.findAllByRole('button', { name: 'Encaixar' }))[0]);
     await waitFor(() => expect(onde()).toBe(destino));
-    expect(arg(gravou('update'), 'update')).toEqual({ status: 'encaixado' });
-    expect(eq(gravou('update'), 'id')).toBe('e1');
-    expect(estado().waitlist).toEqual({ clienteId: 'ana', clienteNome: 'Ana Prado', servicoId: 's1', profissionalId: 'p1' });
-  });
-
-  it('se o banco recusa o encaixe, a pessoa continua na tela e ninguém é avisado', async () => {
-    erroAoGravar = true;
-    const { user, onde } = abrir();
-    await user.click((await screen.findAllByRole('button', { name: 'Encaixar' }))[0]);
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(onde()).toBeNull();
-    expect(toast.success).not.toHaveBeenCalled();
+    expect(estado().waitlist).toEqual({ esperaId: 'e1', clienteId: 'ana', clienteNome: 'Ana Prado', servicoId: 's1', profissionalId: 'p1' });
+    expect(sb.consultas.some((c) => c.chamadas.some((x) => ['update', 'insert'].includes(x.m)))).toBe(false);
     expect(sb.consultas.some((c) => /notifica/.test(c.alvo))).toBe(false);
   });
 

@@ -24,6 +24,8 @@ export function useAgendarPelaEquipe() {
     service?: ServiceModel | null;
     pacote?: PacoteTemplateModel | null;
     contrato?: PacoteContratadoModel | null;
+    /** Pedido da lista de espera: sai da fila quando o horário for marcado. */
+    esperaId?: string;
   }): Promise<void> => {
     const { cliente, service, pacote } = dados;
     const clinicaId = dados.contrato?.clinicaId ?? auth.clinicaAtivaId;
@@ -70,6 +72,7 @@ export function useAgendarPelaEquipe() {
         clientId: cliente.id,
         clientName: cliente.nomeCompleto,
         contratoId: contrato?.id,
+        esperaId: dados.esperaId,
         ...sessao,
       },
     });

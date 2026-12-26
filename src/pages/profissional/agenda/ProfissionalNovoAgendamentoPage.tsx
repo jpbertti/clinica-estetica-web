@@ -66,7 +66,7 @@ export default function ProfissionalNovoAgendamentoPage() {
   const packages = procData?.packages ?? EMPTY_PACKAGES;
 
   // Lista de espera, aniversariantes e retornos já mandam a cliente (e às vezes o serviço).
-  useClienteEscolhida({
+  const esperaDe = useClienteEscolhida({
     pronto: !loadingProcedures,
     services,
     onService: setSelectedService,
@@ -112,7 +112,12 @@ export default function ProfissionalNovoAgendamentoPage() {
       setStep('client');
       return;
     }
-    await agendar({ service: selectedService, pacote: selectedPackage, cliente: selectedClient });
+    await agendar({
+      service: selectedService,
+      pacote: selectedPackage,
+      cliente: selectedClient,
+      esperaId: esperaDe(selectedClient.id),
+    });
   };
 
   return (

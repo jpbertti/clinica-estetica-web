@@ -124,7 +124,7 @@ export default function AdminDetalhesClientePage() {
           client={client}
           clinicaAtivaId={clinicaAtivaId}
           copy={copy}
-          onEmailSalvo={(email) => dispatch({ type: 'emailSalvo', email })}
+          onDadosSalvos={(novos) => dispatch({ type: 'dadosSalvos', dados: novos })}
         />
       )}
 

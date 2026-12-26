@@ -406,25 +406,6 @@ export const professionalsRepo = {
     return results;
   },
 
-  async getAnyOccupiedTimes(date: Date, excludeId?: string): Promise<OccupiedTime[]> {
-    const start = new Date(date);
-    start.setHours(0, 0, 0, 0);
-    const end = new Date(date);
-    end.setHours(23, 59, 59, 999);
-    let q = supabase
-      .from('agendamentos')
-      .select('id, data_hora, servicos(duracao_minutos)')
-      .gte('data_hora', start.toISOString())
-      .lt('data_hora', end.toISOString())
-      .neq('status', 'cancelado');
-    if (excludeId) q = q.neq('id', excludeId);
-    const data = await unwrap(q);
-    return (data ?? []).map((r) => ({
-      dateTime: new Date(r.data_hora),
-      duration: r.servicos?.duracao_minutos ?? 60,
-    }));
-  },
-
   /** IDs dos usuários com papel 'admin' (ativos) na clínica. */
   async getAdminIds(clinicaId: string): Promise<string[]> {
     const data = await unwrap(supabase

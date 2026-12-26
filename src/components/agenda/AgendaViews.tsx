@@ -417,6 +417,9 @@ export function AppointmentRow({
             {t('agendaVisao.with')} {appt.profissionalNome}
           </p>
         )}
+        {appt.motivoCancelamento && (
+          <p className="text-sm text-ink-muted">{t('agendaVisao.motivoCancelamento', { motivo: appt.motivoCancelamento })}</p>
+        )}
         {!compact && appt.valorTotal != null && (
           <p className="num mt-1 text-sm text-ink">{moeda(appt.valorTotal)}</p>
         )}
@@ -595,6 +598,7 @@ function CartaoCancelado({
   return (
     <div
       data-cancelado
+      title={appt.motivoCancelamento ? t('agendaVisao.motivoCancelamento', { motivo: appt.motivoCancelamento }) : undefined}
       className="flex h-full flex-col justify-center overflow-hidden rounded-xl border border-dashed border-ink-muted/40 bg-divider/40 px-2 py-1 opacity-60 transition-opacity hover:opacity-100"
     >
       <div className="flex items-center justify-between gap-1">
@@ -610,6 +614,7 @@ function CartaoCancelado({
         <span className="font-semibold">{appt.servicoNome ?? t('comum.servico')}</span>
         {' · '}
         {appt.clienteNome ?? t('comum.cliente')}
+        {appt.motivoCancelamento && ` · ${t('agendaVisao.motivoCancelamento', { motivo: appt.motivoCancelamento })}`}
       </p>
     </div>
   );

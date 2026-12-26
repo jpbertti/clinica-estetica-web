@@ -99,8 +99,8 @@ BEGIN
     -- Atendimentos em dias diferentes, sem as travas de horário.
     SET LOCAL session_replication_role = replica;
     FOR i IN 1..8 LOOP
-        INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)
-        VALUES (c1, cli, pg_temp.id('prof'), s1, now() + (i || ' days')::interval, 200, 'confirmado') RETURNING id INTO v;
+        INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, criado_em, valor_total, status)
+        VALUES (c1, cli, pg_temp.id('prof'), s1, now() - (i || ' days')::interval, now() - interval '30 days', 200, 'confirmado') RETURNING id INTO v;
         INSERT INTO _ctx VALUES ('ag' || i, v);
     END LOOP;
     INSERT INTO public.agendamentos (clinica_id, cliente_id, profissional_id, servico_id, data_hora, valor_total, status)

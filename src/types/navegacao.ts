@@ -21,6 +21,8 @@ export interface DadosAgendamento {
   contratoId?: string | null;
   clientId?: string | null;
   clientName?: string | null;
+  /** Pedido da lista de espera: sai da fila quando o agendamento é criado. */
+  esperaId?: string;
   /** Forma escolhida no passo de pagamento (antes da confirmação). */
   formaPagamento?: FormaPagamentoReserva;
 }

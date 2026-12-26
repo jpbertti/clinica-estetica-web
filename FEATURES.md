@@ -16,6 +16,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Pagamento online, se a clínica ativar: Pix com QR e copia-e-cola, ou cartão pela página do Asaas. Aceita sinal ou valor total. Também dá para pagar na clínica.
 - Pacotes de sessões e pontos de fidelidade com resgate. Cada sessão do pacote tem um só agendamento de pé (o banco recusa o segundo).
 - Lembrete por WhatsApp com link para confirmar ou cancelar.
+- Minha agenda: o atendimento de hoje fica em "Próximos" até o fim do dia. O motivo escolhido ao cancelar vai para a clínica, que o vê na agenda e no atendimento.
 - Aviso de retorno no app e por e-mail ("hora do retorno" e "sentimos sua falta"). O aviso abre o serviço para agendar, e o e-mail tem um link para parar de receber (`/retorno/parar/:token`, sem login).
 - Perfil:
   - agendamentos, pacotes, produtos, avaliações e fichas;
@@ -29,7 +30,8 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Com permissão dada pela clínica: caixa, clientes (com a página Retornos), lista de espera, venda de produtos e modelos de ficha e de termo. A permissão é conferida no banco (`has_permissao`), não só na tela.
 
 ### Admin da clínica
-- Painel, agendamentos (lista, grade e mês) e lista de espera com encaixe.
+- Painel, agendamentos (lista, grade e mês) e lista de espera com encaixe. A cliente só sai da fila quando o horário é marcado.
+- Concluir e marcar falta só a partir do dia do atendimento, em qualquer tela (a regra é do banco).
 - Clientes com prontuário:
   - fichas de anamnese a partir de modelos personalizáveis;
   - rascunho automático da anamnese, da evolução e do orçamento: o que foi digitado volta se a página recarregar, e sair pergunta antes;
@@ -39,7 +41,8 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
   - termos de consentimento assinados na tela, que não podem ser alterados depois;
   - fotos antes e depois em armazenamento privado, com o botão **Comparar** (duas fotos de qualquer data, lado a lado). As fotos do atendimento aparecem também na tela da evolução;
   - aba **Linha do tempo**: anamneses, termos, evoluções (com os adendos) e fotos em ordem de data, separadas por mês e com filtro por tipo;
-  - aba **Acessos**, que mostra quem abriu ou mudou o prontuário.
+  - aba **Acessos**, que mostra quem abriu ou mudou o prontuário;
+  - **Editar dados**: a clínica corrige nome e telefone de quem só é cliente dela, e o e-mail enquanto a pessoa nunca entrou no app (depois, é o login dela).
 - Serviços, pacotes, promoções, produtos e estoque (nunca fica negativo), além dos profissionais com comissão. O admin que também atende entra na equipe com a própria conta.
 - "Sua página" no painel e nas configurações: link público, WhatsApp e QR code, e se já recebe reservas ou o que falta.
 - Retornos (`/admin/retornos`):

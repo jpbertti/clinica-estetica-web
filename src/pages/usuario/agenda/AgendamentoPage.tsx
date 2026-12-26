@@ -50,6 +50,8 @@ interface NavState {
   serviceName?: string;
   clientId?: string;
   clientName?: string;
+  /** Pedido da lista de espera que este agendamento atende. */
+  esperaId?: string;
   contratoId?: string;
   /** Sessão de pacote: primeiro dia liberado (AAAA-MM-DD), o seguinte ao da sessão anterior. */
   aPartirDe?: string;
@@ -473,6 +475,7 @@ export default function AgendamentoPage() {
       contratoId: state.contratoId,
       clientId: state.clientId,
       clientName: state.clientName,
+      esperaId: state.esperaId,
     };
     // Com pagamento online, o passo 2 é a escolha de como pagar; a confirmação vem depois.
     const proximo = passos.includes('pagamento') ? 'opcoes-pagamento' : 'confirmacao-agendamento';

@@ -230,6 +230,12 @@ SELECT pg_temp.ok('A4 admin não muda o valor pago online direto',
 SELECT pg_temp.ok('A5 admin não dá desconto depois de pago online',
     pg_temp.erro(format($q$UPDATE public.agendamentos SET valor_total = 150, desconto_valor = 50 WHERE id = %L$q$,
                         pg_temp.id('ag2'))) LIKE 'Este pagamento foi feito online%');
+RESET ROLE;
+-- O dia do atendimento chegou (T-27: antes dele não dá para concluir).
+SET LOCAL session_replication_role = replica;
+UPDATE public.agendamentos SET data_hora = now() WHERE id = pg_temp.id('ag2');
+SET LOCAL session_replication_role = origin;
+SELECT pg_temp.como(pg_temp.id('adm1'));
 SELECT pg_temp.ok('A6 admin ainda conclui o atendimento pago online',
     pg_temp.erro(format($q$UPDATE public.agendamentos SET status = 'concluido' WHERE id = %L$q$,
                         pg_temp.id('ag2'))) IS NULL);

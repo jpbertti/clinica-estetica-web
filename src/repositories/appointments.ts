@@ -19,7 +19,7 @@ const APPT_SELECT = `
   id, clinica_id, cliente_id, profissional_id, servico_id, data_hora, status, observacoes, criado_em,
   valor_total, valor_original, desconto_valor, desconto_motivo, desconto_tipo, desconto_aplicado_por,
   desconto_aplicado_em, pago, valor_pago, pagamento_tipo, forma_pagamento, parcelas, convenio_nome,
-  data_pagamento, caixa_id, valor_comissao, reembolso_pendente, pacote_contratado_id, sessao_numero, valor_pago_online,
+  data_pagamento, caixa_id, valor_comissao, reembolso_pendente, motivo_cancelamento, pacote_contratado_id, sessao_numero, valor_pago_online,
   presenca_confirmada_em, presenca_confirmada_por, presenca_aviso_em,
   clinica:clinica_id (nome_comercial),
   servicos:servico_id (nome, imagem_url, duracao_minutos, preco),
@@ -82,6 +82,7 @@ const mapRow = (row: Linha): AppointmentModel & { evaluation?: EvaluationModel |
   caixaId: row.caixa_id,
   valorComissao: row.valor_comissao,
   reembolsoPendente: !!row.reembolso_pendente,
+  motivoCancelamento: row.motivo_cancelamento,
   presencaConfirmadaEm: row.presenca_confirmada_em,
   presencaConfirmadaPor: (row.presenca_confirmada_por as 'cliente' | 'clinica' | null) ?? null,
   presencaAvisoEm: row.presenca_aviso_em,
@@ -101,6 +102,13 @@ const mapRow = (row: Linha): AppointmentModel & { evaluation?: EvaluationModel |
   servicoPreco: row.servicos?.preco,
   evaluation: mapEvaluation(row.evaluation),
 });
+
+/** Meia-noite de hoje: divide Próximos e Histórico da cliente. */
+const inicioDeHoje = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString();
+};
 
 /** Nada gravado: outra pessoa mudou o pagamento antes, ou a permissão saiu. */
 const conferirMudou = (linhas: { id: string }[] | null) => {
@@ -135,14 +143,13 @@ export const appointmentsRepo = {
   },
 
   async getPastForUser(userId: string): Promise<AppointmentModel[]> {
-    const nowIso = new Date().toISOString();
-    // Histórico: cancelados, concluídos, ausentes, OU passados (data_hora < now) que não estejam confirmados ativos
+    // Encerrados (concluído, cancelado, falta) e tudo o que é de um dia anterior.
     const data = await unwrap(supabase
       .from('agendamentos')
       .select(APPT_SELECT)
       .or(`cliente_id.eq.${userId},profissional_id.eq.${userId}`)
       .or(
-        `status.eq.cancelado,status.eq.concluido,status.eq.ausente,and(data_hora.lt.${nowIso},status.neq.confirmado)`
+        `status.in.(cancelado,concluido,ausente,no_show),data_hora.lt.${inicioDeHoje()}`
       )
       .order('data_hora', { ascending: false }));
     return (data ?? []).map(mapRow);
@@ -157,15 +164,14 @@ export const appointmentsRepo = {
     return (data ?? []).map(mapRow);
   },
 
+  /** O de hoje continua aqui até o fim do dia, mesmo depois de começar (T-25). */
   async getUpcoming(userId: string): Promise<AppointmentModel[]> {
-    const nowIso = new Date().toISOString();
     const data = await unwrap(supabase
       .from('agendamentos')
       .select(APPT_SELECT)
       .or(`cliente_id.eq.${userId},profissional_id.eq.${userId}`)
-      .gte('data_hora', nowIso)
-      .neq('status', 'cancelado')
-      .neq('status', 'concluido')
+      .gte('data_hora', inicioDeHoje())
+      .in('status', ['pendente', 'confirmado'])
       .order('data_hora', { ascending: true }));
     return (data ?? []).map(mapRow);
   },
@@ -294,9 +300,10 @@ export const appointmentsRepo = {
    * Erros vêm como código (`prazo_expirado`, `status_invalido`...): traduza
    * com `clientApptErrorKey`.
    */
-  async cancelarComoCliente(id: string): Promise<{ reembolsoPendente: boolean }> {
+  async cancelarComoCliente(id: string, motivo?: string): Promise<{ reembolsoPendente: boolean }> {
     const data = await unwrap(supabase.rpc('cliente_cancelar_agendamento', {
       p_agendamento: id,
+      p_motivo: motivo,
     }));
     const r = data as { reembolso_pendente?: boolean } | null;
     return { reembolsoPendente: !!r?.reembolso_pendente };

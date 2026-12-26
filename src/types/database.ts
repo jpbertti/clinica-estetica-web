@@ -357,6 +357,7 @@ export type Database = {
           remarcado_em: string | null
           liberado_em: string | null
           liberado_por: string | null
+          motivo_cancelamento: string | null
           servico_id: string
           sessao_numero: number | null
           sessao_pacote_consumida: boolean
@@ -400,6 +401,7 @@ export type Database = {
           remarcado_em?: string | null
           liberado_em?: string | null
           liberado_por?: string | null
+          motivo_cancelamento?: string | null
           servico_id: string
           sessao_numero?: number | null
           sessao_pacote_consumida?: boolean
@@ -442,6 +444,7 @@ export type Database = {
           remarcado_em?: string | null
           liberado_em?: string | null
           liberado_por?: string | null
+          motivo_cancelamento?: string | null
           servico_id?: string
           sessao_numero?: number | null
           sessao_pacote_consumida?: boolean
@@ -5891,7 +5894,7 @@ export type Database = {
         Returns: Json
       }
       cliente_cancelar_com_taxa: {
-        Args: { p_agendamento: string }
+        Args: { p_agendamento: string; p_motivo?: string }
         Returns: Json
       }
       ajustar_estoque_insumo: {
@@ -6306,7 +6309,7 @@ export type Database = {
         }[]
       }
       cliente_cancelar_agendamento: {
-        Args: { p_agendamento: string }
+        Args: { p_agendamento: string; p_motivo?: string }
         Returns: Json
       }
       cliente_cancelar_pacote: { Args: { p_contrato: string }; Returns: Json }
@@ -6324,6 +6327,11 @@ export type Database = {
           taxa_debito: number
           taxa_pix: number
         }[]
+      }
+      edicao_da_cliente: { Args: { p_cliente: string; p_clinica: string }; Returns: Json }
+      editar_cliente: {
+        Args: { p_cliente: string; p_clinica: string; p_email?: string; p_nome: string; p_telefone: string }
+        Returns: undefined
       }
       definir_email_cliente: {
         Args: { p_cliente: string; p_clinica: string; p_email: string }
@@ -6404,6 +6412,7 @@ export type Database = {
           remarcado_em: string | null
           liberado_em: string | null
           liberado_por: string | null
+          motivo_cancelamento: string | null
           servico_id: string
           sessao_numero: number | null
           sessao_pacote_consumida: boolean

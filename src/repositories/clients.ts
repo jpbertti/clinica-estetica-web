@@ -213,7 +213,6 @@ export const clientsRepo = {
     }));
   },
 
-  /** Põe o e-mail real de quem foi importada sem e-mail. */
   /** Observações da clínica sobre a cliente (só a equipe da clínica lê). */
   async getObservacoes(clinicaId: string, clienteId: string): Promise<string | null> {
     const data = await unwrap(supabase
@@ -234,6 +233,29 @@ export const clientsRepo = {
     }));
   },
 
+  /**
+   * O que a clínica pode corrigir nesta cliente (T-30). O perfil é um só para todas
+   * as clínicas, e o e-mail é o login de quem já entrou no app.
+   */
+  async edicaoPermitida(clinicaId: string, clienteId: string): Promise<{ dados: boolean; email: boolean }> {
+    const r = (await unwrap(supabase.rpc('edicao_da_cliente', { p_clinica: clinicaId, p_cliente: clienteId }))) as
+      | { dados?: boolean; email?: boolean }
+      | null;
+    return { dados: !!r?.dados, email: !!r?.email };
+  },
+
+  /** Corrige nome, telefone e e-mail; sem `email`, o e-mail fica como está. */
+  async editar(clinicaId: string, clienteId: string, dados: { nome: string; telefone: string; email?: string }) {
+    await unwrap(supabase.rpc('editar_cliente', {
+      p_clinica: clinicaId,
+      p_cliente: clienteId,
+      p_nome: dados.nome,
+      p_telefone: dados.telefone,
+      p_email: dados.email,
+    }));
+  },
+
+  /** Põe o e-mail real de quem foi importada sem e-mail. */
   async definirEmail(clinicaId: string, clienteId: string, email: string) {
     await unwrap(supabase.rpc('definir_email_cliente', {
       p_clinica: clinicaId,

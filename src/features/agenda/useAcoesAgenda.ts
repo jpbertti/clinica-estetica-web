@@ -17,6 +17,7 @@ import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
 import { useAuth } from '@/stores/auth';
+import { esperaODia } from './diaFuturo';
 import { avisoDeStatus, type NovoStatus } from './notificacaoStatus';
 import type { EscopoAgenda } from './useAgenda';
 
@@ -54,15 +55,6 @@ export type AcaoDialogo =
 export function dialogosReducer(estado: Dialogos, acao: AcaoDialogo): Dialogos {
   if (acao.tipo === 'abrir') return { ...estado, ...acao.dialogo };
   return { ...estado, [acao.dialogo]: DIALOGOS_FECHADOS[acao.dialogo] };
-}
-
-/** Atendimento marcado para amanhã ou depois (comparação por dia, não por hora). */
-export function ehDiaFuturo(dataHora: string, agora = new Date()): boolean {
-  const dia = new Date(dataHora);
-  dia.setHours(0, 0, 0, 0);
-  const hoje = new Date(agora);
-  hoje.setHours(0, 0, 0, 0);
-  return dia > hoje;
 }
 
 export function useAcoesAgenda({
@@ -133,7 +125,7 @@ export function useAcoesAgenda({
 
   const mudarStatus = async (appt: AppointmentModel, novo: NovoStatus) => {
     if (!userId) return;
-    if (novo === 'concluido' && ehDiaFuturo(appt.dataHora)) {
+    if (esperaODia(novo, appt.dataHora)) {
       toast.error(tr('agenda.onlyToday'));
       return;
     }

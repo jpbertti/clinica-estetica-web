@@ -32,7 +32,7 @@ beforeEach(() => {
   vi.spyOn(P, 'getMonthlyBlocks').mockResolvedValue([]);
   vi.spyOn(P, 'isDateBlocked').mockResolvedValue(false);
   vi.spyOn(P, 'getProfessionalBlocksAndLunch').mockResolvedValue({ work: null, blocks: [], lunch: { hora_inicio: '12:00', hora_fim: '13:00' } });
-  vi.spyOn(P, 'getAnyOccupiedTimes').mockResolvedValue([]);
+  vi.spyOn(P, 'getOccupiedTimes').mockResolvedValue([]);
 });
 
 describe('reagendar', () => {
@@ -71,5 +71,20 @@ describe('reagendar', () => {
     const atual = await screen.findByRole('button', { name: '10:00, horário atual do atendimento' });
     expect(atual).toBeDisabled();
     expect(screen.getByRole('button', { name: '10:30' })).toBeEnabled();
+  });
+
+  it('só a agenda de quem atende e a da cliente tiram horários; o próprio atendimento não (T-23)', async () => {
+    const segunda = proximoDomingo();
+    segunda.setDate(segunda.getDate() + 1);
+    const as = (h: number) => new Date(new Date(segunda).setHours(h, 0, 0, 0));
+    const consulta = vi.spyOn(professionalsRepo, 'getOccupiedTimes').mockResolvedValue([
+      { dateTime: as(10), duration: 60 },
+      { dateTime: as(15), duration: 60 },
+    ]);
+    const appt = { ...(APPT as object), dataHora: as(10).toISOString() } as never;
+    render(<ReagendarModal appointment={appt} title="Novo horário" subtitle="" initialDate={segunda} onClose={() => {}} onConfirm={async () => {}} />);
+    expect(await screen.findByRole('button', { name: '10:30' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: '15:00' })).toBeNull();
+    expect(consulta).toHaveBeenCalledWith(expect.objectContaining({ profId: 'p1', clientId: 'u1', excludeId: 'a1' }));
   });
 });

@@ -239,7 +239,7 @@ BEGIN
         PERFORM public.cliente_cancelar_agendamento(pg_temp.id('ag_u2'));
     EXCEPTION WHEN OTHERS THEN v_erro := SQLERRM;
     END;
-    INSERT INTO _res (teste, ok, detalhe) VALUES ('R3 cliente não cancela agendamento de outro', v_erro = 'sem_permissao', v_erro);
+    INSERT INTO _res (teste, ok, detalhe) VALUES ('R3 cliente não cancela agendamento de outro', v_erro = public.msg('faltas.agendamento_nao_encontrado'), v_erro);
 
     r := public.cliente_cancelar_agendamento(pg_temp.id('ag_pago'));
     INSERT INTO _res (teste, ok, detalhe) VALUES ('R4 cancelar algo pago marca reembolso pendente',
@@ -277,6 +277,10 @@ RESET ROLE;
 -- ---------------------------------------------------------------------------
 -- Equipe: profissional sem "caixa" x admin
 -- ---------------------------------------------------------------------------
+-- O dia do atendimento chegou (T-27: antes dele não dá para concluir).
+SET LOCAL session_replication_role = replica;
+UPDATE public.agendamentos SET data_hora = now() WHERE id = pg_temp.id('ag_equipe');
+SET LOCAL session_replication_role = origin;
 SELECT pg_temp.como(pg_temp.id('p1'));
 DO $$ BEGIN
     BEGIN

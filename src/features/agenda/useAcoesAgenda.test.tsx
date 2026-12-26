@@ -62,6 +62,17 @@ describe('sem a permissão Caixa (T-10)', () => {
   });
 });
 
+describe('dia que ainda não chegou (T-27)', () => {
+  it.each(['concluido', 'no_show', 'ausente'] as const)('%s: avisa e não grava', async (novo) => {
+    const h = montar(true);
+    const amanha = new Date(Date.now() + 86_400_000).toISOString();
+    await act(() => h.current.mudarStatus({ ...appt, dataHora: amanha }, novo));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('dia que ainda não chegou'));
+    expect(h.current.dialogos.pagamento).toBeNull();
+    expect(sb.de('agendamentos')).toHaveLength(0);
+  });
+});
+
 describe('receber', () => {
   it('usa o caixa da clínica do atendimento, não o da clínica ativa (T-12)', async () => {
     const h = montar(true);

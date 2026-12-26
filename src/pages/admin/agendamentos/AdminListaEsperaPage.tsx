@@ -172,17 +172,7 @@ export default function AdminListaEsperaPage() {
     }
   };
 
-  // Encaixar: marca como encaixado, avisa o cliente e leva para criar o
-  // agendamento já com cliente/serviço/profissional pré-selecionados.
-  const encaixarItem = useEncaixar();
-  const encaixar = async (item: WaitlistModel) => {
-    setBusy(true);
-    try {
-      await encaixarItem(item);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const encaixar = useEncaixar();
 
   const confirmRemove = async () => {
     if (!toRemove) return;
@@ -350,7 +340,7 @@ export default function AdminListaEsperaPage() {
                   rodape={
                     <>
                       <ItemDado rotulo={t('listaEspera.inQueueSince')} valor={dataBR(i.criadoEm)} />
-                      <Button size="sm" leftIcon={<CalendarioAgendar />} loading={busy} onClick={() => encaixar(i)}>
+                      <Button size="sm" leftIcon={<CalendarioAgendar />} onClick={() => encaixar(i)}>
                         {t('listaEspera.fit')}
                       </Button>
                     </>

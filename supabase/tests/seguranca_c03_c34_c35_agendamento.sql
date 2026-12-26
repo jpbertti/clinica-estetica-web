@@ -246,6 +246,15 @@ BEGIN
     PERFORM pg_temp.ok('C1 não liga atendimento ao pacote de outro cliente', v_err);
 END $$;
 UPDATE public.agendamentos SET cliente_id = pg_temp.id('cli2') WHERE id = pg_temp.id('ag1');
+RESET ROLE;
+-- O dia dos atendimentos chegou (T-27: antes dele não dá para concluir).
+SET LOCAL session_replication_role = replica;
+UPDATE public.agendamentos SET criado_em = now() - interval '30 days',
+       data_hora = now() - CASE id WHEN pg_temp.id('ag1') THEN interval '3 days'
+                                 WHEN pg_temp.id('ag2') THEN interval '2 days' ELSE interval '1 day' END
+ WHERE id IN (pg_temp.id('ag1'), pg_temp.id('ag2'), pg_temp.id('ag3'));
+SET LOCAL session_replication_role = origin;
+SELECT pg_temp.como(pg_temp.id('p1'));
 UPDATE public.agendamentos SET status = 'concluido' WHERE id = pg_temp.id('ag1');
 RESET ROLE;
 SELECT pg_temp.ok('C2 cliente do atendimento não muda pela equipe',

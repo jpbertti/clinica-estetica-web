@@ -68,13 +68,16 @@ export default function CancelarAgendamentoPage() {
     if (!reason) return;
     setError(null);
     setLoading(true);
+    // Vai para a clínica com o cancelamento (T-26). "Outro" explicado: basta a explicação.
+    const outro = reason === t('cancelarAgendamento.reason4');
+    const motivo = [outro && comment.trim() ? '' : reason, comment.trim()].filter(Boolean).join(': ');
     try {
       if (comTaxa) {
-        const r = await faltasRepo.cancelarComTaxa(appointment.id);
+        const r = await faltasRepo.cancelarComTaxa(appointment.id, motivo);
         if (r.devolver > 0) toast(t('faltas.cliente.canceladoDevolver', { valor: moeda(r.devolver) }));
         if (r.aPagar > 0) toast(t('faltas.cliente.canceladoAPagar', { valor: moeda(r.aPagar) }));
       } else {
-        const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id);
+        const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id, motivo);
         if (reembolsoPendente) toast(t('cancelarAgendamento.refundPending'));
       }
       // Os admins da clínica são avisados pelo banco (trg_notificar_evento_cliente).
@@ -166,6 +169,7 @@ export default function CancelarAgendamentoPage() {
           <Textarea
             label={t('cancelarAgendamento.commentsHeading')}
             rows={4}
+            maxLength={400}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             placeholder={t('cancelarAgendamento.commentsPlaceholder')}
