@@ -29,6 +29,7 @@ export function ResultadoMes({ clinicaId }: { clinicaId: string }) {
     queryFn: () => resultadoRepo.doMes(clinicaId, mes),
   });
   const r = montarResultado(linhas);
+  const temTaxas = r.taxasPagamento.mes !== 0 || r.taxasPagamento.anterior !== 0;
 
   const nomeDoMes = (m: string) => {
     const [a, n] = m.split('-').map(Number);
@@ -49,6 +50,7 @@ export function ResultadoMes({ clinicaId }: { clinicaId: string }) {
     { rotulo: t('financeiro.resReceitaBruta'), par: r.receitaBruta, sinal: '=' as const },
     { rotulo: rotulo('estornos'), par: r.estornos, sinal: '-' as const },
     { rotulo: t('financeiro.resReceitaLiquida'), par: r.receitaLiquida, sinal: '=' as const },
+    ...(temTaxas ? [{ rotulo: rotulo('taxas_pagamento'), par: r.taxasPagamento, sinal: '-' as const }] : []),
     { rotulo: rotulo('custo_produtos'), par: r.custoProdutos, sinal: '-' as const },
     { rotulo: rotulo('custo_insumos'), par: r.custoInsumos, sinal: '-' as const },
     ...(r.perdasInsumos.mes || r.perdasInsumos.anterior ? [{ rotulo: rotulo('perdas_insumos'), par: r.perdasInsumos, sinal: '-' as const }] : []),
@@ -142,6 +144,7 @@ export function ResultadoMes({ clinicaId }: { clinicaId: string }) {
             <ul aria-label={t('financeiro.resDeducoes')} className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
               <Linha rotulo={rotulo('estornos')} par={r.estornos} />
               <Linha rotulo={t('financeiro.resReceitaLiquida')} par={r.receitaLiquida} forte />
+              {temTaxas && <Linha rotulo={rotulo('taxas_pagamento')} par={r.taxasPagamento} />}
               <Linha rotulo={rotulo('custo_produtos')} par={r.custoProdutos} />
               <Linha rotulo={rotulo('custo_insumos')} par={r.custoInsumos} />
               {(r.perdasInsumos.mes || r.perdasInsumos.anterior) !== 0 && <Linha rotulo={rotulo('perdas_insumos')} par={r.perdasInsumos} />}

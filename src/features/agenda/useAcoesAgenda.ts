@@ -15,10 +15,13 @@ import type { PaymentResult } from '@/components/dialogs/PaymentDialog';
 import type { ActionId } from '@/components/agenda/AgendaViews';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { humanizeError } from '@/lib/errors';
+import { moeda } from '@/utils/format';
 import { useT } from '@/i18n';
 import { useAuth } from '@/stores/auth';
 import { esperaODia } from './diaFuturo';
-import { avisoDeStatus, type NovoStatus } from './notificacaoStatus';
+import { avisarStatus } from './avisarStatus';
+import { confirmarDevolucao, confirmarFalta } from './confirmacoes';
+import type { NovoStatus } from './notificacaoStatus';
 import type { EscopoAgenda } from './useAgenda';
 
 export interface Dialogos {
@@ -33,6 +36,7 @@ export interface Dialogos {
   reagendar: AppointmentModel | null;
   trocarProfissional: AppointmentModel | null;
   naoPago: AppointmentModel | null;
+  cancelar: AppointmentModel | null;
   caixaFechado: boolean;
   mudarStatus: AppointmentModel | null;
   recibo: AppointmentModel | null;
@@ -43,6 +47,7 @@ export const DIALOGOS_FECHADOS: Dialogos = {
   reagendar: null,
   trocarProfissional: null,
   naoPago: null,
+  cancelar: null,
   caixaFechado: false,
   mudarStatus: null,
   recibo: null,
@@ -92,23 +97,7 @@ export function useAcoesAgenda({
     escopo === 'admin' || userTipo === 'admin' || userTipo === 'administrador' ? '/admin/clientes' : '/profissional/clientes';
 
   const notificar = async (appt: AppointmentModel, novo: NovoStatus, pagamento?: PaymentResult) => {
-    if (!userId) return;
-    const servico = appt.servicoNome ?? 'procedimento';
-    try {
-      await notificationsRepo.create({
-        userId: appt.clienteId,
-        clinicaId: appt.clinicaId ?? null,
-        ...avisoDeStatus(appt, novo, pagamento?.valor_total),
-      });
-      await notificationsRepo.create({
-        userId,
-        titulo: 'Alteração Realizada',
-        mensagem: `Você alterou o status do agendamento de ${servico} (${appt.clienteNome ?? 'cliente'}) para ${String(novo).replace(/_/g, ' ')}.`,
-        tipo: 'logger',
-      });
-    } catch (e) {
-      console.warn('Falha ao notificar:', e);
-    }
+    if (userId) await avisarStatus(appt, novo, userId, pagamento?.valor_total);
   };
 
   const aplicarStatus = async (appt: AppointmentModel, novo: AppointmentStatus) => {
@@ -129,6 +118,12 @@ export function useAcoesAgenda({
       toast.error(tr('agenda.onlyToday'));
       return;
     }
+    // Cancelar e marcar falta avisam a cliente: pergunta antes (T-37).
+    if (novo === 'cancelado') {
+      abrir({ cancelar: appt });
+      return;
+    }
+    if ((novo === 'no_show' || novo === 'ausente') && !(await confirmarFalta(tr, appt))) return;
     // Sem a permissão Caixa, conclui sem receber: o pagamento fica para quem
     // cuida do caixa (T-10).
     if (novo === 'pagar' ? !podeCaixa : novo !== 'concluido' || appt.pago || !podeCaixa) {
@@ -218,6 +213,31 @@ export function useAcoesAgenda({
     }
   };
 
+  const confirmarCancelamento = async (devolver: boolean) => {
+    const alvo = dialogos.cancelar;
+    if (!alvo) return;
+    try {
+      const { reembolsoPendente } = await appointmentsRepo.cancelarPelaEquipe(alvo.id, devolver);
+      fechar('cancelar');
+      toast.success(tr(reembolsoPendente ? 'agenda.canceladoDevolver' : 'agenda.cancelado'));
+      await notificar(alvo, 'cancelado');
+      await recarregar();
+    } catch (e) {
+      toast.error(humanizeError(e, tr('comum.updateError')));
+    }
+  };
+
+  const registrarDevolucao = async (appt: AppointmentModel) => {
+    if (!(await confirmarDevolucao(tr, appt))) return;
+    try {
+      const valor = await appointmentsRepo.registrarReembolso(appt.id);
+      toast.success(tr('agenda.devolucaoFeita', { valor: moeda(valor) }));
+      await recarregar();
+    } catch (e) {
+      toast.error(humanizeError(e, tr('comum.updateError')));
+    }
+  };
+
   // NFS-e: abre a nota emitida (se houver) ou registra o pedido de emissão.
   const nfse = async (appt: AppointmentModel) => {
     if (!clinicaId) return;
@@ -265,6 +285,9 @@ export function useAcoesAgenda({
       case 'nao_pago':
         abrir({ naoPago: appt });
         break;
+      case 'registrar_devolucao':
+        void registrarDevolucao(appt);
+        break;
       case 'alterar_status_concluido':
         abrir({ mudarStatus: appt });
         break;
@@ -298,5 +321,5 @@ export function useAcoesAgenda({
     }
   };
 
-  return { dialogos, fechar, acao, mudarStatus, confirmarPagamento, confirmarNaoPago };
+  return { dialogos, fechar, acao, mudarStatus, confirmarPagamento, confirmarNaoPago, confirmarCancelamento };
 }

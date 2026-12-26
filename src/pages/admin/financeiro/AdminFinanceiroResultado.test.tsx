@@ -73,6 +73,22 @@ describe('resultado do mês', () => {
     ]);
   });
 
+  it('T-33: taxas de cartão e Pix só aparecem quando houve', async () => {
+    const t = abrir();
+    await t.user.click(screen.getByRole('tab', { name: 'Resultado' }));
+    await screen.findByTestId('resultado-final');
+    expect(screen.queryByText('Taxas de cartão e Pix')).toBeNull();
+    t.unmount();
+    sb.responder((c) => (c.alvo === 'rpc:financeiro_resultado'
+      ? { data: [...LINHAS, { chave: 'taxas_pagamento', mes: 100, anterior: 0 }] }
+      : { data: c.alvo === 'contas' ? [] : null }));
+    const u = abrir();
+    await u.user.click(screen.getByRole('tab', { name: 'Resultado' }));
+    expect(reais((await screen.findByTestId('resultado-final')).textContent)).toContain('R$ 2.400,00');
+    const deducoes = screen.getByRole('list', { name: 'Deduções e custos' });
+    expect(within(deducoes).getByText('Taxas de cartão e Pix')).toBeInTheDocument();
+  });
+
   it('exporta em CSV com o mês e o anterior', async () => {
     const t = abrir();
     await t.user.click(screen.getByRole('tab', { name: 'Resultado' }));

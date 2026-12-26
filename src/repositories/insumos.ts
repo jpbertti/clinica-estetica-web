@@ -240,6 +240,7 @@ export const insumosRepo = {
       servicoNome: r.servico_nome,
       atendimentos: Number(r.atendimentos),
       receita: Number(r.receita),
+      recebido: Number(r.recebido ?? 0),
       custoInsumos: Number(r.custo_insumos),
       comissao: Number(r.comissao),
     }));

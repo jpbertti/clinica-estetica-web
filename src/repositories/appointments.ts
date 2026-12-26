@@ -19,7 +19,7 @@ const APPT_SELECT = `
   id, clinica_id, cliente_id, profissional_id, servico_id, data_hora, status, observacoes, criado_em,
   valor_total, valor_original, desconto_valor, desconto_motivo, desconto_tipo, desconto_aplicado_por,
   desconto_aplicado_em, pago, valor_pago, pagamento_tipo, forma_pagamento, parcelas, convenio_nome,
-  data_pagamento, caixa_id, valor_comissao, reembolso_pendente, motivo_cancelamento, pacote_contratado_id, sessao_numero, valor_pago_online,
+  data_pagamento, caixa_id, valor_comissao, reembolso_pendente, reembolsado_em, motivo_cancelamento, pacote_contratado_id, sessao_numero, valor_pago_online,
   presenca_confirmada_em, presenca_confirmada_por, presenca_aviso_em,
   clinica:clinica_id (nome_comercial),
   servicos:servico_id (nome, imagem_url, duracao_minutos, preco),
@@ -82,6 +82,7 @@ const mapRow = (row: Linha): AppointmentModel & { evaluation?: EvaluationModel |
   caixaId: row.caixa_id,
   valorComissao: row.valor_comissao,
   reembolsoPendente: !!row.reembolso_pendente,
+  reembolsadoEm: row.reembolsado_em,
   motivoCancelamento: row.motivo_cancelamento,
   presencaConfirmadaEm: row.presenca_confirmada_em,
   presencaConfirmadaPor: (row.presenca_confirmada_por as 'cliente' | 'clinica' | null) ?? null,
@@ -292,6 +293,18 @@ export const appointmentsRepo = {
       .from('agendamentos')
       .update({ data_hora: newDateTimeIso, status: 'confirmado' })
       .eq('id', id));
+  },
+
+  /** Cancelamento pela equipe; `devolver` diz se o que a cliente já pagou volta para ela (T-38). */
+  async cancelarPelaEquipe(id: string, devolver: boolean): Promise<{ reembolsoPendente: boolean }> {
+    const data = await unwrap(supabase.rpc('cancelar_pela_equipe', { p_agendamento: id, p_devolver: devolver }));
+    const r = data as { reembolso_pendente?: boolean } | null;
+    return { reembolsoPendente: !!r?.reembolso_pendente };
+  },
+
+  /** A clínica já devolveu o que entrou no balcão: sai do caixa aberto e a cliente é avisada. Devolve o valor. */
+  async registrarReembolso(id: string): Promise<number> {
+    return Number(await unwrap(supabase.rpc('registrar_reembolso_agendamento', { p_agendamento: id })) ?? 0);
   },
 
   /**

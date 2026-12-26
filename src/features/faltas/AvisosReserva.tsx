@@ -108,6 +108,17 @@ export function ResumoTaxaCancelamento({ previa, className }: { previa: PreviaCa
   );
 }
 
+/** No prazo e já pago: quanto a clínica devolve, antes de a cliente decidir (T-38). */
+export function AvisoDevolucao({ valor, className }: { valor: number; className?: string }) {
+  const t = useT();
+  return (
+    <div role="note" className={cn('rounded-2xl bg-soft-green p-4 text-left', className)}>
+      <p className="font-semibold text-primary">{t('cancelarAgendamento.devolverTitulo', { valor: moeda(valor) })}</p>
+      <p className="mt-1 text-sm text-ink-muted">{t('cancelarAgendamento.devolverApoio')}</p>
+    </div>
+  );
+}
+
 /** Página da clínica (aba Detalhes): a política, quando a clínica ligou alguma regra. */
 export function PoliticaFaltasDaClinica({
   clinicaId,

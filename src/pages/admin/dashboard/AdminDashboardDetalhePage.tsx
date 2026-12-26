@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
-import { dashboardRepo } from '@/repositories/dashboard';
+import { dashboardRepo, type TipoEntrada } from '@/repositories/dashboard';
 import { useAuth } from '@/stores/auth';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Badge } from '@/components/ui/Badge';
@@ -31,7 +31,25 @@ const TITLE_KEY: Record<string, string> = {
   fat_total: 'painel.revenueTotal',
   fat_procedimentos: 'admin.detalhe.fatProc',
   fat_produtos: 'admin.detalhe.fatProd',
+  fat_pacotes: 'admin.detalhe.fatPacotes',
+  fat_outras: 'financeiro.res.receita_outras',
 };
+
+/** Faturamento por tipo de entrada: o cartão clicado e o título de cada lista. */
+const TIPO_DO_CARTAO: Record<string, TipoEntrada> = {
+  fat_procedimentos: 'servicos',
+  fat_produtos: 'produtos',
+  fat_pacotes: 'pacotes',
+  fat_outras: 'outras',
+};
+const TITULO_TIPO: Record<TipoEntrada, string> = {
+  servicos: 'admin.detalhe.listProc',
+  produtos: 'admin.detalhe.listProd',
+  pacotes: 'financeiro.res.receita_pacotes',
+  outras: 'financeiro.res.receita_outras',
+  estornos: 'financeiro.res.estornos',
+};
+const TIPOS = Object.keys(TITULO_TIPO) as TipoEntrada[];
 
 /** Mesmas cores de Meus agendamentos: pendente amarelo, confirmado verde, concluído azul, cancelado vermelho. */
 const STATUS_KEY: Record<string, string> = {
@@ -47,7 +65,7 @@ const APPT_METRICS = ['atendimentos', 'concluidos', 'confirmados', 'cancelados',
 /** Status que não somam no "Valor somado" de todos os atendimentos. */
 const NAO_SOMA = ['cancelado', 'ausente', 'no_show'];
 
-/** Uma linha da lista. `valor` soma no cartão escuro; `grupo` separa procedimentos de produtos. */
+/** Uma linha da lista. `valor` soma no cartão escuro; `grupo` separa o faturamento por tipo de entrada. */
 interface Item {
   key: string;
   title: string;
@@ -57,7 +75,7 @@ interface Item {
   status?: string;
   nota?: number;
   lembrete?: { enviado: boolean; texto: string };
-  grupo?: 'proc' | 'prod';
+  grupo?: TipoEntrada;
 }
 
 const EMPTY_ITEMS: Item[] = [];
@@ -119,8 +137,9 @@ export default function AdminDashboardDetalhePage() {
 
           {metric === 'fat_total' ? (
             <>
-              <Lista eyebrow={t('admin.detalhe.eyebrowList')} titulo={t('admin.detalhe.listProc')} items={items.filter((i) => i.grupo === 'proc')} />
-              <Lista eyebrow={t('admin.detalhe.eyebrowList')} titulo={t('admin.detalhe.listProd')} items={items.filter((i) => i.grupo === 'prod')} />
+              {TIPOS.map((tipo) => (
+                <Lista key={tipo} eyebrow={t('admin.detalhe.eyebrowList')} titulo={t(TITULO_TIPO[tipo])} items={items.filter((i) => i.grupo === tipo)} />
+              ))}
             </>
           ) : (
             <Lista eyebrow={t('admin.detalhe.eyebrowList')} titulo={t(listTitleKey(metric))} items={items} />
@@ -133,8 +152,7 @@ export default function AdminDashboardDetalhePage() {
 
 function listTitleKey(metric: string) {
   if (APPT_METRICS.includes(metric)) return 'admin.detalhe.listAppts';
-  if (metric === 'fat_procedimentos') return 'admin.detalhe.listProc';
-  if (metric === 'fat_produtos') return 'admin.detalhe.listProd';
+  if (TIPO_DO_CARTAO[metric]) return TITULO_TIPO[TIPO_DO_CARTAO[metric]];
   if (metric === 'avaliacoes') return 'admin.detalhe.listReviews';
   if (metric === 'clientes') return 'admin.detalhe.listClients';
   return 'admin.detalhe.listReminders';
@@ -149,27 +167,32 @@ function Resumo({ metric, items, periodo }: { metric: string; items: Item[]; per
   const ticket = (lista: Item[]) => moeda(lista.length ? soma(lista) / lista.length : 0);
 
   if (metric === 'fat_total') {
-    const proc = items.filter((i) => i.grupo === 'proc');
-    const prod = items.filter((i) => i.grupo === 'prod');
+    const de = (tipo: TipoEntrada) => soma(items.filter((i) => i.grupo === tipo));
+    const entradas = items.filter((i) => i.grupo !== 'estornos');
+    const parte = (label: string, tipo: TipoEntrada) => (de(tipo) > 0 ? [{ label: t(label), value: moeda(de(tipo)) }] : []);
     return (
       <Destaque
         label={periodo}
-        value={moeda(soma(items))}
+        value={moeda(soma(entradas))}
         partes={[
-          { label: t('admin.detalhe.listProc'), value: moeda(soma(proc)) },
-          { label: t('admin.detalhe.cardProd'), value: moeda(soma(prod)) },
-          { label: t('admin.detalhe.entries'), value: n(items.length) },
+          { label: t('admin.detalhe.listProc'), value: moeda(de('servicos')) },
+          { label: t('admin.detalhe.cardProd'), value: moeda(de('produtos')) },
+          ...parte('financeiro.res.receita_pacotes', 'pacotes'),
+          ...parte('financeiro.res.receita_outras', 'outras'),
+          { label: t('admin.detalhe.entries'), value: n(entradas.length) },
+          // Devoluções à parte: o faturamento é o que entrou.
+          ...parte('financeiro.res.estornos', 'estornos'),
         ]}
       />
     );
   }
-  if (metric === 'fat_procedimentos' || metric === 'fat_produtos') {
+  if (TIPO_DO_CARTAO[metric]) {
     return (
       <Destaque
         label={periodo}
         value={moeda(soma(items))}
         partes={[
-          { label: t(metric === 'fat_produtos' ? 'admin.detalhe.sales' : 'admin.detalhe.listAppts'), value: n(items.length) },
+          { label: t(metric === 'fat_produtos' ? 'admin.detalhe.sales' : 'admin.detalhe.entries'), value: n(items.length) },
           { label: t('adminRelatorios.sum.avgTicket'), value: ticket(items) },
         ]}
       />
@@ -253,16 +276,16 @@ type Nome = { nome_completo: string } | null | undefined;
 type ApptLinha = {
   id: string;
   data_hora: string;
-  data_pagamento?: string | null;
   valor_total?: number | null;
   status?: string;
   cliente?: Nome;
   servico?: { nome: string } | null;
   profissional?: Nome;
 };
-/** Venda de produto (conta) das listas de faturamento. */
-type VendaLinha = {
+/** Lançamento (conta) das listas de faturamento. */
+type EntradaLinha = {
   id: string;
+  tipo: TipoEntrada;
   titulo?: string | null;
   descricao?: string | null;
   data_pagamento?: string | null;
@@ -280,24 +303,20 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
     status: a.status,
   });
 
-  const fatApptItem = (a: ApptLinha): Item => ({
-    key: a.id,
-    title: a.cliente?.nome_completo ?? t('comum.cliente'),
-    subtitle: a.servico?.nome ?? undefined,
-    date: quando(a.data_pagamento ?? a.data_hora),
-    valor: Number(a.valor_total ?? 0),
-    grupo: 'proc',
-  });
-
-  const prodItem = (v: VendaLinha): Item => ({
-    key: `prod-${v.id}`,
-    // "Venda: Sérum" vira "Sérum": a seção já diz que são produtos.
-    title: String(v.titulo ?? t('comum.vendaProduto')).replace(/^Venda:\s*/i, ''),
-    subtitle: v.cliente?.nome_completo ?? v.descricao ?? undefined,
-    date: quando(v.data_pagamento),
-    valor: Number(v.valor ?? 0),
-    grupo: 'prod',
-  });
+  const entradaItem = (e: EntradaLinha): Item => {
+    // "Venda: Sérum" vira "Sérum": a seção já diz o que é.
+    const oQue = String(e.titulo ?? '').replace(/^(Atendimento|Venda|Pacote):\s*/i, '') || undefined;
+    const cliente = e.cliente?.nome_completo;
+    const produto = e.tipo === 'produtos';
+    return {
+      key: e.id,
+      title: (produto ? oQue : cliente) ?? oQue ?? t('comum.cliente'),
+      subtitle: (produto ? cliente ?? e.descricao : cliente ? oQue : e.descricao) ?? undefined,
+      date: quando(e.data_pagamento),
+      valor: Number(e.valor ?? 0),
+      grupo: e.tipo,
+    };
+  };
 
   switch (metric) {
     case 'atendimentos':
@@ -335,17 +354,15 @@ async function loadItems(clinicaId: string, metric: string, start: Date, end: Da
         lembrete: { enviado: enviados, texto: capitalizar(String(l.status)) },
       }));
     }
+    case 'fat_total':
+      return (await dashboardRepo.listEntradas(clinicaId, start, end)).map(entradaItem);
     case 'fat_procedimentos':
-      return (await dashboardRepo.listAgendamentos(clinicaId, start, end, { byPayment: true })).map(fatApptItem);
     case 'fat_produtos':
-      return (await dashboardRepo.listVendasProdutos(clinicaId, start, end)).map(prodItem);
-    case 'fat_total': {
-      const [proc, prod] = await Promise.all([
-        dashboardRepo.listAgendamentos(clinicaId, start, end, { byPayment: true }),
-        dashboardRepo.listVendasProdutos(clinicaId, start, end),
-      ]);
-      return [...proc.map(fatApptItem), ...prod.map(prodItem)];
-    }
+    case 'fat_pacotes':
+    case 'fat_outras':
+      return (await dashboardRepo.listEntradas(clinicaId, start, end))
+        .filter((e) => e.tipo === TIPO_DO_CARTAO[metric])
+        .map(entradaItem);
     default:
       return [];
   }

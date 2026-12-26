@@ -48,6 +48,7 @@ describe('leitura', () => {
       pacoteNome: 'Pacote 5',
       reembolsoPendente: false,
     });
+    expect(a).toHaveProperty('reembolsadoEm');
     expect(a.evaluation).toMatchObject({ id: 'av1', nota: 5, tags: [], fotos: [] });
     expect(b.evaluation?.id).toBe('av2');
     expect(c.evaluation).toBeUndefined();
@@ -172,6 +173,21 @@ describe('receber, corrigir e desfazer o pagamento', () => {
     sb.responder({ agendamentos: { data: [] } });
     await expect(repo.corrigirPagamento('ag1', pagamento, 'adm1')).rejects.toThrow('Nada foi alterado');
     await expect(repo.markAsUnpaid('ag1')).rejects.toThrow('Nada foi alterado');
+  });
+});
+
+describe('cancelamento e devolução pela equipe (T-38)', () => {
+  it('cancelar diz se devolve e volta com a pendência', async () => {
+    sb.responder({ 'rpc:cancelar_pela_equipe': { data: { status: 'cancelado', reembolso_pendente: true } } });
+    expect(await repo.cancelarPelaEquipe('ag1', true)).toEqual({ reembolsoPendente: true });
+    expect(arg(sb.de('rpc:cancelar_pela_equipe')[0], 'rpc')).toEqual({ p_agendamento: 'ag1', p_devolver: true });
+  });
+
+  it('registrar a devolução volta com o valor; o erro do banco sobe', async () => {
+    sb.responder({ 'rpc:registrar_reembolso_agendamento': { data: '150.00' } });
+    expect(await repo.registrarReembolso('ag1')).toBe(150);
+    sb.responder({ 'rpc:registrar_reembolso_agendamento': { error: { message: 'caixa fechado' } } });
+    await expect(repo.registrarReembolso('ag1')).rejects.toMatchObject({ message: 'caixa fechado' });
   });
 });
 

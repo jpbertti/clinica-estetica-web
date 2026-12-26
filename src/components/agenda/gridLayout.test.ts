@@ -144,6 +144,16 @@ describe('cancelado não ocupa a agenda', () => {
     expect(placed.filter((p) => p.appt.id !== 'a').map((p) => p.widthPct)).toEqual([50, 50]);
   });
 
+  it('com devolução pendente, fica ao lado de quem ocupou o horário, sem ser coberto', () => {
+    const c = { ...cancelado('c', 10, 0), reembolsoPendente: true } as AppointmentModel;
+    const placed = placeAppointments([c, appt('a', 10, 0)], 140);
+    expect(placed.find((p) => p.appt.id === 'a')).toMatchObject({ leftPct: 0, widthPct: 50, height: 140 });
+    expect(placed.find((p) => p.appt.id === 'c')).toMatchObject({ leftPct: 50, widthPct: 50, height: ALTURA_CANCELADO });
+    // Já devolvido: volta a ser a faixa por baixo.
+    const depois = placeAppointments([{ ...c, reembolsoPendente: false }, appt('a', 10, 0)], 140);
+    expect(depois.find((p) => p.appt.id === 'a')).toMatchObject({ widthPct: 100 });
+  });
+
   it('não aumenta a altura da hora', () => {
     expect(computeHourHeight([cancelado('c1', 9, 0), cancelado('c2', 9, 0), appt('a', 9, 0)])).toBe(140);
     expect(computeHourHeight([cancelado('c', 9, 0)])).toBe(120);

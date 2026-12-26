@@ -24,7 +24,7 @@ const abrir = (categoria: string, query = '') =>
   );
 
 const financeiro = (receitaTotal: number): AdminFinancialReport => ({
-  receitaTotal, descontosTotais: 0, totalAtendimentos: 1500, ticketMedio: 100, receitaPeriodoAnterior: 0, crescimentoReceita: 0,
+  receitaTotal, receitaPorTipo: { servicos: receitaTotal, pacotes: 0, produtos: 0, outras: 0 }, estornos: 0, descontosTotais: 0, totalAtendimentos: 1500, ticketMedio: 100, receitaPeriodoAnterior: 0, crescimentoReceita: 0,
   receitaPorDia: [{ date: '2026-12-01', value: receitaTotal }], receitaPorServico: {}, receitaPorFormaPagamento: { pix: receitaTotal },
   receitaPorConvenio: {}, receitaPorProfissional: {}, receitaPorOrigem: { online: 0, presencial: receitaTotal },
   comissaoTotal: 0, comissaoPorProfissional: {},
@@ -52,6 +52,17 @@ describe('detalhe do relatório', () => {
     expect((await screen.findAllByText(/150\.000,00/)).length).toBeGreaterThan(0);
     expect(screen.getAllByText('1500').length).toBeGreaterThan(0);
     expect(arg(sb.de('rpc:relatorio_financeiro_clinica')[0], 'rpc')).toMatchObject({ p_clinica: 'cl1' });
+  });
+
+  // T-34: pacotes, produtos e devoluções aparecem no mesmo relatório.
+  it('financeiro separa o faturamento por tipo e mostra as devoluções à parte', async () => {
+    vi.spyOn(reportsRepo, 'getAdminFinancial').mockResolvedValue({
+      ...financeiro(1500), receitaPorTipo: { servicos: 500, pacotes: 900, produtos: 100, outras: 0 }, estornos: 80,
+    });
+    abrir('financeiro');
+    expect((await screen.findAllByText('Pacotes')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Outras entradas')).toBeNull();
+    expect(screen.getByText(/Devoluções no período: .*80,00/)).toBeInTheDocument();
   });
 
   it('trocar o período rápido: a resposta atrasada do período anterior não aparece', async () => {

@@ -28,7 +28,8 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/dialogs/Modal';
 import { COLOR_INK } from '@/theme/tokens';
 import { CLASSES_TOM, tomStatusAgendamento } from '@/utils/statusAgendamento';
-import { horaMin } from '@/utils/format';
+import { diaMes, horaMin } from '@/utils/format';
+import { confirmarFalta } from '@/features/agenda/confirmacoes';
 import { seloAgendamento } from '@/utils/seloPagamento';
 import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
@@ -140,7 +141,10 @@ export default function AgendaPage() {
     };
   }, [refetch]);
 
-  const updateStatus = async (id: string, status: 'concluido' | 'ausente') => {
+  const updateStatus = async (a: AppointmentModel, status: 'concluido' | 'ausente') => {
+    // Um toque errado marcava a falta e avisava a cliente (T-37).
+    if (status === 'ausente' && !(await confirmarFalta(t, a))) return;
+    const { id } = a;
     setUpdating(id);
     try {
       await appointmentsRepo.updateStatus(id, status);
@@ -209,7 +213,7 @@ export default function AgendaPage() {
                       atendo={isStaff && a.profissionalId === userId}
                       updating={updating === a.id}
                       onAbrir={() => navigate('/detalhes-agendamento', { state: { appointment: a } })}
-                      onStatus={(s) => updateStatus(a.id, s)}
+                      onStatus={(s) => updateStatus(a, s)}
                       onConfirmar={() => confirmarPresenca(a.id)}
                       onVerAvaliacao={setAvaliacao}
                     />
@@ -363,10 +367,17 @@ function LinhaAgendamento({
           {a.pacoteNome && <LinhaInfo icone={<Package />} texto={a.pacoteNome} />}
           <span className="mt-2 flex flex-wrap gap-1.5">
             <Selo className={CLASSES_TOM[tomStatusAgendamento(status)]}>{rotuloStatus(status, t)}</Selo>
+            {status === 'cancelado' && a.reembolsadoEm ? (
+              <Selo className="bg-primary/10 text-primary">{t('agendamentoDetalhe.devolvidoEm', { data: diaMes(a.reembolsadoEm) })}</Selo>
+            ) : (
+              status === 'cancelado' && a.reembolsoPendente && (
+                <Selo className="bg-soft-gold text-accent">{t('agendamentoDetalhe.devolucaoPendente')}</Selo>
+              )
+            )}
             {!cancelado && !concluido && a.presencaConfirmadaEm && (
               <Selo className="bg-primary/10 text-primary">{t('presenca.confirmada')}</Selo>
             )}
-            {selo && (
+            {selo && !a.reembolsadoEm && (
               <Selo className={selo.tipo === 'parcial' ? 'bg-soft-gold text-accent' : 'bg-primary/10 text-primary'}>
                 <BadgeCheck />
                 {selo.tipo === 'online'

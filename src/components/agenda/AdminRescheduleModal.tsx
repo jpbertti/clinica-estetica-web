@@ -18,6 +18,8 @@ interface Props {
 /** Reagendar pelo admin ou pela profissional: mesmo modal da cliente, avisando a cliente da troca. */
 export function AdminRescheduleModal({ appointment, actorId, onClose, onRescheduled }: Props) {
   const t = useT();
+  // Remarcar um cancelado faz o atendimento voltar como confirmado: diz antes (T-39).
+  const cancelado = appointment.status === 'cancelado';
 
   const confirmar = async (nova: Date) => {
     try {
@@ -76,6 +78,8 @@ export function AdminRescheduleModal({ appointment, actorId, onClose, onReschedu
       title={t('reagendar.adminTitle')}
       subtitle={`${t('reagendar.adminPickPrefix')}${appointment.clienteNome ?? t('reagendar.theClient')}.`}
       initialDate={new Date(appointment.dataHora)}
+      aviso={cancelado ? t(appointment.reembolsoPendente ? 'reagendar.voltaAValerDevolucao' : 'reagendar.voltaAValer') : undefined}
+      confirmLabel={cancelado ? t('reagendar.confirmReativar') : undefined}
       onClose={onClose}
       onConfirm={confirmar}
     />

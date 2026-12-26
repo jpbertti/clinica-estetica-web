@@ -33,6 +33,13 @@ describe('resultado do mês', () => {
     expect(r.resultado).toEqual({ mes: 1490 - 60 - 400 - 30 - 96 - 2840, anterior: 200 });
   });
 
+  it('taxas de cartão e Pix (T-33) saem do resultado', () => {
+    const r = montarResultado([L('receita_servicos', 1000, 500), L('taxas_pagamento', 35.5, 10)]);
+    expect(r.taxasPagamento).toEqual({ mes: 35.5, anterior: 10 });
+    expect(r.receitaLiquida).toEqual({ mes: 1000, anterior: 500 });
+    expect(r.resultado).toEqual({ mes: 964.5, anterior: 490 });
+  });
+
   it('linha que falta vale zero', () => {
     const r = montarResultado([L('receita_servicos', 100)]);
     expect(r.resultado).toEqual({ mes: 100, anterior: 0 });

@@ -16,7 +16,8 @@ import type { EstadoAgendamento } from '@/types/navegacao';
 import { faltasRepo } from '@/repositories/faltas';
 import { captureError } from '@/lib/monitoring';
 import { caminhoCancelamento, type PreviaCancelamento } from '@/features/faltas/cliente';
-import { ResumoTaxaCancelamento } from '@/features/faltas/AvisosReserva';
+import { jaPago } from '@/features/agenda/confirmacoes';
+import { AvisoDevolucao, ResumoTaxaCancelamento } from '@/features/faltas/AvisosReserva';
 
 export default function CancelarAgendamentoPage() {
   const navigate = useNavigate();
@@ -46,6 +47,8 @@ export default function CancelarAgendamentoPage() {
     };
   }, [agendamentoId]);
   const comTaxa = caminhoCancelamento(previa) === 'com_taxa';
+  // Sessão de pacote não tem pagamento próprio.
+  const volta = appointment?.pacoteContratadoId ? 0 : (previa?.devolver ?? 0);
 
   if (!appointment) {
     return (
@@ -71,17 +74,18 @@ export default function CancelarAgendamentoPage() {
     // Vai para a clínica com o cancelamento (T-26). "Outro" explicado: basta a explicação.
     const outro = reason === t('cancelarAgendamento.reason4');
     const motivo = [outro && comment.trim() ? '' : reason, comment.trim()].filter(Boolean).join(': ');
+    let devolver = 0;
     try {
       if (comTaxa) {
         const r = await faltasRepo.cancelarComTaxa(appointment.id, motivo);
-        if (r.devolver > 0) toast(t('faltas.cliente.canceladoDevolver', { valor: moeda(r.devolver) }));
+        devolver = r.devolver;
         if (r.aPagar > 0) toast(t('faltas.cliente.canceladoAPagar', { valor: moeda(r.aPagar) }));
       } else {
         const { reembolsoPendente } = await appointmentsRepo.cancelarComoCliente(appointment.id, motivo);
-        if (reembolsoPendente) toast(t('cancelarAgendamento.refundPending'));
+        if (reembolsoPendente) devolver = volta || jaPago(appointment);
       }
       // Os admins da clínica são avisados pelo banco (trg_notificar_evento_cliente).
-      navigate('/sucesso-cancelamento');
+      navigate('/sucesso-cancelamento', { state: { devolver } });
     } catch (e) {
       const key = clientApptErrorKey(e);
       setError(key ? t(key) : humanizeError(e, t('cancelarAgendamento.cancelError')));
@@ -126,6 +130,8 @@ export default function CancelarAgendamentoPage() {
                 </p>
               </div>
             </div>
+            {/* No prazo: o que volta para ela, antes de decidir (T-38). */}
+            {volta > 0 && !comTaxa && <AvisoDevolucao className="mt-4" valor={volta} />}
             {comTaxa && previa && <ResumoTaxaCancelamento className="mt-4" previa={previa} />}
           </section>
 

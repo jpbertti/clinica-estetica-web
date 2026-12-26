@@ -11,6 +11,7 @@ const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error:
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
 import { useAuth } from '@/stores/auth';
+import { ConfirmHost } from '@/components/dialogs/ConfirmDialog';
 import AdminCaixaPage from './AdminCaixaPage';
 
 type Linha = Record<string, unknown>;
@@ -58,6 +59,7 @@ function abrir() {
   return abrirTela(
     <QueryClientProvider client={qc}>
       <AdminCaixaPage />
+      <ConfirmHost />
     </QueryClientProvider>,
     { caminho: '/admin/caixa' },
   );
@@ -158,6 +160,50 @@ describe('caixa aberto', () => {
     await t.user.click(within(modal).getByRole('button', { name: 'Registrar' }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Sangria registrada.'));
     expect(contas[3]).toMatchObject({ categoria: 'sangria', tipo_conta: 'pagar', valor: 20, caixa_id: 'cx1', titulo: 'Sangria: Troco do banco' });
+  });
+
+  // T-67: sangria com um zero a mais passava direto, e não havia como desfazer.
+  it('sangria maior que o dinheiro da gaveta: pergunta antes; voltar não grava', async () => {
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Sangria' }));
+    const modal = await screen.findByRole('dialog');
+    await t.user.type(within(modal).getByLabelText('Valor'), '50000');
+    await t.user.type(within(modal).getByLabelText('Motivo'), 'Banco');
+    await t.user.click(within(modal).getByRole('button', { name: 'Registrar' }));
+    const pergunta = await screen.findByRole('dialog', { name: 'Retirar mais do que há na gaveta?' });
+    expect(reais(pergunta.textContent)).toContain('R$ 500,00, mas o dinheiro esperado na gaveta é R$ 120,00');
+    await t.user.click(within(pergunta).getByRole('button', { name: 'Voltar' }));
+    expect(contas).toHaveLength(3);
+    await t.user.click(within(modal).getByRole('button', { name: 'Registrar' }));
+    await t.user.click(await screen.findByRole('button', { name: 'Registrar assim' }));
+    await waitFor(() => expect(contas).toHaveLength(4));
+  });
+
+  it('sangria por Pix não sai da gaveta: não pergunta', async () => {
+    const t = abrir();
+    await t.user.click(await screen.findByRole('button', { name: 'Sangria' }));
+    const modal = await screen.findByRole('dialog');
+    await t.user.type(within(modal).getByLabelText('Valor'), '50000');
+    await t.user.type(within(modal).getByLabelText('Motivo'), 'Banco');
+    await t.user.selectOptions(within(modal).getByRole('combobox'), 'pix');
+    await t.user.click(within(modal).getByRole('button', { name: 'Registrar' }));
+    await waitFor(() => expect(contas).toHaveLength(4));
+  });
+
+  it('desfazer sangria: só na lista de sangrias, com confirmação', async () => {
+    const t = abrir();
+    await t.user.click((await screen.findByText('Saídas')).closest('button')!);
+    const saidas = await screen.findByRole('dialog');
+    expect(within(saidas).queryByRole('button', { name: 'Desfazer' })).toBeNull();
+    await t.user.click(within(saidas).getByRole('button', { name: /fechar/i }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await t.user.click((await screen.findByText('Sangrias')).closest('button')!);
+    await t.user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desfazer' }));
+    const pergunta = await screen.findByRole('dialog', { name: 'Desfazer esta sangria?' });
+    expect(sb.de('rpc:desfazer_sangria')).toHaveLength(0);
+    await t.user.click(within(pergunta).getByRole('button', { name: 'Desfazer' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Sangria desfeita.'));
+    expect(arg(sb.de('rpc:desfazer_sangria')[0], 'rpc')).toEqual({ p_conta: '3' });
   });
 
   it('fechar: mostra a falta quando o contado é menor e grava o valor contado', async () => {

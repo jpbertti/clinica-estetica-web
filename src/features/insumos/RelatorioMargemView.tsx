@@ -35,6 +35,12 @@ export function RelatorioMargemView({ relatorio, cortado }: { relatorio: Relator
         ]}
       />
 
+      {r.aReceber > 0 && (
+        <p className="num -mt-5 text-sm text-ink-muted" role="note">
+          {t('insumos.margem.recebidoNota', { recebido: moeda(r.recebido), falta: moeda(r.aReceber) })}
+        </p>
+      )}
+
       <Secao eyebrow={t('insumos.margem.eyebrow')} titulo={t('insumos.margem.porServico')}>
         <ul className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
           {r.porServico.map((s) => (
@@ -48,6 +54,7 @@ export function RelatorioMargemView({ relatorio, cortado }: { relatorio: Relator
                 </p>
                 <p className="num text-xs text-ink-muted">
                   {t('insumos.margem.porAtendimento', { valor: moeda(s.custoPorAtendimento) })}
+                  {s.aReceber > 0 && ` · ${t('insumos.margem.faltaReceber', { valor: moeda(s.aReceber) })}`}
                 </p>
               </div>
               <div className="shrink-0 text-right">

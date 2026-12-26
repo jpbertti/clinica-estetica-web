@@ -25,6 +25,9 @@ export function montarResultado(linhas: LinhaResultado[]) {
   const receitaLiquida = menos(receitaBruta, estornos);
   const custoProdutos = de('custo_produtos');
   const comissoes = de('comissoes');
+  // O que a maquininha ou o banco desconta do que entrou no balcão (percentual
+  // cadastrado em Taxas, gravado no lançamento na hora do pagamento).
+  const taxasPagamento = de('taxas_pagamento');
   // Estoque de insumos (11.4): o que os atendimentos do mês gastaram (pela data
   // do atendimento) e as perdas dos ajustes. A compra lançada pela entrada não
   // entra nas despesas (o banco tira), para não contar duas vezes.
@@ -38,10 +41,10 @@ export function montarResultado(linhas: LinhaResultado[]) {
     .sort((a, b) => b.mes - a.mes || b.anterior - a.anterior);
   const despesas = despesasPorCategoria.reduce<Par>((s, d) => mais(s, d), ZERO);
 
-  const resultado = [custoProdutos, custoInsumos, perdasInsumos, comissoes, despesas].reduce(menos, receitaLiquida);
+  const resultado = [taxasPagamento, custoProdutos, custoInsumos, perdasInsumos, comissoes, despesas].reduce(menos, receitaLiquida);
   return {
-    receitas, receitaBruta, estornos, receitaLiquida, custoProdutos, custoInsumos, perdasInsumos, comissoes,
-    despesasPorCategoria, despesas, resultado,
+    receitas, receitaBruta, estornos, receitaLiquida, taxasPagamento, custoProdutos, custoInsumos, perdasInsumos,
+    comissoes, despesasPorCategoria, despesas, resultado,
   };
 }
 

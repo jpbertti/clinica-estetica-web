@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { abrirTela } from '@/test/tela';
 
 vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabaseMock')).sb.cliente }));
-const repo = vi.hoisted(() => ({ listAgendamentos: vi.fn(), listVendasProdutos: vi.fn(), listAvaliacoes: vi.fn() }));
+const repo = vi.hoisted(() => ({ listAgendamentos: vi.fn(), listEntradas: vi.fn(), listAvaliacoes: vi.fn() }));
 vi.mock('@/repositories/dashboard', () => ({ dashboardRepo: repo }));
 const sat = vi.hoisted(() => ({ resumo: vi.fn(), paraRetornar: vi.fn(), resolver: vi.fn(), linkGoogle: vi.fn() }));
 vi.mock('@/repositories/satisfacao', () => ({ satisfacaoRepo: sat }));
@@ -31,11 +31,11 @@ beforeEach(() => {
 
 describe('detalhe do painel', () => {
   it('faturamento: cliente e produto em Playfair verde, valor em tinta', async () => {
-    repo.listAgendamentos.mockResolvedValue([
-      { id: 'a1', cliente: { nome_completo: 'Maria Lima' }, servico: { nome: 'Peeling químico' }, data_pagamento: '2026-12-03T15:00:00Z', valor_total: 300 },
-    ]);
-    repo.listVendasProdutos.mockResolvedValue([
-      { id: 'v1', titulo: 'Venda: Sérum vitamina C', cliente: { nome_completo: 'Joana Reis' }, data_pagamento: '2026-12-04T15:00:00Z', valor: 129.9 },
+    repo.listEntradas.mockResolvedValue([
+      { id: 'a1', tipo: 'servicos', titulo: 'Atendimento: Peeling químico', cliente: { nome_completo: 'Maria Lima' }, data_pagamento: '2026-12-03T15:00:00Z', valor: 300 },
+      { id: 'p1', tipo: 'pacotes', titulo: 'Pacote: 5 sessões', cliente: { nome_completo: 'Carla Dias' }, data_pagamento: '2026-12-04T15:00:00Z', valor: 900 },
+      { id: 'e1', tipo: 'estornos', titulo: 'Reembolso: Limpeza', cliente: { nome_completo: 'Bia Souza' }, data_pagamento: '2026-12-04T15:00:00Z', valor: 80 },
+      { id: 'v1', tipo: 'produtos', titulo: 'Venda: Sérum vitamina C', cliente: { nome_completo: 'Joana Reis' }, data_pagamento: '2026-12-04T15:00:00Z', valor: 129.9 },
     ]);
     abrir('fat_total');
     expect(await screen.findByText('Maria Lima')).toHaveClass('font-display', 'font-bold', 'text-primary');
@@ -44,6 +44,22 @@ describe('detalhe do painel', () => {
     expect(within(linha).getByText(/300,00/)).toHaveClass('num', 'text-ink');
     expect(screen.getByText('Produtos')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Produtos vendidos' })).toBeInTheDocument();
+    expect(screen.getByText('Peeling químico')).toBeInTheDocument();
+    // T-34: pacotes entram no total; devoluções aparecem, sem descontar.
+    expect(screen.getByRole('heading', { name: 'Pacotes' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Estornos' })).toBeInTheDocument();
+    expect(screen.getByText(/1\.329,90/)).toBeInTheDocument();
+  });
+
+  it('faturamento de pacotes lista só os pacotes', async () => {
+    repo.listEntradas.mockResolvedValue([
+      { id: 'p1', tipo: 'pacotes', titulo: 'Pacote: 5 sessões', cliente: { nome_completo: 'Carla Dias' }, valor: 900 },
+      { id: 'a1', tipo: 'servicos', titulo: 'Atendimento: Peeling', cliente: { nome_completo: 'Maria Lima' }, valor: 300 },
+    ]);
+    abrir('fat_pacotes');
+    expect(await screen.findByText('Carla Dias')).toBeInTheDocument();
+    expect(screen.getByText('5 sessões')).toBeInTheDocument();
+    expect(screen.queryByText('Maria Lima')).toBeNull();
   });
 
   it('atendimentos: confirmado em verde, concluído em azul', async () => {

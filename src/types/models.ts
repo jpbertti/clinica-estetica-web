@@ -317,8 +317,10 @@ export interface AppointmentModel {
   dataPagamento?: string | null;
   caixaId?: string | null;
   valorComissao?: number | null;
-  /** Cliente cancelou depois de pagar: a clínica precisa reembolsar. */
+  /** Cancelado depois de pago: a clínica precisa reembolsar. */
   reembolsoPendente?: boolean;
+  /** Quando a clínica registrou a devolução do atendimento cancelado (T-38). */
+  reembolsadoEm?: string | null;
   /** Por que a cliente cancelou pelo app, nas palavras dela (T-26). */
   motivoCancelamento?: string | null;
   /** Presença confirmada (item 13.6): quando e por quem; só o servidor grava. */

@@ -249,7 +249,7 @@ export default function AdminDashboardPage() {
         <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
           <div className="contents lg:flex lg:flex-col lg:gap-8">
             <div className="order-1 flex flex-col gap-3">
-              {/* Faturamento: um cartão só, total em cima e as duas partes embaixo */}
+              {/* Faturamento: um cartão só, total em cima e as partes embaixo */}
               <div className="surface-dark concentric rounded-2xl p-2 shadow-card">
                 <button
                   type="button"
@@ -264,6 +264,13 @@ export default function AdminDashboardPage() {
                 <div className="grid grid-cols-2 border-t border-white/10 pt-1">
                   <RevenuePart label={t('navegacao.servicos')} value={moeda(stats?.faturamentoProcedimentos ?? 0)} onClick={() => goDetail('fat_procedimentos')} />
                   <RevenuePart label={t('painel.products')} value={moeda(stats?.faturamentoProdutos ?? 0)} onClick={() => goDetail('fat_produtos')} />
+                  {/* Pacotes e outras entradas só aparecem quando houve. */}
+                  {!!stats?.faturamentoPacotes && (
+                    <RevenuePart label={t('financeiro.res.receita_pacotes')} value={moeda(stats.faturamentoPacotes)} onClick={() => goDetail('fat_pacotes')} />
+                  )}
+                  {!!stats?.faturamentoOutras && (
+                    <RevenuePart label={t('financeiro.res.receita_outras')} value={moeda(stats.faturamentoOutras)} onClick={() => goDetail('fat_outras')} />
+                  )}
                 </div>
               </div>
 

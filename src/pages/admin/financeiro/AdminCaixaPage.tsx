@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { PixIcon } from '@/components/icons/MarcaIcons';
 import { humanizeError } from '@/lib/errors';
+import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { errosSangria } from '@/utils/validacao';
 import type { ContaCaixa } from '@/repositories/caixa';
 import { focarPrimeiroErro } from '@/lib/focarErro';
@@ -144,6 +145,15 @@ export default function AdminCaixaPage() {
           stats={stats}
           saldoEsperado={saldoEsperado}
           onSangria={() => setOpenModal('sangria')}
+          onDesfazerSangria={async (contaId) => {
+            try {
+              await caixaRepo.desfazerSangria(contaId);
+              toast.success(t('caixa.sangriaDesfeita'));
+              await load();
+            } catch (e) {
+              toast.error(humanizeError(e, t('caixa.sangriaDesfazerErro')));
+            }
+          }}
           onClose={() => setOpenModal('close')}
         />
       )}
@@ -166,6 +176,7 @@ export default function AdminCaixaPage() {
 
       <SangriaModal
         open={openModal === 'sangria'}
+        saldoEsperado={saldoEsperado}
         onClose={() => setOpenModal(null)}
         onConfirm={async (input) => {
           if (!userId || !caixa || !clinicaAtivaId) return;
@@ -240,12 +251,14 @@ function OpenState({
   stats,
   saldoEsperado,
   onSangria,
+  onDesfazerSangria,
   onClose,
 }: {
   caixa: CaixaModel;
   stats: CaixaDetailedStats | null;
   saldoEsperado: number;
   onSangria: () => void;
+  onDesfazerSangria: (contaId: string) => Promise<void>;
   onClose: () => void;
 }) {
   const t = useT();
@@ -292,6 +305,17 @@ function OpenState({
       movimentacoes: t('caixa.allTransactions'),
     }[detail.kind];
   })();
+
+  const desfazer = async (r: TxRow) => {
+    const ok = await confirmar({
+      title: t('caixa.sangriaDesfazerTitulo'),
+      message: t('caixa.sangriaDesfazerMsg', { valor: moeda(r.valor) }),
+      confirmLabel: t('caixa.sangriaDesfazer'),
+      cancelLabel: t('comum.voltar'),
+      variant: 'danger',
+    });
+    if (ok) await onDesfazerSangria(r.id);
+  };
 
   const formas = stats ? Object.entries(stats.porMeioPagamento).filter(([, v]) => v.valorTotal > 0 || v.transacoes.length > 0) : [];
   const nMov = stats?.numMovimentacoes ?? 0;
@@ -390,6 +414,7 @@ function OpenState({
         title={detailTitle}
         icon={detail ? ICONE_DETALHE[detail.kind] : undefined}
         rows={detailRows}
+        onDesfazer={detail?.kind === 'sangrias' ? desfazer : undefined}
         onClose={() => setDetail(null)}
       />
     </div>
@@ -401,6 +426,7 @@ function DetailModal({
   title,
   icon,
   rows,
+  onDesfazer,
   onClose,
 }: {
   open: boolean;
@@ -408,6 +434,8 @@ function DetailModal({
   /** Sem ícone próprio (todas as movimentações, por forma), fica a carteira. */
   icon?: React.ReactNode;
   rows: TxRow[];
+  /** Só na lista de sangrias: tira a retirada registrada por engano. */
+  onDesfazer?: (r: TxRow) => Promise<void>;
   onClose: () => void;
 }) {
   const t = useT();
@@ -452,6 +480,11 @@ function DetailModal({
                   {r.meio ? formaLabel(t, r.meio) : t('comum.naoInformado')}
                   {r.quando ? ` · ${dataHoraBR(r.quando)}` : ''}
                 </p>
+                {onDesfazer && (
+                  <button type="button" onClick={() => void onDesfazer(r)} className="link-action min-h-10 text-sm">
+                    {t('caixa.sangriaDesfazer')}
+                  </button>
+                )}
               </div>
               <p
                 className={cn(
@@ -563,10 +596,13 @@ function OpenCaixaModal({
 
 function SangriaModal({
   open,
+  saldoEsperado,
   onClose,
   onConfirm,
 }: {
   open: boolean;
+  /** Dinheiro que deveria estar na gaveta. */
+  saldoEsperado: number;
   onClose: () => void;
   onConfirm: (input: { valor: number; motivo: string; meio: string }) => Promise<void>;
 }) {
@@ -605,6 +641,17 @@ function SangriaModal({
               const novos = errosSangria({ valor, motivo });
               setErros(novos);
               if (Object.keys(novos).length) return focarPrimeiroErro();
+              // Mais do que o sistema espera na gaveta: pode ser erro de digitação (T-67).
+              if (meio === 'dinheiro' && valor > saldoEsperado + 0.004) {
+                const ok = await confirmar({
+                  title: t('caixa.sangriaMaiorTitulo'),
+                  message: t('caixa.sangriaMaiorMsg', { valor: moeda(valor), esperado: moeda(saldoEsperado) }),
+                  confirmLabel: t('caixa.sangriaMaiorConfirmar'),
+                  cancelLabel: t('comum.voltar'),
+                  variant: 'danger',
+                });
+                if (!ok) return;
+              }
               setSaving(true);
               try {
                 await onConfirm({ valor, motivo: motivo.trim(), meio });
