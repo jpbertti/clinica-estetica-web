@@ -30,6 +30,7 @@ vi.mock('@/stores/auth', () => ({
   }),
 }));
 
+import { esquecerVolta, guardarVolta, lerVolta } from '@/lib/voltaDepois';
 import { RouteGuard } from './guards';
 
 function Onde() {
@@ -62,6 +63,7 @@ function logado(tipo: Tipo, extra: Partial<FakeAuth> = {}) {
 }
 
 beforeEach(() => {
+  esquecerVolta();
   auth = { ready: true, isAuthenticated: false, recoveryMode: false, tipo: null, clinicas: 0, clinicaAtivaId: null };
 });
 
@@ -69,6 +71,20 @@ describe('RouteGuard', () => {
   it('não mostra nada enquanto a sessão não carregou', () => {
     auth.ready = false;
     expect(abrir('/admin')).toBeNull();
+  });
+
+  it('cliente que entrou no meio da reserva volta para ela, uma vez só (T-31)', () => {
+    logado('cliente');
+    guardarVolta({ from: '/c/bella/agendamento' });
+    expect(abrir('/login')).toBe('/c/bella/agendamento');
+    expect(lerVolta()).toBeNull();
+    expect(abrir('/login')).toBe('/clinicas');
+  });
+
+  it('a equipe segue para a própria área, mesmo com uma reserva guardada', () => {
+    logado('admin');
+    guardarVolta({ from: '/c/bella/agendamento' });
+    expect(abrir('/login')).toBe('/admin');
   });
 
   it('visitante em área logada vai para o login', () => {

@@ -39,7 +39,8 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
   - fotos antes e depois em armazenamento privado, com o botão **Comparar** (duas fotos de qualquer data, lado a lado). As fotos do atendimento aparecem também na tela da evolução;
   - aba **Linha do tempo**: anamneses, termos, evoluções (com os adendos) e fotos em ordem de data, separadas por mês e com filtro por tipo;
   - aba **Acessos**, que mostra quem abriu ou mudou o prontuário.
-- Serviços, pacotes, promoções, produtos e estoque (nunca fica negativo), além dos profissionais com comissão.
+- Serviços, pacotes, promoções, produtos e estoque (nunca fica negativo), além dos profissionais com comissão. O admin que também atende entra na equipe com a própria conta.
+- "Sua página" no painel e nas configurações: link público, WhatsApp e QR code, e se já recebe reservas ou o que falta.
 - Retornos (`/admin/retornos`):
   - cada serviço pode ter um retorno recomendado, de 7 a 730 dias;
   - aba "Retornos do mês", com atrasados, vencendo e agendados, e aba "Clientes sumidas" (60, 90 ou 180 dias sem vir);
@@ -56,7 +57,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Assinatura do Lembrê (`/admin/assinatura`): plano, ciclo, troca de plano com cálculo proporcional, cupom de desconto e faturas.
 
 ### Super admin
-- Painel, clínicas (cadastro e membros), clientes, mensalidades e cupons.
+- Painel, clínicas (cadastro com teste grátis e membros), clientes, mensalidades e cupons.
 
 ### Entrada e páginas públicas
 - Landing (`/`), cadastro de cliente e cadastro de clínica em 4 passos.

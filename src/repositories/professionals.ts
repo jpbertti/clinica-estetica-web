@@ -9,7 +9,7 @@ type DadosInternos = Database['public']['Functions']['perfis_dados_internos']['R
 /** Perfil como chega das consultas: colunas públicas, às vezes com os dados internos. */
 type PerfilLinha = Pick<Tables<'perfis'>, 'id' | 'nome_completo' | 'tipo'> &
   Partial<Omit<Tables<'perfis'>, 'id' | 'nome_completo' | 'tipo'>> &
-  Partial<DadosInternos>;
+  Partial<DadosInternos> & { atende?: boolean };
 
 /** Horários de um dia da semana, como estão no banco. */
 export type HorarioClinicaRow = Tables<'horarios_clinica'>;
@@ -38,6 +38,7 @@ const mapProfessional = (row: PerfilLinha): ProfessionalModel => ({
   comissaoAgendamentosPercentual: row.comissao_agendamentos_percentual,
   observacoesInternas: row.observacoes_internas,
   ativo: row.ativo ?? true,
+  atende: row.atende,
 });
 
 const isoDate = (d: Date) => {
@@ -102,8 +103,8 @@ function diferenca(antes: Iterable<string>, depois: Iterable<string>) {
 export const professionalsRepo = {
   /**
    * Lista profissionais/admins de UMA clínica via `profissional_clinicas`.
-   * Quando `excludeAdmins=true` (padrão), retorna apenas papel='profissional'.
-   * Quando false, inclui também 'admin' e 'parceiro'.
+   * Quando `excludeAdmins=true` (padrão), retorna só quem atende: papel
+   * 'profissional' e o admin marcado como `atende` (T-52). Quando false, inclui também 'admin' e 'parceiro'.
    * Por padrão exclui quem está desativado na clínica (vínculo `ativo=false`)
    * e contas encerradas (perfil `ativo=false`). Passe `includeInactive=true`
    * na tela de gestão, que mostra os desativados para reativar.
@@ -113,16 +114,17 @@ export const professionalsRepo = {
     excludeAdmins = true,
     includeInactive = false,
   ): Promise<ProfessionalModel[]> {
-    const papeis = excludeAdmins ? ['profissional'] : ['profissional', 'admin', 'parceiro'];
     let consulta = supabase
       .from('profissional_clinicas')
-      .select(`papel, ativo, profissional:perfis!profissional_id(${PERFIL_COLS})`)
+      .select(`papel, ativo, atende, profissional:perfis!profissional_id(${PERFIL_COLS})`)
       .eq('clinica_id', clinicaId);
     if (!includeInactive) consulta = consulta.eq('ativo', true);
-    const data = await unwrap(consulta.in('papel', papeis));
+    const data = await unwrap(
+      excludeAdmins ? consulta.or('papel.eq.profissional,atende.is.true') : consulta.in('papel', ['profissional', 'admin', 'parceiro']),
+    );
     // Ativo = conta ativa e vínculo ativo nesta clínica.
     const perfis = (data ?? []).flatMap((r) =>
-      r.profissional ? [{ ...r.profissional, ativo: r.ativo !== false && r.profissional.ativo !== false }] : [],
+      r.profissional ? [{ ...r.profissional, ativo: r.ativo !== false && r.profissional.ativo !== false, atende: r.papel === 'profissional' || r.atende === true }] : [],
     );
     const rows = await comInternos(perfis, clinicaId);
     const list = rows
@@ -432,6 +434,26 @@ export const professionalsRepo = {
       .eq('papel', 'admin')
       .eq('ativo', true));
     return (data ?? []).map((r) => r.profissional_id);
+  },
+
+  /** Esta pessoa é admin desta clínica e ainda não atende? (T-52) */
+  async adminSemAtender(profId: string, clinicaId: string): Promise<boolean> {
+    const data = await unwrap(supabase
+      .from('profissional_clinicas')
+      .select('papel, ativo, atende')
+      .eq('profissional_id', profId)
+      .eq('clinica_id', clinicaId)
+      .maybeSingle());
+    return !!data && data.papel === 'admin' && data.ativo && !data.atende;
+  },
+
+  /** Admin que passa a atender (o banco já liga os serviços) ou deixa de atender (sai da reserva). */
+  async definirAtende(profId: string, clinicaId: string, atende: boolean): Promise<void> {
+    await unwrap(supabase
+      .from('profissional_clinicas')
+      .update({ atende })
+      .eq('profissional_id', profId)
+      .eq('clinica_id', clinicaId));
   },
 
   /** Permissões granulares do profissional nesta clínica (mapa de flags). */

@@ -86,7 +86,7 @@ SELECT pg_temp.ok('B1 clínica em uso: serviço e profissional prontos',
     (SELECT (r->>'servico')::boolean AND (r->>'profissional')::boolean FROM public.clinica_primeiros_passos(pg_temp.id('c1')) r));
 SELECT pg_temp.ok('B2 clínica nova: nada pronto (o admin não conta como profissional)',
     public.clinica_primeiros_passos(pg_temp.id('nova'))
-      = '{"servico":false,"profissional":false,"horario":false,"pagamento":false,"identidade":false}'::jsonb,
+      @> '{"servico":false,"profissional":false,"horario":false,"pagamento":false,"identidade":false,"ligado":false,"pronta":false,"sem_profissional":0,"ligar_a":null}'::jsonb,
     public.clinica_primeiros_passos(pg_temp.id('nova'))::text);
 
 SELECT pg_temp.como('com');

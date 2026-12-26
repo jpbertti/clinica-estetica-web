@@ -222,7 +222,7 @@ export default function AdminAssinaturaPage() {
                   )}
                   <div className="mt-4 grid grid-cols-2 gap-4 border-t border-divider pt-4">
                     <ItemDado
-                      rotulo={assinatura.status === 'trial' ? t('assinar.firstCharge') : assinatura.status === 'cancelada' ? t('assinar.accessUntil') : t('assinar.nextCharge')}
+                      rotulo={assinatura.status === 'trial' ? t('assinar.firstCharge') : assinatura.status === 'cancelada' || assinatura.parcelado ? t('assinar.accessUntil') : t('assinar.nextCharge')}
                       valor={data_(assinatura.status === 'trial' ? assinatura.trialAte : assinatura.proximoVencimento) || t('assinar.noDate')}
                     />
                     <ItemDado rotulo={t('assinar.payMethod')} valor={formaTexto} />
@@ -276,7 +276,9 @@ export default function AdminAssinaturaPage() {
                 <p className="num truncate font-semibold text-primary">{formaTexto}</p>
                 <p className="text-sm text-ink-muted">
                   {assinatura?.formaPagamento === 'cartao'
-                    ? assinatura.cardLast4
+                    ? assinatura.parcelado
+                      ? t('assinar.cardParcelado')
+                      : assinatura.cardLast4
                       ? t('assinar.cardAuto')
                       : t('assinar.cardPending')
                     : assinatura?.formaPagamento

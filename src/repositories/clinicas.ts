@@ -197,6 +197,11 @@ export const clinicasRepo = {
     return mapClinica(data);
   },
 
+  /** Super admin: teste grátis da clínica que ainda não tem assinatura (T-16). Devolve até quando vai. */
+  async iniciarTeste(clinicaId: string, planoId: string, dias: number): Promise<string> {
+    return unwrap(supabase.rpc('super_iniciar_teste', { p_clinica: clinicaId, p_plano: planoId, p_dias: dias }));
+  },
+
   async update(id: string, input: Partial<ClinicaModel>) {
     const payload: TablesUpdate<'clinicas'> = {};
     if (input.nomeComercial !== undefined) payload.nome_comercial = input.nomeComercial;

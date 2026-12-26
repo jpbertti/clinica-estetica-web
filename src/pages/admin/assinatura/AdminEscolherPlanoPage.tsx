@@ -132,7 +132,9 @@ export default function AdminEscolherPlanoPage() {
         ? Math.round(total * (Number(cupomInfo.valor) / 100) * 100) / 100
         : Math.min(Number(cupomInfo.valor), total)
       : 0;
-  const maxParcelas = forma === 'cartao' && ciclo !== 'mensal' ? MESES[ciclo] : 1;
+  const trialFuturo = assinatura?.status === 'trial' && !!assinatura.trialAte && new Date(assinatura.trialAte).getTime() > Date.now();
+  // No teste grátis nada é cobrado agora, e a assinatura fica recorrente: não há o que parcelar.
+  const maxParcelas = forma === 'cartao' && ciclo !== 'mensal' && !trialFuturo ? MESES[ciclo] : 1;
   const parcelasSel = Math.min(parcelas, maxParcelas);
   const mesmoPlano = !!assinatura && planoId === assinatura.planoId && ciclo === assinatura.ciclo;
   const data_ = (iso: string | null) => fmtData(iso, lang);
@@ -142,7 +144,6 @@ export default function AdminEscolherPlanoPage() {
   if (isLoading || !data) return <Loading />;
 
   // ---------- quando vale e quando cobra ----------
-  const trialFuturo = assinatura?.status === 'trial' && !!assinatura.trialAte && new Date(assinatura.trialAte).getTime() > Date.now();
   const quandoTroca = (): string => {
     if (!previa) return t('assinar.whenCalculating');
     if (!previa.ok) return previa.message ?? t('assinatura.error');
@@ -161,7 +162,9 @@ export default function AdminEscolherPlanoPage() {
       : forma === 'cartao'
       ? trialFuturo
         ? t('assinar.whenTrialCard', { data: data_(assinatura!.trialAte) })
-        : t('assinar.whenCardNow')
+        : parcelasSel > 1
+          ? t('assinar.whenParcelado', { n: parcelasSel })
+          : t('assinar.whenCardNow')
       : t('assinar.whenInvoice');
 
   // ---------- navegação ----------
@@ -430,7 +433,7 @@ export default function AdminEscolherPlanoPage() {
                 {pagaHoje && mudarForma && forma !== 'cartao' && (
                   <p className="text-sm text-ink-muted">{t('assinar.manualBody')}</p>
                 )}
-                {forma === 'cartao' && ciclo !== 'mensal' && total != null && !(pagaHoje && mudarForma) && (
+                {maxParcelas > 1 && total != null && !(pagaHoje && mudarForma) && (
                   <div className="mt-4">
                     <label className="label" htmlFor="parcelas">{t('assinar.installments')}</label>
                     <select id="parcelas" className="input-field" value={parcelasSel} onChange={(e) => setParcelas(parseInt(e.target.value, 10))}>

@@ -33,6 +33,7 @@ export type DepsCadastro = {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const VERSAO_RE = /^\d{4}-\d{2}-\d{2}$/;
+const CICLOS = ['mensal', 'semestral', 'anual'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Texto aparado e limitado; vazio vira null. */
@@ -86,6 +87,7 @@ export async function cadastrarClinica(req: Request, deps: DepsCadastro): Promis
     return fail('invalid_slug', 'Slug inválido. Use de 3 a 60 letras minúsculas, números e hífens.');
   }
   if (!UUID_RE.test(planoId)) return fail('invalid_plan', 'Plano selecionado inválido.');
+  const ciclo = CICLOS.find((c) => c === body?.ciclo) ?? null;
   const aceiteVersao = texto(body?.aceiteVersao, 10) ?? '';
   if (!VERSAO_RE.test(aceiteVersao)) {
     return fail('aceite_obrigatorio', 'Aceite os Termos de Uso para clínicas e o Acordo de Tratamento de Dados.');
@@ -141,6 +143,18 @@ export async function cadastrarClinica(req: Request, deps: DepsCadastro): Promis
   ].map((a) => ({ ...a, user_id: data?.user_id ?? null, email, contexto: 'cadastro_clinica', user_agent: userAgent }));
   const { error: errAceite } = await svc.from('consentimentos').insert(aceites);
   if (errAceite) console.error('aceites do cadastro', data?.clinica_id, errAceite.message);
+
+  // Ciclo escolhido e WhatsApp da página (T-53). Se falhar, a dona ainda escolhe
+  // o ciclo ao assinar e preenche o WhatsApp em Dados da clínica.
+  const whatsapp = texto(body?.ownerTelefone, 20);
+  if (data?.clinica_id) {
+    const erros = await Promise.all([
+      ciclo ? svc.from('assinaturas_clinicas').update({ ciclo }).eq('clinica_id', data.clinica_id) : null,
+      whatsapp ? svc.from('clinicas').update({ whatsapp }).eq('id', data.clinica_id) : null,
+      whatsapp ? svc.from('configuracoes_clinica').update({ whatsapp }).eq('clinica_id', data.clinica_id) : null,
+    ]);
+    for (const r of erros) if (r?.error) console.error('ciclo e WhatsApp do cadastro', data.clinica_id, r.error.message);
+  }
 
   // Endereço completo (o resto da clínica veio no register_clinic_owner).
   const endereco = texto(body?.clinicaEndereco, 300);

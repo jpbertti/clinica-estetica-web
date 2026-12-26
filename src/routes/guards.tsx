@@ -1,7 +1,8 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useAuth } from '@/stores/auth';
 import { avisoDaBusca } from '@/features/avisos/avisos';
+import { esquecerVolta, lerVolta } from '@/lib/voltaDepois';
 
 /**
  * Multi-clínica route guard.
@@ -35,6 +36,12 @@ export function RouteGuard({ children }: { children: ReactNode }) {
   } = useAuth();
   const location = useLocation();
   const path = location.pathname;
+
+  // Chegou ao ponto da reserva em que parou para entrar ou criar a conta (T-31):
+  // o destino guardado já serviu.
+  useEffect(() => {
+    if (isAuthenticated && lerVolta()?.from === path) esquecerVolta();
+  }, [isAuthenticated, path]);
 
   if (!ready) return null;
 
@@ -95,6 +102,10 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     if (path === '/inicio') {
       return <Navigate to={sa || admin || prof ? homeForRole() : '/agenda'} replace />;
     }
+
+    // O link que confirma o e-mail já abre com a cliente dentro da conta.
+    const volta = !sa && !admin && !prof && (path === '/' || isAuthRoute) && path !== '/redefinir-senha' ? lerVolta() : null;
+    if (volta) return <Navigate to={volta.from} state={volta.fromState} replace />;
 
     // Redirect from auth routes when already logged in
     if (isAuthRoute && path !== '/redefinir-senha') {

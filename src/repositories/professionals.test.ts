@@ -38,7 +38,8 @@ describe('equipe da clínica', () => {
     const lista = await repo.list('c1');
     expect(lista.map((p) => p.nomeCompleto)).toEqual(['Ana', 'Bia']);
     expect(lista[0].comissaoAgendamentosPercentual).toBe(40);
-    expect(chamou(sb.de('profissional_clinicas')[0], 'in', 'papel', ['profissional'])).toBe(true);
+    // Quem atende: profissional ou admin marcado (T-52).
+    expect(chamou(sb.de('profissional_clinicas')[0], 'or', 'papel.eq.profissional,atende.is.true')).toBe(true);
     expect(eq(sb.de('profissional_clinicas')[0], 'ativo')).toBe(true);
     // Dados internos são os do vínculo com ESTA clínica (auditoria 12/12, V3).
     expect(arg(sb.de('rpc:perfis_dados_internos')[0], 'rpc')).toEqual({ p_ids: ['p2', 'p1', 'p3'], p_clinica: 'c1' });

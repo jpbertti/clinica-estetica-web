@@ -289,6 +289,7 @@ export default function CadastroClinicaPage() {
       focarPrimeiroErro();
       return;
     }
+    if (step === 3) setPlanSkipped(false); // continuou com um plano marcado: é uma escolha
     setStep((step + 1) as Step);
   };
 
@@ -356,6 +357,7 @@ export default function CadastroClinicaPage() {
         clinicaNumero: clinicaNumero.trim(),
         clinicaBairro: clinicaBairro.trim(),
         planoId,
+        ciclo: planSkipped ? undefined : cycle,
         captchaToken: captcha.usar() ?? null,
         aceiteVersao: VERSAO_TERMOS_CLINICA,
         privacidadeVersao: CONSENT_VERSION,
@@ -492,6 +494,7 @@ export default function CadastroClinicaPage() {
                   }}
                   leftIcon={<Phone className="h-4 w-4" />}
                   placeholder="(11) 98765-4321"
+                  hint={t('cadastroClinica.phoneHint')}
                   error={errors.ownerTelefone}
                 />
               </div>

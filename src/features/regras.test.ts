@@ -171,6 +171,27 @@ describe('mensalidades (super admin)', () => {
     expect(totaisDoMes(linhas)).toEqual({ recebido: 199, aberto: 299, vencido: 99, pagas: 1, abertas: 1, vencidas: 1, semCobranca: 2 });
   });
 
+  it('várias cobranças no mês: soma todas e mostra a mais urgente (T-17)', () => {
+    const c = {
+      id: 'c',
+      nome: 'Alfa',
+      statusAssinatura: 'ativa',
+      faturas: [
+        fatura({ id: 'paga', status: 'pago', valor: 199 }),
+        fatura({ id: 'vencida', vencimento: '2026-11-01', valor: 50 }),
+        fatura({ id: 'cancelada', status: 'cancelado', valor: 999 }),
+        // Cobrança avulsa sem vencimento: vale o mês em que foi paga.
+        fatura({ id: 'avulsa', status: 'pago', vencimento: null, pagoEm: '2026-11-03', valor: 10 }),
+      ],
+    } as MensalidadeClinica;
+    const [linha] = linhasDoMes([c], '2026-11');
+    expect(linha.situacao).toBe('vencido');
+    expect(linha.fatura?.id).toBe('vencida');
+    expect(linha.faturas).toHaveLength(4);
+    expect(linha.valor).toBe(259);
+    expect(totaisDoMes([linha])).toEqual({ recebido: 209, aberto: 0, vencido: 50, pagas: 0, abertas: 0, vencidas: 1, semCobranca: 0 });
+  });
+
   it('WhatsApp: põe o 55 só em número nacional', () => {
     expect(linkWhatsApp('(11) 98888-7777')).toBe('https://wa.me/5511988887777');
     expect(linkWhatsApp('+55 11 98888-7777')).toBe('https://wa.me/5511988887777');

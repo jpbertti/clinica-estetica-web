@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Cake, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { mascaraTelefone } from '@/utils/format';
@@ -15,12 +15,16 @@ import { humanizeError } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { hojeLocal, NASCIMENTO_MIN, nascimentoValido } from '@/features/aniversarios/nascimento';
 import { focarPrimeiroErro } from '@/lib/focarErro';
+import { guardarVolta } from '@/lib/voltaDepois';
+import type { EstadoLogin } from '@/types/navegacao';
 
 type Campo = 'nome' | 'telefone' | 'nascimento' | 'email' | 'senha' | 'aceite';
 type Erros = Partial<Record<Campo, string>>;
 
 export default function CadastroPage() {
   const navigate = useNavigate();
+  // Veio do meio de uma reserva: volta para lá depois de criar a conta e entrar (T-31).
+  const volta = useLocation().state as EstadoLogin | null;
   const register = useAuth((s) => s.register);
   const t = useT();
   const captcha = useCaptcha();
@@ -70,6 +74,8 @@ export default function CadastroPage() {
         captchaToken: captcha.usar(),
       });
       await registrarConsentimento(email.trim(), 'cadastro_cliente');
+      // O link do e-mail abre em outra aba, sem o `state`: o destino fica no navegador.
+      if (volta?.from) guardarVolta(volta);
       setCriada(true);
     } catch (err) {
       setError(humanizeError(err, t('autenticacao.register.fail')));
@@ -84,12 +90,13 @@ export default function CadastroPage() {
         <AuthSucesso
           title={t('autenticacao.register.doneTitle')}
           acoes={
-            <Button size="lg" className="w-full" onClick={() => navigate('/login', { replace: true })}>
+            <Button size="lg" className="w-full" onClick={() => navigate('/login', { replace: true, state: volta })}>
               {t('autenticacao.login.submit')}
             </Button>
           }
         >
-          {t('autenticacao.register.doneBody', { email: email.trim() })}
+          <p>{t('autenticacao.register.doneBody', { email: email.trim() })}</p>
+          {volta?.from && <p className="mt-3">{t('autenticacao.register.voltaReserva')}</p>}
         </AuthSucesso>
       </AuthLayout>
     );
@@ -221,7 +228,7 @@ export default function CadastroPage() {
       <div className="mt-10 space-y-3 border-t border-divider pt-6 text-center text-sm text-ink-muted">
         <p>
           {t('autenticacao.register.haveAccount')}{' '}
-          <Link to="/login" className="link-action">
+          <Link to="/login" state={volta} className="link-action">
             {t('autenticacao.register.login')}
           </Link>
         </p>

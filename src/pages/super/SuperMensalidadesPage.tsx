@@ -11,6 +11,7 @@ import {
   listarMensalidades,
   mesAtual,
   nomeDoMes,
+  situacaoFatura,
   somarMes,
   totaisDoMes,
   type MensalidadeClinica,
@@ -72,7 +73,10 @@ export default function SuperMensalidadesPage() {
       `mensalidades_${mes}`,
       [t('mensalidades.csv.clinica'), t('mensalidades.csv.situacao'), t('mensalidades.csv.valor'), t('mensalidades.csv.vencimento'), t('mensalidades.csv.pagoEm'), t('mensalidades.csv.forma'),
         t('mensalidades.d.phone'), t('mensalidades.d.whatsapp'), t('mensalidades.d.email'), t('mensalidades.d.owner'), t('mensalidades.csv.respTel'), t('mensalidades.csv.respEmail')],
-      linhas.map(({ clinica: c, fatura: f, situacao }) => {
+      // Uma linha por cobrança; a clínica sem cobrança no mês também sai.
+      linhas.flatMap((l) => (l.faturas.length > 0 ? l.faturas : [null]).map((f) => {
+        const { clinica: c } = l;
+        const situacao = f ? situacaoFatura(f) : l.situacao;
         const r = c.responsaveis[0];
         return [
           c.nome,
@@ -88,7 +92,7 @@ export default function SuperMensalidadesPage() {
           r?.telefone ? mascaraTelefone(r.telefone) : '',
           r?.email ?? '',
         ];
-      }),
+      })),
     );
   };
 

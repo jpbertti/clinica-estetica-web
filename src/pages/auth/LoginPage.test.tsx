@@ -9,6 +9,7 @@ vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabas
 vi.mock('@/lib/turnstile', () => ({ TURNSTILE_SITE_KEY: '' }));
 
 import { useAuth } from '@/stores/auth';
+import { esquecerVolta } from '@/lib/voltaDepois';
 import LoginPage from './LoginPage';
 
 type Papel = 'cliente' | 'admin' | 'profissional' | 'super_admin';
@@ -37,6 +38,7 @@ async function entrar(email: string, senha: string, opts?: Parameters<typeof abr
 }
 
 beforeEach(() => {
+  esquecerVolta();
   login.mockReset();
   como('cliente');
 });

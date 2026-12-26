@@ -9,6 +9,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { codigoValido } from '@/lib/mfa';
 import { destinoAposLogin } from '@/lib/destinoAposLogin';
+import { esquecerVolta, lerVolta } from '@/lib/voltaDepois';
 import type { EstadoLogin } from '@/types/navegacao';
 
 /**
@@ -18,8 +19,12 @@ import type { EstadoLogin } from '@/types/navegacao';
 export default function VerificarCodigoPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as EstadoLogin | null)?.from;
-  const fromState = (location.state as EstadoLogin | null)?.fromState;
+  const [volta] = useState(() => {
+    const estado = location.state as EstadoLogin | null;
+    return estado?.from ? estado : lerVolta();
+  });
+  const from = volta?.from;
+  const fromState = volta?.fromState;
   const verificar = useAuth((s) => s.verificarCodigo2fa);
   const logout = useAuth((s) => s.logout);
   const t = useT();
@@ -39,6 +44,7 @@ export default function VerificarCodigoPage() {
     try {
       await verificar(codigo.replace(/\s/g, ''));
       const destino = destinoAposLogin(from);
+      if (destino !== from) esquecerVolta();
       navigate(destino, { replace: true, state: destino === from ? fromState : undefined });
     } catch (err) {
       setError(humanizeError(err, t('autenticacao.codigo.errado')));

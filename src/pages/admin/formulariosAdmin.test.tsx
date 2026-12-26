@@ -172,7 +172,7 @@ describe('remover a foto', () => {
 });
 
 describe('novo profissional', () => {
-  const abrir = () => abrirTela(<AdminAddProfissionalPage />, { caminho: '/admin/profissionais/novo' });
+  const abrir = () => abrirTela(comQuery(<AdminAddProfissionalPage />), { caminho: '/admin/profissionais/novo' });
   const salvar = (t: ReturnType<typeof abrir>) => t.user.click(screen.getByRole('button', { name: 'Cadastrar profissional' }));
 
   async function preencher(t: ReturnType<typeof abrir>) {

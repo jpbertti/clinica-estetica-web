@@ -94,7 +94,7 @@ SELECT pg_temp.ok('A4 desativar continua funcionando',
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', true);
 SELECT pg_temp.ok('A5 desativou', NOT (SELECT ativo FROM public.clinicas WHERE id = pg_temp.id('c2')));
-UPDATE public.clinicas SET ativo = true WHERE id = pg_temp.id('c2');
+UPDATE public.clinicas SET ativo = true, suspensa_manual = false WHERE id = pg_temp.id('c2'); -- T-18: a suspensão à mão só cai por escrito
 WITH x AS (INSERT INTO public.clinicas (nome_comercial, slug) VALUES ('Clínica P15', 'clinica-p15-teste') RETURNING id)
 INSERT INTO _ctx SELECT 'c9', id FROM x;
 SELECT set_config('lembre.apagar_clinica', pg_temp.id('c9')::text, true);

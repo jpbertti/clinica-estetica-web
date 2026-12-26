@@ -6,6 +6,7 @@ import { useAuth } from '@/stores/auth';
 import { MenuList, MenuItem } from '@/components/ui/MenuList';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useT } from '@/i18n';
+import { SuaPagina } from '@/features/pagina/SuaPagina';
 import { useEvento } from '@/hooks/useEvento';
 
 // Ícones ilustrados escolhidos pelo usuário (DESIGN.md › Ícones ilustrados). Promoções segue
@@ -50,6 +51,8 @@ export default function AdminConfiguracoesPage() {
 
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-8">
+          {clinicaAtivaId && <SuaPagina clinicaId={clinicaAtivaId} />}
+
           <MenuList grupo={t('configuracoes.grpClinic')}>
             <MenuItem
               icone={config.logoUrl ? <img loading="lazy" decoding="async" src={config.logoUrl} alt="" /> : <Clinica />}

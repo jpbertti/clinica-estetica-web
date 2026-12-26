@@ -96,27 +96,41 @@ export function somarMes(mes: string, delta: number): string {
 
 export interface LinhaMes {
   clinica: MensalidadeClinica;
+  /** Todas as cobranças do mês, a que mais precisa de atenção primeiro. */
+  faturas: MensalidadeFatura[];
+  /** A primeira delas: dá a situação e o detalhe da linha. */
   fatura: MensalidadeFatura | null;
   situacao: Situacao;
+  /** Soma das cobranças do mês que valem (sem canceladas e estornadas). */
+  valor: number;
 }
 
-/** Uma linha por clínica para o mês (cobrança com vencimento no mês). */
+/** Mês da cobrança: o do vencimento ou, sem ele, o do pagamento. */
+const mesDaFatura = (f: MensalidadeFatura) => (f.vencimento ?? f.pagoEm)?.slice(0, 7);
+
+/** Uma linha por clínica para o mês, com todas as cobranças dela (T-17). */
 export function linhasDoMes(clinicas: MensalidadeClinica[], mes: string): LinhaMes[] {
   return clinicas
     .map((c) => {
-      const fatura = c.faturas.find((f) => f.vencimento?.startsWith(mes)) ?? null;
+      const faturas = c.faturas
+        .filter((f) => mesDaFatura(f) === mes)
+        .sort((a, b) => SITUACAO_ORDEM[situacaoFatura(a)] - SITUACAO_ORDEM[situacaoFatura(b)]);
+      const fatura = faturas[0] ?? null;
       const situacao: Situacao = fatura
         ? situacaoFatura(fatura)
         : c.statusAssinatura === 'trial'
           ? 'teste'
           : 'sem';
-      return { clinica: c, fatura, situacao };
+      const valor = faturas.reduce((soma, f) => (situacaoFatura(f) === 'cancelado' ? soma : soma + f.valor), 0);
+      return { clinica: c, faturas, fatura, situacao, valor };
     })
     .sort((a, b) => SITUACAO_ORDEM[a.situacao] - SITUACAO_ORDEM[b.situacao] || a.clinica.nome.localeCompare(b.clinica.nome, 'pt-BR'));
 }
 
 export function totaisDoMes(linhas: LinhaMes[]) {
-  const soma = (s: Situacao) => linhas.filter((l) => l.situacao === s).reduce((acc, l) => acc + (l.fatura?.valor ?? 0), 0);
+  // O dinheiro soma cobrança por cobrança; a contagem é de clínicas.
+  const soma = (s: Situacao) =>
+    linhas.flatMap((l) => l.faturas).reduce((acc, f) => (situacaoFatura(f) === s ? acc + f.valor : acc), 0);
   const conta = (s: Situacao) => linhas.filter((l) => l.situacao === s).length;
   return {
     recebido: soma('pago'),

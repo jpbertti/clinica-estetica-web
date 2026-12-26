@@ -11,7 +11,7 @@ const NAMESPACES = [
   'assinar', 'assinatura', 'autenticacao', 'boasVindas', 'cadastroClinica', 'caixa',
   'caixaHistorico', 'cancelarAgendamento', 'centralAtividades', 'checkout',
   'clienteDetalhe', 'clienteNovo', 'clinica', 'comum', 'configuracoes', 'confirmacao',
-  'confirmarDigitando', 'cookies', 'cpf', 'cupomClinica', 'data', 'detalhesClinica', 'dia', 'erro',
+  'confirmarDigitando', 'cookies', 'cpf', 'cupomClinica', 'data', 'detalhesClinica', 'dia', 'equipe', 'erro',
   'erroAgendamento', 'escolherClinica', 'etapas', 'evolucao', 'expediente', 'fidelidade', 'financeiro',
   'faltas', 'formaPagamento', 'formulario', 'foto', 'gatewayPagamento', 'gerenciadorPacotes',
   'guia', 'guiaCliente', 'horariosClinica', 'importarClientes', 'insumos', 'landing', 'legal',
@@ -23,7 +23,7 @@ const NAMESPACES = [
   'orcamento', 'profissionalForm', 'prontuario', 'promocoes', 'reagendar', 'recursoBloqueado', 'retornos', 'registrarPagamento',
   'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'satisfacao', 'seletorCliente', 'senha',
   'servicos', 'status', 'sucesso', 'superClientes', 'superClinicas', 'superCupons',
-  'superMenu', 'superPainel', 'taxa', 'termo', 'tipoAtividade', 'trocarClinica',
+  'suaPagina', 'superMenu', 'superPainel', 'taxa', 'termo', 'tipoAtividade', 'trocarClinica',
   'trocarProfissional', 'vincular',
 ];
 
