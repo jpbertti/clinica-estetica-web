@@ -38,6 +38,8 @@ export function ReagendarModal({
   title,
   subtitle,
   initialDate,
+  aviso,
+  confirmLabel,
   onClose,
   onConfirm,
 }: {
@@ -46,6 +48,9 @@ export function ReagendarModal({
   subtitle: string;
   /** Primeiro dia mostrado (cai em hoje se for antes). */
   initialDate?: Date;
+  /** Consequência da troca, mostrada ao escolher e na revisão. */
+  aviso?: string;
+  confirmLabel?: string;
   onClose: () => void;
   /** Grava a troca. Lança erro para manter o modal aberto. */
   onConfirm: (novaData: Date) => Promise<void>;
@@ -252,7 +257,7 @@ export function ReagendarModal({
               {t('comum.voltar')}
             </Button>
             <Button className="flex-1" loading={salvando} onClick={confirmar}>
-              {t('reagendar.confirmSwap')}
+              {confirmLabel ?? t('reagendar.confirmSwap')}
             </Button>
           </div>
         }
@@ -263,6 +268,7 @@ export function ReagendarModal({
           </span>
           <p className="mt-3 text-sm text-ink-muted">{t('reagendar.confirmSub')}</p>
         </div>
+        {aviso && <Aviso texto={aviso} />}
         <div className="mt-6 overflow-hidden rounded-2xl bg-bg-card shadow-card">
           <p className="border-b border-divider px-5 py-3 font-semibold text-primary">
             {appointment.servicoNome ?? t('comum.servico')}
@@ -298,6 +304,7 @@ export function ReagendarModal({
       }
     >
       <p className="text-sm text-ink-muted">{subtitle}</p>
+      {aviso && <Aviso texto={aviso} />}
       <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-bg px-3 py-1.5 text-xs font-semibold text-ink">
         <Clock className="h-4 w-4 text-ink-muted" />
         {t('reagendar.current')} <span className="num">{curto(atual)} · {horaMin(atual)}</span>
@@ -399,5 +406,13 @@ function Quando({ rotulo, data, hora, riscado }: { rotulo: string; data: string;
       <p className={cn('mt-1 whitespace-nowrap text-sm font-semibold', riscado ? 'text-ink-muted line-through' : 'text-ink')}>{data}</p>
       <p className={cn('num text-lg font-bold', riscado ? 'text-ink-muted line-through' : 'text-primary')}>{hora}</p>
     </div>
+  );
+}
+
+function Aviso({ texto }: { texto: string }) {
+  return (
+    <p role="note" className="mt-3 rounded-xl bg-status-warning/10 p-3 text-left text-sm text-ink">
+      {texto}
+    </p>
   );
 }

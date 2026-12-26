@@ -91,6 +91,14 @@ const CATEGORY_SHORT_KEY: Record<string, string> = {
   margem: 'insumos.margem.titulo',
 };
 
+/** Faturamento por tipo de entrada, sem os que não tiveram valor. */
+const porTipo = (r: AdminFinancialReport, t: (k: string) => string): Record<string, number> =>
+  Object.fromEntries(
+    (['servicos', 'pacotes', 'produtos', 'outras'] as const)
+      .filter((k) => r.receitaPorTipo[k] !== 0)
+      .map((k) => [t(`financeiro.res.receita_${k}`), r.receitaPorTipo[k]]),
+  );
+
 export default function AdminDetalhesRelatorioPage() {
   const navigate = useNavigate();
   const t = useT();
@@ -156,6 +164,7 @@ export default function AdminDetalhesRelatorioPage() {
     if (category === 'financeiro' && financial) {
       const tables: PrintTable[] = [
         { title: t('relatorioDetalhe.fin.evolution'), columns: [t('comum.data'), t('comum.faturamento')], rows: financial.receitaPorDia.map((d) => [shortDate(d.date), moeda(d.value)]) },
+        { title: t('adminRelatorioDetalhe.byType'), columns: [t('adminRelatorioDetalhe.type'), t('comum.faturamento')], rows: entries(porTipo(financial, t)) },
         { title: t('adminRelatorioDetalhe.byOrigin'), columns: [t('adminRelatorioDetalhe.origin'), t('comum.faturamento')], rows: [
           [t('adminRelatorioDetalhe.online'), moeda(financial.receitaPorOrigem.online)],
           [t('adminRelatorioDetalhe.presencial'), moeda(financial.receitaPorOrigem.presencial)],
@@ -176,6 +185,7 @@ export default function AdminDetalhesRelatorioPage() {
           { label: t('adminRelatorios.sum.avgTicket'), value: moeda(financial.ticketMedio) },
           { label: t('adminRelatorioDetalhe.discounts'), value: moeda(financial.descontosTotais) },
           { label: t('adminRelatorioDetalhe.commission'), value: moeda(financial.comissaoTotal) },
+          ...(financial.estornos > 0 ? [{ label: t('financeiro.res.estornos'), value: moeda(financial.estornos) }] : []),
         ],
         tables,
       };
@@ -314,12 +324,13 @@ export default function AdminDetalhesRelatorioPage() {
           { label: t('insumos.margem.receita'), value: moeda(m.receita) },
           { label: t('insumos.margem.insumos'), value: moeda(m.custoInsumos) },
           { label: t('insumos.margem.comissao'), value: moeda(m.comissao) },
+          ...(m.aReceber > 0 ? [{ label: t('insumos.margem.aReceber'), value: moeda(m.aReceber) }] : []),
         ],
         tables: [
           {
             title: t('insumos.margem.porServico'),
-            columns: [t('comum.servico'), t('relatorioDetalhe.appointments'), t('insumos.margem.receita'), t('insumos.margem.insumos'), t('insumos.margem.comissao'), t('insumos.margem.margem'), '%'],
-            rows: m.porServico.map((x) => [x.servicoNome ?? t('insumos.margem.semServico'), x.atendimentos, moeda(x.receita), moeda(x.custoInsumos), moeda(x.comissao), moeda(x.margem), pct(x.pct)]),
+            columns: [t('comum.servico'), t('relatorioDetalhe.appointments'), t('insumos.margem.receita'), t('insumos.margem.aReceber'), t('insumos.margem.insumos'), t('insumos.margem.comissao'), t('insumos.margem.margem'), '%'],
+            rows: m.porServico.map((x) => [x.servicoNome ?? t('insumos.margem.semServico'), x.atendimentos, moeda(x.receita), moeda(x.aReceber), moeda(x.custoInsumos), moeda(x.comissao), moeda(x.margem), pct(x.pct)]),
           },
         ],
       };
@@ -366,8 +377,8 @@ export default function AdminDetalhesRelatorioPage() {
             csvMoney(u.desconto),
           ]));
       } else if (category === 'margem' && margem && margem.relatorio.atendimentos > 0) {
-        downloadCsv(slug, [t('comum.servico'), t('relatorioDetalhe.appointments'), t('insumos.margem.receita'), t('insumos.margem.insumos'), t('insumos.margem.comissao'), t('insumos.margem.margem'), '%'],
-          margem.relatorio.porServico.map((s) => [s.servicoNome ?? t('insumos.margem.semServico'), s.atendimentos, csvMoney(s.receita), csvMoney(s.custoInsumos),
+        downloadCsv(slug, [t('comum.servico'), t('relatorioDetalhe.appointments'), t('insumos.margem.receita'), t('insumos.margem.recebido'), t('insumos.margem.aReceber'), t('insumos.margem.insumos'), t('insumos.margem.comissao'), t('insumos.margem.margem'), '%'],
+          margem.relatorio.porServico.map((s) => [s.servicoNome ?? t('insumos.margem.semServico'), s.atendimentos, csvMoney(s.receita), csvMoney(s.recebido), csvMoney(s.aReceber), csvMoney(s.custoInsumos),
             csvMoney(s.comissao), csvMoney(s.margem), s.pct == null ? '' : `${s.pct.toFixed(1)}%`]));
       } else if (category === 'pico' && peak) {
         downloadCsv(slug, [t('comum.hora'), t('relatorioDetalhe.appointments')],
@@ -576,6 +587,13 @@ function FinancialView({ report }: { report: AdminFinancialReport | null }) {
               titulo={t('relatorioDetalhe.fin.evolution')}
             />
           </Grafico>
+        )}
+      </Secao>
+
+      <Secao eyebrow={t('relatorioDetalhe.origin')} titulo={t('adminRelatorioDetalhe.byType')}>
+        <Breakdown data={porTipo(report, t)} format="currency" />
+        {report.estornos > 0 && (
+          <p className="num mt-3 text-sm text-ink-muted">{t('adminRelatorioDetalhe.estornosNota', { valor: moeda(report.estornos) })}</p>
         )}
       </Secao>
 

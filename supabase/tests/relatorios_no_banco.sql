@@ -97,16 +97,30 @@ BEGIN
         (c1, cli2, adm1, serv, d, 'confirmado', false, 300, 90, 120, 10, d, 'pix', NULL, NULL, d),
         -- convênio, pago pelo app
         (c1, cli2, adm1, serv, d, 'confirmado', true, 80, 0, 0, 0, d, 'convenio', 'Unimed', NULL, d),
-        -- não contam no faturamento
+        -- pago e cancelado: entra no faturamento, e a devolução aparece em estornos
         (c1, cli2, adm1, serv, d, 'cancelado', true, 999, 0, 99, 0, d, 'pix', NULL, NULL, d),
+        -- não contam no faturamento
         (c1, cli2, adm1, serv, d, 'no_show', false, 999, 0, 0, 0, NULL, NULL, NULL, NULL, d),
         -- 22h30 em São Paulo já é o dia seguinte em UTC
         (c1, cli2, adm1, serv, d + interval '8 hours 30 minutes', 'ausente', false, 1, 0, 0, 0, NULL, NULL, NULL, NULL, d);
     INSERT INTO public.vendas_produtos (clinica_id, produto_id, caixa_id, usuario_id, profissional_id, quantidade, valor_unitario, valor_total,
                                         valor_comissao_bruta, forma_pagamento, criado_em)
     SELECT c1, prod, cx, adm1, prof, 2, 25, 50, 5, 'pix', d FROM generate_series(1, 1200);
+    INSERT INTO public.contas (clinica_id, titulo, valor, tipo_conta, status_pagamento, categoria, data_vencimento, data_pagamento, caixa_id)
+    SELECT c1, 'Venda', 50, 'receber', 'pago', 'venda_produto', d::date, d, cx FROM generate_series(1, 1200);
+    -- O que os gatilhos lançam para os atendimentos: o sinal fora do caixa e o resto nele.
+    INSERT INTO public.contas (clinica_id, titulo, valor, tipo_conta, status_pagamento, categoria, data_vencimento, data_pagamento,
+                               caixa_id, forma_pagamento, metadata)
+    SELECT c1, 'Sinal', a.valor_pago, 'receber', 'pago', 'procedimento', d::date, a.data_pagamento, NULL, a.forma_pagamento,
+           jsonb_build_object('agendamento_id', a.id, 'fase', 'sinal')
+      FROM public.agendamentos a WHERE a.clinica_id = c1 AND a.valor_pago > 0
+    UNION ALL
+    SELECT c1, 'Atendimento', a.valor_total - COALESCE(a.valor_pago, 0), 'receber', 'pago', 'procedimento', d::date, a.data_pagamento,
+           a.caixa_id, a.forma_pagamento, jsonb_build_object('agendamento_id', a.id, 'fase', 'final')
+      FROM public.agendamentos a WHERE a.clinica_id = c1 AND a.pago;
+    -- O cancelado foi devolvido.
     INSERT INTO public.contas (clinica_id, titulo, valor, tipo_conta, status_pagamento, categoria, data_vencimento, data_pagamento)
-    SELECT c1, 'Venda', 50, 'receber', 'pago', 'venda_produto', d::date, d FROM generate_series(1, 1200);
+    VALUES (c1, 'Devolução', 999, 'pagar', 'pago', 'estorno', d::date, d);
 END $$;
 
 CREATE FUNCTION pg_temp.ini() RETURNS TIMESTAMPTZ LANGUAGE sql AS $$ SELECT TIMESTAMPTZ '2031-03-01 00:00-03' $$;
@@ -116,7 +130,7 @@ SELECT pg_temp.como(pg_temp.id('adm1'));
 
 -- ── Painel ──────────────────────────────────────────────────────────────────
 SELECT pg_temp.ok('P1 soma todos os atendimentos, sem parar em 1.000',
-                  (r ->> 'procedimentos')::numeric = 150280 AND (r ->> 'produtos')::numeric = 60000, r::text)
+                  (r ->> 'procedimentos')::numeric = 151369 AND (r ->> 'produtos')::numeric = 60000 AND (r ->> 'estornos')::numeric = 999, r::text)
   FROM public.painel_resumo(pg_temp.id('c1'), pg_temp.ini(), pg_temp.fim()) r;
 SELECT pg_temp.ok('P2 conta atendimentos, status e clientes',
                   r @> '{"atendimentos": 1506, "concluidos": 1501, "confirmados": 2, "cancelados": 1, "faltas": 2, "clientes": 2}', r::text)
@@ -126,17 +140,18 @@ SELECT pg_temp.ok('P3 período sem movimento dá zero e cinco notas zeradas',
   FROM public.painel_resumo(pg_temp.id('c1'), '2032-01-01', '2032-01-31') r;
 
 -- ── Financeiro ──────────────────────────────────────────────────────────────
-SELECT pg_temp.ok('F1 receita com o sinal não quitado; cancelado fora',
-                  (r ->> 'receita')::numeric = 150370 AND (r ->> 'atendimentos')::int = 1503, r::text)
+SELECT pg_temp.ok('F1 receita é tudo o que entrou, com o sinal e os produtos; a devolução vem à parte',
+                  (r ->> 'receita')::numeric = 211369 AND (r ->> 'atendimentos')::int = 1504 AND (r ->> 'estornos')::numeric = 999
+                  AND r -> 'por_tipo' = '{"servicos": 151369, "produtos": 60000, "pacotes": 0, "outras": 0}', r::text)
   FROM public.relatorio_financeiro_clinica(pg_temp.id('c1'), pg_temp.ini(), pg_temp.fim()) r;
 SELECT pg_temp.ok('F2 online é sinal e pago pelo app; o resto é presencial',
-                  (r ->> 'online')::numeric = 60 + 90 + 80 AND (r ->> 'presencial')::numeric = 150000 + 140, r::text)
+                  (r ->> 'online')::numeric = 60 + 90 + 80 + 999 AND (r ->> 'presencial')::numeric = 150000 + 140 + 60000, r::text)
   FROM public.relatorio_financeiro_clinica(pg_temp.id('c1'), pg_temp.ini(), pg_temp.fim()) r;
 SELECT pg_temp.ok('F3 comissão e desconto só do quitado',
                   (r ->> 'comissao')::numeric = 60100 AND (r ->> 'descontos')::numeric = 20, r::text)
   FROM public.relatorio_financeiro_clinica(pg_temp.id('c1'), pg_temp.ini(), pg_temp.fim()) r;
 SELECT pg_temp.ok('F4 por forma, convênio e dia',
-                  (r -> 'por_forma' ->> 'dinheiro')::numeric = 150000 AND (r -> 'por_forma' ->> 'pix')::numeric = 290
+                  (r -> 'por_forma' ->> 'dinheiro')::numeric = 150000 AND (r -> 'por_forma' ->> 'pix')::numeric = 1289
                   AND (r -> 'por_convenio' ->> 'Unimed')::numeric = 80 AND jsonb_array_length(r -> 'por_dia') = 10
                   AND r -> 'por_dia' -> 0 ->> 'date' = '2031-03-10', r::text)
   FROM public.relatorio_financeiro_clinica(pg_temp.id('c1'), pg_temp.ini(), pg_temp.fim()) r;

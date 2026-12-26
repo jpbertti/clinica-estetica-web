@@ -12,19 +12,22 @@ const FIM = new Date(2026, 10, 30, 23, 59);
 beforeEach(() => sb.limpar());
 
 describe('painel: getStats', () => {
-  it('faturamento = atendimentos pagos + produtos; status, clientes, avaliações e lembretes', async () => {
+  it('faturamento = tudo o que entrou, com estornos à parte; status, clientes, avaliações e lembretes', async () => {
     sb.responder({
       'rpc:painel_resumo': {
         data: {
-          procedimentos: '150.50', produtos: 30, atendimentos: 7, clientes: 2, notas: [0, 1, 0, 1, 2],
+          procedimentos: '150.50', produtos: 30, pacotes: 900, outras: '20', estornos: 15, atendimentos: 7, clientes: 2, notas: [0, 1, 0, 1, 2],
           concluidos: 2, confirmados: 1, cancelados: 1, faltas: 2, lembretes_enviados: 2, lembretes_nao_enviados: 2,
         },
       },
     });
     expect(await dashboardRepo.getStats('c1', INI, FIM)).toEqual({
-      faturamento: 180.5,
+      faturamento: 1100.5,
       faturamentoProcedimentos: 150.5,
       faturamentoProdutos: 30,
+      faturamentoPacotes: 900,
+      faturamentoOutras: 20,
+      estornos: 15,
       totalAtendimentos: 7,
       totalClientes: 2,
       totalProcedimentos: 2,
@@ -51,10 +54,24 @@ describe('painel: getStats', () => {
 });
 
 describe('painel: listas do detalhe', () => {
-  it('agendamentos pagos filtram pela data do pagamento', async () => {
-    await dashboardRepo.listAgendamentos('c1', INI, FIM, { byPayment: true });
-    const c = sb.de('agendamentos')[0];
-    expect(eq(c, 'pago')).toBe(true);
+  // T-34: a lista mostra os mesmos lançamentos que somam no cartão.
+  it('entradas: o que foi pago no período, com o tipo de cada lançamento', async () => {
+    sb.responder({
+      contas: {
+        data: [
+          { id: 1, tipo_conta: 'receber', categoria: 'procedimento' },
+          { id: 2, tipo_conta: 'receber', categoria: 'pacote' },
+          { id: 3, tipo_conta: 'receber', categoria: 'venda_produto' },
+          { id: 4, tipo_conta: 'receber', categoria: null },
+          { id: 5, tipo_conta: 'pagar', categoria: 'estorno' },
+        ],
+      },
+    });
+    const r = await dashboardRepo.listEntradas('c1', INI, FIM);
+    expect(r.map((e) => e.tipo)).toEqual(['servicos', 'pacotes', 'produtos', 'outras', 'estornos']);
+    const c = sb.de('contas')[0];
+    expect(eq(c, 'status_pagamento')).toBe('pago');
+    expect(chamou(c, 'or', 'tipo_conta.eq.receber,categoria.eq.estorno')).toBe(true);
     expect(chamou(c, 'gte', 'data_pagamento')).toBe(true);
   });
 
@@ -73,7 +90,7 @@ describe('painel: listas do detalhe', () => {
       return { data: todas.slice(faixa[0], faixa[1] + 1) };
     });
     expect(await dashboardRepo.listAgendamentos('c1', INI, FIM)).toEqual(todas);
-    expect(await dashboardRepo.listVendasProdutos('c1', INI, FIM)).toEqual(todas);
+    expect(await dashboardRepo.listEntradas('c1', INI, FIM)).toHaveLength(1500);
   });
 
   it('erro na lista sobe', async () => {
@@ -102,11 +119,9 @@ describe('painel: listas do detalhe', () => {
     expect(await dashboardRepo.listLembretes('c1', INI, FIM, false)).toEqual([{ status: 'falha' }]);
   });
 
-  it('avaliações, vendas de produtos e últimos agendamentos', async () => {
-    sb.responder({ avaliacoes: { data: [{ id: 1 }] }, contas: { data: [{ id: 2 }] }, agendamentos: { data: [{ id: 3 }] } });
+  it('avaliações e últimos agendamentos', async () => {
+    sb.responder({ avaliacoes: { data: [{ id: 1 }] }, agendamentos: { data: [{ id: 3 }] } });
     expect(await dashboardRepo.listAvaliacoes('c1', INI, FIM)).toEqual([{ id: 1 }]);
-    expect(await dashboardRepo.listVendasProdutos('c1', INI, FIM)).toEqual([{ id: 2 }]);
-    expect(eq(sb.de('contas')[0], 'categoria')).toBe('venda_produto');
     expect(await dashboardRepo.getRecentAppointments('c1', 3)).toEqual([{ id: 3 }]);
     expect(chamou(sb.de('agendamentos')[0], 'limit', 3)).toBe(true);
   });

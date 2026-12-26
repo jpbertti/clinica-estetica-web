@@ -42,12 +42,15 @@ import { Button } from '@/components/ui/Button';
 import { PaymentDialog, type PaymentResult } from '@/components/dialogs/PaymentDialog';
 import { AdminRescheduleModal } from '@/components/agenda/AdminRescheduleModal';
 import { ReciboPrint } from '@/features/recibo/ReciboPrint';
-import { moeda, dataHoraBR } from '@/utils/format';
+import { moeda, dataBR, dataHoraBR } from '@/utils/format';
 import { getPaymentInfo } from '@/utils/formaPagamento';
 import { humanizeError } from '@/lib/errors';
 import { podeTerEvolucao } from '@/features/evolucao/evolucao';
 import { useVeProntuario } from '@/features/clientes/useVeProntuario';
 import { esperaODia } from '@/features/agenda/diaFuturo';
+import { avisarStatus } from '@/features/agenda/avisarStatus';
+import { CancelarAtendimentoDialog } from '@/features/agenda/CancelarAtendimentoDialog';
+import { confirmarDevolucao, confirmarFalta, temDevolucaoPendente } from '@/features/agenda/confirmacoes';
 import { useAuth } from '@/stores/auth';
 import { useT } from '@/i18n';
 
@@ -87,6 +90,7 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
   const [paymentTarget, setPaymentTarget] = useState<{ target: 'pagar' | 'concluido'; caixaId: string } | null>(null);
   const [pkgCtx, setPkgCtx] = useState<PackagePayCtx | null>(null);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
   const [caixaWarn, setCaixaWarn] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -110,6 +114,12 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       toast.error(t('agenda.onlyToday'));
       return;
     }
+    // Cancelar e marcar falta avisam a cliente: pergunta antes (T-37).
+    if (value === 'cancelado') {
+      setCancelando(true);
+      return;
+    }
+    if ((value === 'no_show' || value === 'ausente') && !(await confirmarFalta(t, appointment))) return;
     // Concluir sem pagamento → coletar pagamento (caixa + PaymentDialog). Sem a
     // permissão Caixa, conclui e o pagamento fica para quem cuida do caixa (T-10).
     if (value === 'concluido' && !pago && podeCaixa) {
@@ -121,9 +131,37 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
       await appointmentsRepo.updateStatus(ag, value);
       toast.success(value === 'concluido' && !pago ? t('agenda.concluidoSemPagamento') : 'Status atualizado.');
       setStatusOpen(false);
+      if (actorId) await avisarStatus(appointment, value, actorId);
       onChanged();
     } catch (e) {
       toast.error(humanizeError(e, 'Erro ao alterar status.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancelar = async (devolver: boolean) => {
+    try {
+      const { reembolsoPendente } = await appointmentsRepo.cancelarPelaEquipe(ag, devolver);
+      setCancelando(false);
+      setStatusOpen(false);
+      toast.success(t(reembolsoPendente ? 'agenda.canceladoDevolver' : 'agenda.cancelado'));
+      if (actorId) await avisarStatus(appointment, 'cancelado', actorId);
+      onChanged();
+    } catch (e) {
+      toast.error(humanizeError(e, t('comum.updateError')));
+    }
+  };
+
+  const registrarDevolucao = async () => {
+    if (!(await confirmarDevolucao(t, appointment))) return;
+    setBusy(true);
+    try {
+      const valor = await appointmentsRepo.registrarReembolso(ag);
+      toast.success(t('agenda.devolucaoFeita', { valor: moeda(valor) }));
+      onChanged();
+    } catch (e) {
+      toast.error(humanizeError(e, t('comum.updateError')));
     } finally {
       setBusy(false);
     }
@@ -244,6 +282,11 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
                 <span className="font-bold text-status-error">{moeda(payInfo.remaining)}</span>
               </div>
             )}
+            {appointment.reembolsadoEm ? (
+              <p className="mt-1.5 text-sm text-ink">{t('agendamentoDetalhe.devolvidoEm', { data: dataBR(appointment.reembolsadoEm) })}</p>
+            ) : (
+              appointment.reembolsoPendente && <p className="mt-1.5 text-sm font-semibold text-status-error">{t('agendaVisao.refundPending')}</p>
+            )}
             {appointment.motivoCancelamento && (
               <p className="mt-1.5 text-sm text-ink">
                 {t('agendaVisao.motivoCancelamento', { motivo: appointment.motivoCancelamento })}
@@ -254,15 +297,22 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
           {/* Ações do atendimento */}
           <Section title="Ações">
             <div className="grid grid-cols-2 gap-2">
-              <ActionBtn icon={<CheckCircle className="h-4 w-4" />} label="Alterar status" onClick={() => setStatusOpen((v) => !v)} />
-              {!pago && podeCaixa && (
+              {!appointment.reembolsadoEm && (
+                <ActionBtn icon={<CheckCircle className="h-4 w-4" />} label="Alterar status" onClick={() => setStatusOpen((v) => !v)} />
+              )}
+              {podeCaixa && temDevolucaoPendente(appointment) && (
+                <ActionBtn icon={<DollarSign className="h-4 w-4" />} label={t('agenda.devolucaoAcao')} onClick={registrarDevolucao} />
+              )}
+              {!pago && podeCaixa && appointment.status !== 'cancelado' && (
                 <ActionBtn
                   icon={<DollarSign className="h-4 w-4" />}
                   label={payInfo.isSinal ? 'Cobrar restante' : 'Lançar pagamento'}
                   onClick={() => openPayment('pagar')}
                 />
               )}
-              <ActionBtn icon={<CalendarClock className="h-4 w-4" />} label="Reagendar" onClick={() => setRescheduleOpen(true)} />
+              {!appointment.reembolsadoEm && (
+                <ActionBtn icon={<CalendarClock className="h-4 w-4" />} label="Reagendar" onClick={() => setRescheduleOpen(true)} />
+              )}
               {pago && appointment.valorTotal != null && (
                 <ActionBtn icon={<Printer className="h-4 w-4" />} label="Imprimir recibo" onClick={() => window.print()} />
               )}
@@ -413,6 +463,9 @@ export function AppointmentActionsModal({ appointment, basePath, clinicaId, acto
         />
       )}
 
+      {cancelando && (
+        <CancelarAtendimentoDialog appointment={appointment} onClose={() => setCancelando(false)} onConfirm={cancelar} />
+      )}
       {rescheduleOpen && (
         <AdminRescheduleModal
           appointment={appointment}

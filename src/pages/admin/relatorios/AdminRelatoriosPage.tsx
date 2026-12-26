@@ -28,6 +28,7 @@ const Clientes2 = iconeSistema('clientes2');
 const Faturamento = iconeSistema('faturamento');
 const Calendario = iconeSistema('calendario');
 const Produtos = iconeSistema('produtos');
+const Pacotes = iconeSistema('vazio-pacotes');
 const CalendarioConfirmado = iconeSistema('calendario-confirmado');
 const TicketMedio = iconeSistema('ticket-medio');
 const VendaProdutos = iconeSistema('venda-produtos');
@@ -78,15 +79,14 @@ export default function AdminRelatoriosPage() {
     queryFn: async () => {
       const cId = clinicaAtivaId as string;
       const range = buildRange(periodKey, customStart, customEnd);
-      const [fin, op, clients, produtos] = await Promise.all([
+      const [fin, op, clients] = await Promise.all([
         reportsRepo.getAdminFinancial(cId, range),
         reportsRepo.getAdminOperational(cId, range),
         reportsRepo.getAdminClientReport(cId, range),
-        reportsRepo.getAdminProductSales(cId, range),
       ]);
       return {
         revenue: fin.receitaTotal,
-        revenueProdutos: produtos.reduce((acc, r) => acc + r.receitaTotal, 0),
+        porTipo: fin.receitaPorTipo,
         appointments: op.concluidos,
         ticketMedio: fin.ticketMedio,
         growth: fin.crescimentoReceita,
@@ -97,7 +97,8 @@ export default function AdminRelatoriosPage() {
 
   const loading = isLoading && !aguardandoDatas && !!clinicaAtivaId;
   const revenue = resumo?.revenue ?? 0;
-  const revenueProdutos = resumo?.revenueProdutos ?? 0;
+  const porTipo = resumo?.porTipo ?? { servicos: 0, pacotes: 0, produtos: 0, outras: 0 };
+  const temMais = porTipo.pacotes > 0 || porTipo.outras > 0;
   const appointments = resumo?.appointments ?? 0;
   const ticketMedio = resumo?.ticketMedio ?? 0;
   const growth = resumo?.growth ?? 0;
@@ -136,24 +137,34 @@ export default function AdminRelatoriosPage() {
           <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-3">
             <SummaryCard
               title={t('adminRelatorios.sum.totalRevenue')}
-              value={moeda(revenue + revenueProdutos)}
-              icon={<Faturamento />}
-              trendLabel={t('adminRelatorios.sum.procPlusProd')}
-            />
-            <SummaryCard
-              title={t('painel.revenueProc')}
               value={moeda(revenue)}
-              icon={<Calendario />}
-              trendLabel={t('profissional.rel.inPeriod')}
+              icon={<Faturamento />}
+              trendLabel={t('adminRelatorios.sum.tudoQueEntrou')}
               growth={growth}
             />
             <SummaryCard
+              title={t('painel.revenueProc')}
+              value={moeda(porTipo.servicos)}
+              icon={<Calendario />}
+              trendLabel={t('profissional.rel.inPeriod')}
+            />
+            <SummaryCard
               title={t('painel.revenueProd')}
-              value={moeda(revenueProdutos)}
+              value={moeda(porTipo.produtos)}
               icon={<Produtos />}
               trendLabel={t('profissional.rel.inPeriod')}
             />
           </div>
+          {temMais && (
+            <div className={cn('mb-3 grid grid-cols-1 gap-3', porTipo.pacotes > 0 && porTipo.outras > 0 && 'md:grid-cols-2')}>
+              {porTipo.pacotes > 0 && (
+                <SummaryCard title={t('financeiro.res.receita_pacotes')} value={moeda(porTipo.pacotes)} icon={<Pacotes />} trendLabel={t('profissional.rel.inPeriod')} />
+              )}
+              {porTipo.outras > 0 && (
+                <SummaryCard title={t('financeiro.res.receita_outras')} value={moeda(porTipo.outras)} icon={<Faturamento />} trendLabel={t('profissional.rel.inPeriod')} />
+              )}
+            </div>
+          )}
           <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-3">
             <SummaryCard
               title={t('profissional.rel.appointments')}

@@ -16,7 +16,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Pagamento online, se a clínica ativar: Pix com QR e copia-e-cola, ou cartão pela página do Asaas. Aceita sinal ou valor total. Também dá para pagar na clínica.
 - Pacotes de sessões e pontos de fidelidade com resgate. Cada sessão do pacote tem um só agendamento de pé (o banco recusa o segundo).
 - Lembrete por WhatsApp com link para confirmar ou cancelar.
-- Minha agenda: o atendimento de hoje fica em "Próximos" até o fim do dia. O motivo escolhido ao cancelar vai para a clínica, que o vê na agenda e no atendimento.
+- Minha agenda: o atendimento de hoje fica em "Próximos" até o fim do dia. O motivo escolhido ao cancelar vai para a clínica, que o vê na agenda e no atendimento. Se já pagou, a cliente vê antes de cancelar quanto volta e, depois, se a devolução está pendente ou feita.
 - Aviso de retorno no app e por e-mail ("hora do retorno" e "sentimos sua falta"). O aviso abre o serviço para agendar, e o e-mail tem um link para parar de receber (`/retorno/parar/:token`, sem login).
 - Perfil:
   - agendamentos, pacotes, produtos, avaliações e fichas;
@@ -51,8 +51,9 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
   - por cliente: mensagem pronta no WhatsApp, envio pelo app, Agendar e Dispensar;
   - aviso automático todo dia, de 0 a 14 dias antes, no app e por e-mail, com textos da clínica (até 80 e-mails por dia);
   - cartão no Painel e "Próximo retorno" na ficha da cliente, com a chave para ela não receber os avisos.
-- Caixa: abrir, sangria e fechar. O valor esperado na gaveta conta só o dinheiro. Só pode haver um caixa aberto por clínica.
-- Relatórios em CSV e PDF, com a comissão calculada no banco.
+- Cancelar e marcar falta pedem confirmação. Ao cancelar um atendimento pago, a clínica escolhe se vai devolver; o cancelado fica com "Reembolso pendente" na agenda até alguém usar "Registrar devolução", que lança a saída no caixa e avisa a cliente. Remarcar um cancelado o reativa, com aviso antes.
+- Caixa: abrir, sangria e fechar. Sangria maior que o dinheiro da gaveta pede confirmação, e dá para desfazer enquanto o caixa está aberto. O valor esperado na gaveta conta só o dinheiro. Só pode haver um caixa aberto por clínica.
+- Relatórios em CSV e PDF, com a comissão calculada no banco. O faturamento é o mesmo no painel, nos relatórios e no Resultado: tudo o que entrou no período (serviços, pacotes, produtos e outras), com as devoluções mostradas à parte. O Resultado desconta a taxa da forma de pagamento, guardada em cada recebimento. A margem separa o que já entrou do que falta receber.
 - Configurações:
   - dados da clínica, horários e lembretes;
   - pagamentos online (a conta Asaas da clínica, com a chave guardada no Vault);

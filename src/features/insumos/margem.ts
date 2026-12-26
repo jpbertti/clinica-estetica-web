@@ -7,12 +7,17 @@ export interface LinhaMargemBanco {
   servicoId: string | null;
   servicoNome: string | null;
   atendimentos: number;
+  /** Valor dos atendimentos concluídos, pagos ou não. */
   receita: number;
+  /** Quanto desse valor já entrou. */
+  recebido: number;
   custoInsumos: number;
   comissao: number;
 }
 
 export interface LinhaMargem extends LinhaMargemBanco {
+  /** O que ainda falta receber dos atendimentos concluídos. */
+  aReceber: number;
   margem: number;
   /** % da receita; null sem receita. */
   pct: number | null;
@@ -38,13 +43,14 @@ export function relatorioMargem(linhas: LinhaMargemBanco[]) {
       const margem = l.receita - l.custoInsumos - l.comissao;
       return {
         ...l,
+        aReceber: Math.max(l.receita - l.recebido, 0),
         margem,
         pct: l.receita > 0 ? (margem / l.receita) * 100 : null,
         custoPorAtendimento: l.atendimentos > 0 ? l.custoInsumos / l.atendimentos : 0,
       };
     })
     .sort((a, b) => b.margem - a.margem || (a.servicoNome ?? '').localeCompare(b.servicoNome ?? '', 'pt-BR'));
-  const soma = (k: 'atendimentos' | 'receita' | 'custoInsumos' | 'comissao') => linhas.reduce((s, l) => s + l[k], 0);
+  const soma = (k: 'atendimentos' | 'receita' | 'recebido' | 'custoInsumos' | 'comissao') => linhas.reduce((s, l) => s + l[k], 0);
   const receita = soma('receita');
   const custoInsumos = soma('custoInsumos');
   const comissao = soma('comissao');
@@ -52,6 +58,8 @@ export function relatorioMargem(linhas: LinhaMargemBanco[]) {
   return {
     atendimentos: soma('atendimentos'),
     receita,
+    recebido: soma('recebido'),
+    aReceber: porServico.reduce((s, l) => s + l.aReceber, 0),
     custoInsumos,
     comissao,
     margem,

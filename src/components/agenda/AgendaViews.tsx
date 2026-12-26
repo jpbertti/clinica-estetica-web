@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import type { AppointmentModel } from '@/types/models';
+import { temDevolucaoPendente } from '@/features/agenda/confirmacoes';
 import { seloAgendamento } from '@/utils/seloPagamento';
 import {
   GRID_START_HOUR,
@@ -82,6 +83,7 @@ export type ActionId =
   | 'alterar'
   | 'trocar_profissional'
   | 'nao_pago'
+  | 'registrar_devolucao'
   | 'alterar_status_concluido'
   | 'ver_cliente'
   | 'nova_ficha'
@@ -93,15 +95,19 @@ export type ActionId =
   | 'link_pagamento'
   | 'nfse';
 
-export function StatusBadge({ appt }: { appt: AppointmentModel }) {
+/** `curto`: na grade o cartão do cancelado é baixo; a devolução vai sem o status, para o nome caber. */
+export function StatusBadge({ appt, curto }: { appt: AppointmentModel; curto?: boolean }) {
   const t = useT();
   const pi = getPaymentInfo(appt);
   const statusLabel = t(`status.${appt.status}`);
+  const comStatus = (texto: string) => (curto ? texto : `${texto} – ${statusLabel}`);
   const label =
     appt.status === 'no_show'
       ? t('agendaVisao.noShow')
       : appt.reembolsoPendente
-        ? `${t('agendaVisao.refundPending')} – ${statusLabel}`
+        ? comStatus(t('agendaVisao.refundPending'))
+      : appt.reembolsadoEm
+        ? comStatus(t('agendaVisao.refunded'))
       : pi.isPaid
         ? `${t('agendaVisao.paid')} – ${statusLabel}`
         : pi.isSinal
@@ -267,12 +273,19 @@ export function ActionMenu({
           // Acima de modais, barras e do aviso de cookies (z-[60]); só o guia fica por cima.
           className="fixed z-[65] w-56 overflow-y-auto rounded-lg border border-divider bg-bg-card py-1 shadow-elev"
         >
-          {/* Todas as mudanças de status ficam dentro de "Alterar status". */}
-          <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
-            {t('agenda.changeStatus')}
-          </MenuItem>
+          {/* Todas as mudanças de status ficam dentro de "Alterar status". Devolvido não volta (T-39). */}
+          {!appt.reembolsadoEm && (
+            <MenuItem icon={<RefreshCcw className="h-4 w-4 text-accent" />} onClick={() => handle('alterar_status_concluido')}>
+              {t('agenda.changeStatus')}
+            </MenuItem>
+          )}
+          {podeCaixa && temDevolucaoPendente(appt) && (
+            <MenuItem icon={<DinheiroMenu className="h-4 w-4 text-primary" />} onClick={() => handle('registrar_devolucao')}>
+              {t('agenda.devolucaoAcao')}
+            </MenuItem>
+          )}
           {/* Reagendar/Trocar profissional fora do submenu — bloqueados quando concluído. */}
-          {status !== 'concluido' && (
+          {status !== 'concluido' && !appt.reembolsadoEm && (
             <>
               <MenuItem icon={<ReagendarMenu className="h-4 w-4" />} onClick={() => handle('alterar')}>
                 {t('agendaVisao.reschedule')}
@@ -603,7 +616,7 @@ function CartaoCancelado({
     >
       <div className="flex items-center justify-between gap-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <StatusBadge appt={appt} />
+          <StatusBadge appt={appt} curto />
           <span className="num truncate text-xs font-semibold text-ink-muted">{horaMin(new Date(appt.dataHora))}</span>
         </div>
         <div className="-my-1 -mr-1.5 shrink-0">

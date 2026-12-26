@@ -6,8 +6,8 @@ import { RelatorioMargemView } from './RelatorioMargemView';
 import { relatorioMargem } from './margem';
 
 const rel = relatorioMargem([
-  { servicoId: 's1', servicoNome: 'Toxina', atendimentos: 4, receita: 3600, custoInsumos: 2400, comissao: 360 },
-  { servicoId: 's3', servicoNome: 'Sessão do pacote', atendimentos: 1, receita: 0, custoInsumos: 50, comissao: 0 },
+  { servicoId: 's1', servicoNome: 'Toxina', atendimentos: 4, receita: 3600, recebido: 3600, custoInsumos: 2400, comissao: 360 },
+  { servicoId: 's3', servicoNome: 'Sessão do pacote', atendimentos: 1, receita: 0, recebido: 0, custoInsumos: 50, comissao: 0 },
 ]);
 
 describe('relatório de margem', () => {
@@ -19,6 +19,15 @@ describe('relatório de margem', () => {
     expect(screen.getByText(/Insumos por atendimento: R\$\s600,00/)).toBeInTheDocument();
     expect(screen.getByText(/-R\$\s50,00/)).toHaveClass('text-status-error');
     expect(screen.queryByRole('note')).toBeNull();
+  });
+
+  it('T-35: avisa quanto da receita ainda está a receber', () => {
+    const parcial = relatorioMargem([
+      { servicoId: 's1', servicoNome: 'Toxina', atendimentos: 4, receita: 3600, recebido: 2700, custoInsumos: 0, comissao: 0 },
+    ]);
+    render(<RelatorioMargemView relatorio={parcial} cortado={false} />);
+    expect(screen.getByRole('note')).toHaveTextContent(/2\.700,00 já entrou e R\$\s900,00 ainda está a receber/);
+    expect(screen.getByText(/a receber: R\$\s900,00/)).toBeInTheDocument();
   });
 
   it('sem atendimento, o vazio; período longo, o aviso', () => {

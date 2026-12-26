@@ -10,6 +10,9 @@ vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabas
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
+const confirmar = vi.hoisted(() => vi.fn());
+vi.mock('@/components/dialogs/ConfirmDialog', () => ({ confirmar }));
+
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, PagamentoRecebido } from '@/types/models';
 import { useAcoesAgenda } from './useAcoesAgenda';
@@ -29,9 +32,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   sb.limpar();
   erroAoReceber = null;
+  confirmar.mockResolvedValue(true);
   sb.responder((c) => {
     if (c.alvo === 'caixas') return { data: { id: `cx-${eq(c, 'clinica_id')}`, status: 'aberto', aberto_em: '2026-01-10T10:00:00Z' } };
     if (c.alvo === 'rpc:receber_atendimento') return erroAoReceber ? { error: erroAoReceber } : { data: 200 };
+    if (c.alvo === 'rpc:cancelar_pela_equipe') return { data: { status: 'cancelado', reembolso_pendente: arg(c, 'rpc').p_devolver } };
+    if (c.alvo === 'rpc:registrar_reembolso_agendamento') return { data: 200 };
     if (c.alvo === 'agendamentos') return { data: [{ id: 'ag1' }] };
     return { data: null };
   });
@@ -59,6 +65,37 @@ describe('sem a permissão Caixa (T-10)', () => {
     expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('permissão Caixa'));
     expect(sb.de('agendamentos')).toHaveLength(0);
     expect(sb.de('notificacoes')).toHaveLength(0);
+  });
+});
+
+describe('cancelar e marcar falta (T-37)', () => {
+  it('cancelar abre a pergunta e só grava e avisa depois da confirmação', async () => {
+    const h = montar(false);
+    await act(() => h.current.mudarStatus(appt, 'cancelado'));
+    expect(h.current.dialogos.cancelar?.id).toBe('ag1');
+    expect(sb.de('rpc:cancelar_pela_equipe')).toHaveLength(0);
+    expect(sb.de('notificacoes')).toHaveLength(0);
+    await act(() => h.current.confirmarCancelamento(true));
+    expect(arg(sb.de('rpc:cancelar_pela_equipe')[0], 'rpc')).toEqual({ p_agendamento: 'ag1', p_devolver: true });
+    expect(h.current.dialogos.cancelar).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith('Atendimento cancelado, com reembolso pendente.');
+    expect(arg(sb.de('notificacoes')[0], 'insert')).toMatchObject({ titulo: 'Agendamento Cancelado' });
+  });
+
+  it('falta: sem confirmar, nada muda', async () => {
+    confirmar.mockResolvedValue(false);
+    const h = montar(false);
+    await act(() => h.current.mudarStatus(appt, 'no_show'));
+    expect(sb.de('agendamentos')).toHaveLength(0);
+    confirmar.mockResolvedValue(true);
+    await act(() => h.current.mudarStatus(appt, 'no_show'));
+    expect(arg(sb.de('agendamentos')[0], 'update')).toEqual({ status: 'no_show' });
+  });
+
+  it('registrar devolução confirma e mostra o valor (T-38)', async () => {
+    const h = montar(true);
+    act(() => h.current.acao('registrar_devolucao', { ...appt, status: 'cancelado', reembolsoPendente: true }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/Devolução de R\$\s200,00 registrada/)));
   });
 });
 

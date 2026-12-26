@@ -5,9 +5,9 @@ import { periodoDaMargem, relatorioMargem } from './margem';
 
 describe('margem por procedimento', () => {
   const linhas = [
-    { servicoId: 's1', servicoNome: 'Toxina', atendimentos: 4, receita: 3600, custoInsumos: 2400, comissao: 360 },
-    { servicoId: 's2', servicoNome: 'Limpeza de pele', atendimentos: 10, receita: 1800, custoInsumos: 100, comissao: 180 },
-    { servicoId: 's3', servicoNome: 'Sessão do pacote', atendimentos: 2, receita: 0, custoInsumos: 50, comissao: 0 },
+    { servicoId: 's1', servicoNome: 'Toxina', atendimentos: 4, receita: 3600, recebido: 2700, custoInsumos: 2400, comissao: 360 },
+    { servicoId: 's2', servicoNome: 'Limpeza de pele', atendimentos: 10, receita: 1800, recebido: 1800, custoInsumos: 100, comissao: 180 },
+    { servicoId: 's3', servicoNome: 'Sessão do pacote', atendimentos: 2, receita: 0, recebido: 0, custoInsumos: 50, comissao: 0 },
   ];
 
   it('margem e % de cada serviço, da maior para a menor', () => {
@@ -25,6 +25,12 @@ describe('margem por procedimento', () => {
     expect(r).toMatchObject({ atendimentos: 16, receita: 5400, custoInsumos: 2550, comissao: 540, margem: 2310 });
     expect(r.pct).toBeCloseTo(42.78, 1);
     expect(relatorioMargem([]).pct).toBeNull();
+  });
+
+  it('separa o que já entrou do que falta receber (T-35), sem mexer na margem', () => {
+    const r = relatorioMargem(linhas);
+    expect(r).toMatchObject({ receita: 5400, recebido: 4500, aReceber: 900, margem: 2310 });
+    expect(r.porServico.map((s) => s.aReceber)).toEqual([0, 900, 0]);
   });
 
   it('período: até 366 dias; mais que isso fica nos últimos 366 dias', () => {

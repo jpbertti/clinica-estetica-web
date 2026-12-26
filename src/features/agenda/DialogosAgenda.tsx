@@ -15,6 +15,7 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import type { EscopoAgenda } from './useAgenda';
 import type { useAcoesAgenda } from './useAcoesAgenda';
+import { CancelarAtendimentoDialog } from './CancelarAtendimentoDialog';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 
 const CaixaFechado = iconeSistema('caixa-fechado');
@@ -43,7 +44,7 @@ export function DialogosAgenda({
   const navigate = useNavigate();
   const { nomeComercial, logoUrl, endereco, cidade, uf } = useAppConfig();
   const { dialogos, fechar } = acoes;
-  const { recibo, pagamento, reagendar, trocarProfissional, naoPago, caixaFechado, mudarStatus } = dialogos;
+  const { recibo, pagamento, reagendar, trocarProfissional, naoPago, cancelar, caixaFechado, mudarStatus } = dialogos;
   const ehAdmin = escopo === 'admin';
 
   return (
@@ -88,6 +89,9 @@ export function DialogosAgenda({
         onClose={() => fechar('trocarProfissional')}
         onSwitched={recarregar}
       />
+      {cancelar && (
+        <CancelarAtendimentoDialog appointment={cancelar} onClose={() => fechar('cancelar')} onConfirm={acoes.confirmarCancelamento} />
+      )}
       <ConfirmDialog
         open={!!naoPago}
         title={tr('agenda.confirmChange')}

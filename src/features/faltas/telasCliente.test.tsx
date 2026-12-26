@@ -12,6 +12,7 @@ import { useAuth } from '@/stores/auth';
 import { useClinicSelection } from '@/stores/clinicSelection';
 import OpcoesPagamentoPage from '@/pages/usuario/agenda/OpcoesPagamentoPage';
 import CancelarAgendamentoPage from '@/pages/usuario/agenda/CancelarAgendamentoPage';
+import SucessoCancelamentoPage from '@/pages/usuario/agenda/SucessoCancelamentoPage';
 import LembreteAcaoPage from '@/pages/publico/LembreteAcaoPage';
 import { linkReservaSemSinalDaNotificacao } from '@/components/common/UserNotificationsModal';
 import type { NotificationModel } from '@/types/models';
@@ -93,6 +94,30 @@ describe('cancelar pelo app', () => {
     // O motivo vai com o cancelamento (T-26).
     expect(arg(sb.de('rpc:cliente_cancelar_agendamento')[0], 'rpc')).toEqual({ p_agendamento: 'ag1', p_motivo: 'Vou viajar' });
     expect(sb.de('rpc:cliente_cancelar_com_taxa')).toHaveLength(0);
+  });
+});
+
+describe('devolução do que já foi pago (T-38)', () => {
+  const appointment = { id: 'ag1', dataHora: amanha(), servicoNome: 'Limpeza de pele', status: 'confirmado', pago: true, valorTotal: 200 } as never;
+
+  it('no prazo: diz quanto volta antes de cancelar', async () => {
+    sb.responder({
+      'rpc:previa_cancelamento': { data: { ...PREVIA_TAXA, dentro_prazo: true, taxa: 0, a_pagar: 0, pago: 200, devolver: 200 } },
+      'rpc:cliente_cancelar_agendamento': { data: { reembolso_pendente: true } },
+    });
+    const t = abrirTela(<CancelarAgendamentoPage />, { state: { appointment } });
+    expect(await screen.findByText(/a clínica devolve R\$\s200,00/)).toBeInTheDocument();
+    await t.user.click(screen.getAllByRole('radio')[0]);
+    await t.user.click(screen.getByRole('button', { name: 'Confirmar cancelamento' }));
+    await waitFor(() => expect(t.onde()).toBe('/sucesso-cancelamento'));
+  });
+
+  it('a tela final repete o valor e diz onde acompanhar; sem devolução, nada', () => {
+    const { unmount } = abrirTela(<SucessoCancelamentoPage />, { state: { devolver: 200 } });
+    expect(screen.getByText(/A clínica vai devolver R\$\s200,00/)).toBeInTheDocument();
+    unmount();
+    abrirTela(<SucessoCancelamentoPage />);
+    expect(screen.queryByText(/vai devolver/)).toBeNull();
   });
 });
 

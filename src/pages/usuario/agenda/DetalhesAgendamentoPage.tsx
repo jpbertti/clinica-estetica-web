@@ -27,7 +27,7 @@ import { useAuth } from '@/stores/auth';
 import { perfilRepo } from '@/repositories/perfil';
 import { configuracoesRepo } from '@/repositories/configuracoes';
 import { captureError } from '@/lib/monitoring';
-import { moeda, dataLonga, horaMin } from '@/utils/format';
+import { diaMes, moeda, dataLonga, horaMin } from '@/utils/format';
 import { seloAgendamento } from '@/utils/seloPagamento';
 import { CpfModal } from '@/components/dialogs/CpfModal';
 import { Modal } from '@/components/dialogs/Modal';
@@ -458,7 +458,15 @@ export default function DetalhesAgendamentoPage() {
                 {!isPacote && (
                   <div className="flex items-center justify-between gap-3">
                     <span className="eyebrow-sm">{t('agendamentoDetalhe.payment')}</span>
-                    {selo?.tipo === 'online' ? (
+                    {isCancelado && appointment.reembolsadoEm ? (
+                      <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
+                        {t('agendamentoDetalhe.devolvidoEm', { data: diaMes(appointment.reembolsadoEm) })}
+                      </Selo>
+                    ) : isCancelado && appointment.reembolsoPendente ? (
+                      <Selo icone={<Hourglass />} className="bg-accent/10 text-accent">
+                        {t('agendamentoDetalhe.devolucaoPendente')}
+                      </Selo>
+                    ) : selo?.tipo === 'online' ? (
                       <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
                         {formaPaga ? `${t('agendamentoDetalhe.paidOnline')} · ${formaPaga}` : t('agendamentoDetalhe.paidOnline')}
                       </Selo>
@@ -474,6 +482,8 @@ export default function DetalhesAgendamentoPage() {
                       <Selo icone={<BadgeCheck />} className="bg-primary/10 text-primary">
                         {t('agendamentoDetalhe.depositPaid')} · <span className="num">{moeda(appointment.valorPago ?? 0)}</span>
                       </Selo>
+                    ) : isCancelado ? (
+                      <span className="text-sm text-ink-muted">{t('agendamentoDetalhe.semPagamento')}</span>
                     ) : (
                       <Selo icone={<Building2 />} className="bg-accent/10 text-accent">
                         {t('agendamentoDetalhe.payAtClinic')}
@@ -484,7 +494,11 @@ export default function DetalhesAgendamentoPage() {
               </div>
             </div>
 
-            {!isPacote && sinalPago && valorAPagar > 0 && (
+            {!isPacote && isCancelado && appointment.reembolsoPendente && !appointment.reembolsadoEm && (
+              <p className="mt-3 text-center text-sm text-ink-muted">{t('agendamentoDetalhe.devolucaoPendenteApoio')}</p>
+            )}
+
+            {!isPacote && sinalPago && !isCancelado && valorAPagar > 0 && (
               <p className="mt-3 text-center text-sm text-ink-muted">
                 {t('agendamentoDetalhe.remainingA')}
                 <span className="num">{moeda(Math.max(valorAPagar - (appointment.valorPago ?? 0), 0))}</span>

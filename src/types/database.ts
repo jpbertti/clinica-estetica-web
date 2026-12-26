@@ -348,6 +348,7 @@ export type Database = {
           pago: boolean | null
           parcelas: number | null
           profissional_id: string
+          reembolsado_em: string | null
           reembolso_pendente: boolean
           politica_taxa: Json | null
           sinal_exigido_ate: string | null
@@ -392,6 +393,7 @@ export type Database = {
           pago?: boolean | null
           parcelas?: number | null
           profissional_id: string
+          reembolsado_em?: string | null
           reembolso_pendente?: boolean
           politica_taxa?: Json | null
           sinal_exigido_ate?: string | null
@@ -435,6 +437,7 @@ export type Database = {
           pago?: boolean | null
           parcelas?: number | null
           profissional_id?: string
+          reembolsado_em?: string | null
           reembolso_pendente?: boolean
           politica_taxa?: Json | null
           sinal_exigido_ate?: string | null
@@ -1795,6 +1798,7 @@ export type Database = {
           profissional_id: string | null
           serie_id: string | null
           status_pagamento: string
+          taxa_pagamento: number
           tipo_conta: string
           titulo: string
           valor: number
@@ -1820,6 +1824,7 @@ export type Database = {
           profissional_id?: string | null
           serie_id?: string | null
           status_pagamento?: string
+          taxa_pagamento?: number
           tipo_conta: string
           titulo: string
           valor: number
@@ -1844,6 +1849,7 @@ export type Database = {
           profissional_id?: string | null
           serie_id?: string | null
           status_pagamento?: string
+          taxa_pagamento?: number
           tipo_conta?: string
           titulo?: string
           valor?: number
@@ -5928,6 +5934,7 @@ export type Database = {
           comissao: number
           custo_insumos: number
           receita: number
+          recebido: number
           servico_id: string
           servico_nome: string
         }[]
@@ -6132,6 +6139,9 @@ export type Database = {
           valor_base: number
         }[]
       }
+      cancelar_pela_equipe: { Args: { p_agendamento: string; p_devolver?: boolean }; Returns: Json }
+      registrar_reembolso_agendamento: { Args: { p_agendamento: string }; Returns: number }
+      desfazer_sangria: { Args: { p_conta: string }; Returns: undefined }
       desfazer_fechamento_comissao: { Args: { p_id: string }; Returns: undefined }
       fechar_comissao: {
         Args: {

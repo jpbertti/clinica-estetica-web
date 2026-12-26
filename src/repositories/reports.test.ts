@@ -25,11 +25,11 @@ function resposta(rpc: string, atual: unknown, anterior: unknown = {}) {
 beforeEach(() => sb.limpar());
 
 describe('relatório financeiro da clínica', () => {
-  it('lê as somas do banco e calcula o ticket e o crescimento', async () => {
+  it('lê as somas do banco; o ticket conta só os serviços, o crescimento conta tudo', async () => {
     resposta(
       'relatorio_financeiro_clinica',
       {
-        receita: '450.00', descontos: 15, atendimentos: 3, online: 130, presencial: 320, comissao: 110,
+        receita: '1450.00', por_tipo: { servicos: '450.00', pacotes: 900, produtos: 100 }, estornos: '25', descontos: 15, atendimentos: 3, online: 130, presencial: 320, comissao: 110,
         por_dia: [{ date: '2026-11-03', value: 300 }, { date: '2026-11-05', value: '150' }],
         por_servico: { Limpeza: 300, Peeling: '150' },
         por_forma: { pix: 300, dinheiro: 150 },
@@ -37,15 +37,17 @@ describe('relatório financeiro da clínica', () => {
         por_profissional: { Ana: 350, Bia: 100 },
         comissao_por_profissional: { Ana: 80, Bia: 30 },
       },
-      { receita: 300 },
+      { receita: 1000 },
     );
     expect(await reportsRepo.getAdminFinancial('c1', PERIODO)).toEqual({
-      receitaTotal: 450,
+      receitaTotal: 1450,
+      receitaPorTipo: { servicos: 450, pacotes: 900, produtos: 100, outras: 0 },
+      estornos: 25,
       descontosTotais: 15,
       totalAtendimentos: 3,
       ticketMedio: 150,
-      receitaPeriodoAnterior: 300,
-      crescimentoReceita: 50,
+      receitaPeriodoAnterior: 1000,
+      crescimentoReceita: 45,
       receitaPorDia: [{ date: '2026-11-03', value: 300 }, { date: '2026-11-05', value: 150 }],
       receitaPorServico: { Limpeza: 300, Peeling: 150 },
       receitaPorFormaPagamento: { pix: 300, dinheiro: 150 },

@@ -15,7 +15,7 @@ import { useT, useI18n } from '@/i18n';
 import { capitalizar, moeda } from '@/utils/format';
 import { faltasRepo } from '@/repositories/faltas';
 import { caminhoCancelamento, type CaminhoCancelamento, type PreviaCancelamento } from '@/features/faltas/cliente';
-import { ResumoTaxaCancelamento } from '@/features/faltas/AvisosReserva';
+import { AvisoDevolucao, ResumoTaxaCancelamento } from '@/features/faltas/AvisosReserva';
 import { Spinner as UiSpinner } from '@/components/ui/Spinner';
 import { COLOR_ACCENT, COLOR_PRIMARY, COLOR_WHITE } from '@/theme/tokens';
 
@@ -200,6 +200,7 @@ function Pronto({
           <p className="pt-2 text-center text-sm text-ink-muted">{t('faltas.cliente.prazoPassou')}</p>
         ) : (
           <>
+            {caminho === 'normal' && previa && previa.devolver > 0 && <AvisoDevolucao valor={previa.devolver} />}
             {caminho === 'com_taxa' && previa && conferindoTaxa && <ResumoTaxaCancelamento previa={previa} />}
             <button type="button"
               onClick={() => {

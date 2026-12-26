@@ -6,6 +6,7 @@ import { PROF_PALETTE as PROF_TONES } from '@/theme/tokens';
  * componentes (mantém o Fast Refresh feliz) e poder ser reusada pelo grid de
  * 1 profissional e pelo grid multi-profissional.
  */
+import { temDevolucaoPendente } from '@/features/agenda/confirmacoes';
 import type { AppointmentModel } from '@/types/models';
 
 export const GRID_START_HOUR = 8;
@@ -100,6 +101,8 @@ export function posicionarCancelados(
  * left/width em %), dividindo a largura quando há sobreposição. Compartilhado
  * entre o grid de 1 profissional (`GridView`) e o grid multi-profissional.
  * Os cancelados vêm primeiro (desenhados por baixo) e não dividem a largura dos ativos.
+ * Exceção: enquanto há devolução pendente, o cancelado fica ao lado de quem ocupou o
+ * horário; por baixo, a clínica não alcançaria o menu para registrar a devolução.
  */
 export function placeAppointments(
   appointments: AppointmentModel[],
@@ -108,19 +111,22 @@ export function placeAppointments(
   /** Altura mínima do cartão (px). A tela cheia passa 0: o cartão tem a altura da duração. */
   alturaMinima = 140
 ): PlacedCard[] {
-  const result: PlacedCard[] = posicionarCancelados(appointments, (d) =>
+  const result: PlacedCard[] = posicionarCancelados(appointments.filter((a) => !temDevolucaoPendente(a)), (d) =>
     (((d.getHours() - startHour) * 60 + d.getMinutes()) / 60) * hourHeight,
   );
-  const ativos = semCancelados(appointments);
+  const ativos = appointments.filter((a) => !ehCancelado(a) || temDevolucaoPendente(a));
   if (ativos.length === 0) return result;
+  // O cancelado ocupa só a altura da faixa dele, não a duração do serviço.
+  const minutosDe = (x: AppointmentModel) =>
+    ehCancelado(x) ? (ALTURA_CANCELADO / hourHeight) * 60 : x.servicoDuracao ?? 60;
   const sorted = [...ativos].sort((a, b) => {
     const sa = new Date(a.dataHora).getTime();
     const sb = new Date(b.dataHora).getTime();
     if (sa !== sb) return sa - sb;
-    return (b.servicoDuracao ?? 60) - (a.servicoDuracao ?? 60);
+    return minutosDe(b) - minutosDe(a);
   });
   const endOf = (x: AppointmentModel) =>
-    new Date(x.dataHora).getTime() + (x.servicoDuracao ?? 60) * 60_000;
+    new Date(x.dataHora).getTime() + minutosDe(x) * 60_000;
 
   const clusters: AppointmentModel[][] = [];
   let current: AppointmentModel[] = [];
@@ -163,7 +169,7 @@ export function placeAppointments(
       const start = new Date(a.dataHora);
       const minutesFromTop = (start.getHours() - startHour) * 60 + start.getMinutes();
       const top = (minutesFromTop / 60) * hourHeight;
-      const height = Math.max(alturaMinima, ((a.servicoDuracao ?? 60) / 60) * hourHeight);
+      const height = ehCancelado(a) ? ALTURA_CANCELADO : Math.max(alturaMinima, (minutosDe(a) / 60) * hourHeight);
       const idx = colOf.get(a.id) ?? 0;
       const widthPct = 100 / cols;
       const leftPct = idx * widthPct;

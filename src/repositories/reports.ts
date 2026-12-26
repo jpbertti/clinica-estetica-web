@@ -99,8 +99,11 @@ export interface CommissionLineRow {
 }
 
 export interface AdminFinancialReport {
-  /** Receita bruta (sum valor_total). */
+  /** Tudo o que entrou no período (igual à "Receita bruta" do Resultado do mês). */
   receitaTotal: number;
+  receitaPorTipo: { servicos: number; pacotes: number; produtos: number; outras: number };
+  /** Devoluções pagas no período; não descontam a receita. */
+  estornos: number;
   descontosTotais: number;
   totalAtendimentos: number;
   ticketMedio: number;
@@ -176,15 +179,20 @@ async function aggregateProfessionalRevenue(profId: string, clinicaId: string, r
   };
 }
 
-/** Faturamento da clínica no período: quitados e sinais pagos pelo app. */
+/** Faturamento da clínica no período: o que entrou em `contas`. */
 async function aggregateAdminRevenue(clinicaId: string, range: DateRange) {
   const d = objeto(await unwrap(supabase.rpc('relatorio_financeiro_clinica', {
     p_clinica: clinicaId,
     ...periodo(range),
     p_fuso: fuso(),
   })));
+  const tipos = objeto(d.por_tipo);
   return {
     receitaTotal: num(d.receita),
+    receitaPorTipo: {
+      servicos: num(tipos.servicos), pacotes: num(tipos.pacotes), produtos: num(tipos.produtos), outras: num(tipos.outras),
+    },
+    estornos: num(d.estornos),
     descontosTotais: num(d.descontos),
     totalAtendimentos: num(d.atendimentos),
     receitaPorDia: serie(d.por_dia),
@@ -405,8 +413,9 @@ export const reportsRepo = {
       aggregateAdminRevenue(clinicaId, range),
       aggregateAdminRevenue(clinicaId, prevPeriod(range)),
     ]);
+    // Produtos e pacotes não entram no valor médio de cada atendimento.
     const ticketMedio =
-      current.totalAtendimentos > 0 ? current.receitaTotal / current.totalAtendimentos : 0;
+      current.totalAtendimentos > 0 ? current.receitaPorTipo.servicos / current.totalAtendimentos : 0;
     const crescimentoReceita =
       previous.receitaTotal > 0
         ? ((current.receitaTotal - previous.receitaTotal) / previous.receitaTotal) * 100

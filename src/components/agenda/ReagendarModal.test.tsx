@@ -8,6 +8,7 @@ vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabas
 
 import { professionalsRepo } from '@/repositories/professionals';
 import { ReagendarModal } from './ReagendarModal';
+import { AdminRescheduleModal } from './AdminRescheduleModal';
 
 const aberto = { hora_inicio: '09:00', hora_fim: '18:00', fechado: false };
 
@@ -61,6 +62,21 @@ describe('reagendar', () => {
     expect(nova.getDay()).toBe(1);
     expect(nova.getHours()).toBe(14);
   });
+  // T-39: remarcar um cancelado o deixava confirmado sem avisar.
+  it('cancelado: avisa que volta a valer e o botão diz o que faz', async () => {
+    const user = userEvent.setup();
+    const segunda = proximoDomingo();
+    segunda.setDate(segunda.getDate() + 1);
+    const appt = { ...(APPT as object), dataHora: segunda.toISOString(), status: 'cancelado', reembolsoPendente: true } as never;
+    render(<AdminRescheduleModal appointment={appt} actorId="adm" onClose={() => {}} />);
+    expect(screen.getByRole('note')).toHaveTextContent('volta a valer como confirmado');
+    expect(screen.getByRole('note')).toHaveTextContent('não há mais o que devolver');
+    await user.click(await screen.findByRole('button', { name: '14:00' }));
+    await user.click(screen.getByRole('button', { name: 'Revisar alteração' }));
+    expect(await screen.findByRole('button', { name: 'Remarcar e reativar' })).toBeInTheDocument();
+    expect(screen.getByRole('note')).toBeInTheDocument();
+  });
+
   it('o horário atual do atendimento aparece, mas não dá para escolher', async () => {
     const segunda = proximoDomingo();
     segunda.setDate(segunda.getDate() + 1);

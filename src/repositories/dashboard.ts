@@ -6,10 +6,15 @@ import { todasAsLinhas } from '@/lib/todasAsLinhas';
 import { resumoDaDistribuicao, type Distribuicao, type ResumoSatisfacao } from '@/features/satisfacao/satisfacao';
 
 export interface DashboardStats {
-  /** Faturamento total no período = procedimentos + produtos. */
+  /** Tudo o que entrou no período (igual à "Receita bruta" do Resultado do mês). */
   faturamento: number;
   faturamentoProcedimentos: number;
   faturamentoProdutos: number;
+  faturamentoPacotes: number;
+  /** Entradas avulsas: suprimento, taxa de cancelamento e outras. */
+  faturamentoOutras: number;
+  /** Devoluções pagas no período; não descontam o faturamento. */
+  estornos: number;
   /** Agendamentos do período (qualquer status), por data_hora. */
   totalAtendimentos: number;
   /** Distintos de clientes da clínica (base, todo o histórico). */
@@ -105,11 +110,22 @@ function descricaoBase(a: DashboardAtividade): string {
   return a.descricao;
 }
 
+export type TipoEntrada = 'servicos' | 'pacotes' | 'produtos' | 'outras' | 'estornos';
+
+function tipoDaEntrada(tipoConta: string, categoria: string | null): TipoEntrada {
+  if (tipoConta === 'pagar') return 'estornos';
+  if (categoria === 'procedimento') return 'servicos';
+  if (categoria === 'pacote') return 'pacotes';
+  if (categoria === 'venda_produto') return 'produtos';
+  return 'outras';
+}
+
 export const dashboardRepo = {
   /**
    * Estatísticas para um intervalo, ESCOPADAS por clínica.
-   * Faturamento = soma de agendamentos concluídos/confirmados + vendas via
-   * `contas` (categoria `venda_produto`).
+   * Faturamento = o que entrou em `contas` (atendimentos, produtos, pacotes e
+   * outras entradas), pela data do pagamento: a mesma conta dos relatórios e do
+   * Resultado do mês.
    */
   async getStats(clinicaId: string, start: Date, end: Date): Promise<DashboardStats> {
     // Somado no banco: a API devolve no máximo 1.000 linhas por consulta, e
@@ -125,9 +141,12 @@ export const dashboardRepo = {
     const satisfacao = resumoDaDistribuicao([0, 1, 2, 3, 4].map((i) => notas[i] ?? 0) as Distribuicao);
 
     return {
-      faturamento: n('procedimentos') + n('produtos'),
+      faturamento: n('procedimentos') + n('produtos') + n('pacotes') + n('outras'),
       faturamentoProcedimentos: n('procedimentos'),
       faturamentoProdutos: n('produtos'),
+      faturamentoPacotes: n('pacotes'),
+      faturamentoOutras: n('outras'),
+      estornos: n('estornos'),
       totalAtendimentos: n('atendimentos'),
       totalClientes: n('clientes'),
       totalProcedimentos: n('concluidos'),
@@ -145,34 +164,24 @@ export const dashboardRepo = {
    *  Drill-down dos cards do dashboard
    * =========================== */
 
-  /** Agendamentos do período. `byPayment` filtra pagos por data_pagamento;
-   *  caso contrário filtra por data_hora e (opcional) lista de status. */
+  /** Agendamentos do período, por data_hora e (opcional) lista de status. */
   async listAgendamentos(
     clinicaId: string,
     start: Date,
     end: Date,
-    opts: { statuses?: string[]; byPayment?: boolean } = {},
+    opts: { statuses?: string[] } = {},
   ) {
     let q = supabase
       .from('agendamentos')
       .select(
-        'id, data_hora, data_pagamento, status, valor_total, pago, cliente:perfis!cliente_id(nome_completo, telefone), servico:servicos(nome), profissional:perfis!profissional_id(nome_completo)',
+        'id, data_hora, status, valor_total, pago, cliente:perfis!cliente_id(nome_completo, telefone), servico:servicos(nome), profissional:perfis!profissional_id(nome_completo)',
       )
       .eq('clinica_id', clinicaId);
-    if (opts.byPayment) {
-      q = q
-        .eq('pago', true)
-        .not('status', 'in', '(cancelado,ausente,no_show)')
-        .gte('data_pagamento', start.toISOString())
-        .lte('data_pagamento', end.toISOString())
-        .order('data_pagamento', { ascending: false });
-    } else {
-      q = q
-        .gte('data_hora', start.toISOString())
-        .lte('data_hora', end.toISOString())
-        .order('data_hora', { ascending: false });
-      if (opts.statuses && opts.statuses.length) q = q.in('status', opts.statuses);
-    }
+    q = q
+      .gte('data_hora', start.toISOString())
+      .lte('data_hora', end.toISOString())
+      .order('data_hora', { ascending: false });
+    if (opts.statuses && opts.statuses.length) q = q.in('status', opts.statuses);
     const lista = q.order('id');
     return todasAsLinhas((de, ate) => lista.range(de, ate));
   },
@@ -230,19 +239,21 @@ export const dashboardRepo = {
     });
   },
 
-  /** Vendas de produtos do período (entradas em `contas`). */
-  async listVendasProdutos(clinicaId: string, start: Date, end: Date) {
+  /** O dinheiro que entrou no período e as devoluções, com o tipo de cada
+   *  lançamento (os mesmos de `painel_resumo`). */
+  async listEntradas(clinicaId: string, start: Date, end: Date) {
     const data = await todasAsLinhas((de, ate) => supabase
       .from('contas')
-      .select('id, titulo, descricao, valor, data_pagamento, forma_pagamento, cliente:perfis!cliente_id(nome_completo)')
+      .select('id, titulo, descricao, categoria, tipo_conta, valor, data_pagamento, cliente:perfis!cliente_id(nome_completo)')
       .eq('clinica_id', clinicaId)
-      .eq('categoria', 'venda_produto')
+      .eq('status_pagamento', 'pago')
+      .or('tipo_conta.eq.receber,categoria.eq.estorno')
       .gte('data_pagamento', start.toISOString())
       .lte('data_pagamento', end.toISOString())
       .order('data_pagamento', { ascending: false })
       .order('id')
       .range(de, ate));
-    return data ?? [];
+    return (data ?? []).map((c) => ({ ...c, tipo: tipoDaEntrada(c.tipo_conta, c.categoria) }));
   },
 
   async getRecentAppointments(clinicaId: string, limit = 5) {

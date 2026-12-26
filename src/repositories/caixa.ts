@@ -202,6 +202,11 @@ export const caixaRepo = {
     }));
   },
 
+  /** Desfaz uma sangria do caixa que ainda está aberto; fica no histórico do caixa (T-67). */
+  async desfazerSangria(contaId: string) {
+    await unwrap(supabase.rpc('desfazer_sangria', { p_conta: contaId }));
+  },
+
   /** Registra entrada/saída manual em `contas`. */
   async registrarMovimento(input: {
     clinicaId: string;
