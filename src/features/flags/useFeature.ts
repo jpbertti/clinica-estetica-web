@@ -5,7 +5,7 @@
  *   override do PostHog (true/false)  →  vence
  *   senão                             →  o plano da clínica inclui a feature?
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { useAuth } from '@/stores/auth';
@@ -30,12 +30,16 @@ export interface FeatureState {
   enabled: boolean;
   /** Ainda carregando o plano. */
   loading: boolean;
+  /** O plano não pôde ser lido: não dá para dizer que o recurso está bloqueado. */
+  falha: unknown;
+  /** Lê o plano de novo. */
+  tentar: () => void;
   /** Nome do plano atual (pra mensagens de upgrade). */
   planoNome?: string;
 }
 
 export function useFeature(key: FeatureKey): FeatureState {
-  const { data: plano, isLoading } = useActivePlan();
+  const { data: plano, isLoading, error, refetch } = useActivePlan();
 
   // Re-renderiza quando as flags do PostHog terminam de carregar (async).
   const [, force] = useState(0);
@@ -45,5 +49,8 @@ export function useFeature(key: FeatureKey): FeatureState {
   const fromPlan = planHasFeature(plano?.recursosCodigos, key);
   const enabled = override ?? fromPlan;
 
-  return { enabled, loading: isLoading, planoNome: plano?.nome };
+  const falha = override === undefined && plano === undefined ? error : null;
+  const tentar = useCallback(() => void refetch(), [refetch]);
+
+  return { enabled, loading: isLoading, falha, tentar, planoNome: plano?.nome };
 }

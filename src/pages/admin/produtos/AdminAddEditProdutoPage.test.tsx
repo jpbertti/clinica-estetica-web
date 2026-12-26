@@ -61,4 +61,16 @@ describe('editar produto', () => {
     expect(chamou(gravacoes()[0], 'eq', 'estoque_atual', 7)).toBe(true);
     expect(t.onde()).toBeNull();
   });
+
+  it('produto sem estoque gravado (nulo) aceita o primeiro estoque', async () => {
+    sb.responder((c) =>
+      c.alvo === 'produtos' ? { data: c.chamadas.some((x) => x.m === 'update') ? [{ id: 'p1' }] : { ...linha, estoque_atual: null } } : undefined);
+    const t = abrir();
+    const estoque = await screen.findByLabelText(/Estoque atual|Quantidade/i);
+    await t.user.clear(estoque);
+    await t.user.type(estoque, '5');
+    await t.user.click(screen.getByRole('button', { name: /Salvar/ }));
+    await waitFor(() => expect(t.onde()).toBe('/admin/produtos'));
+    expect(chamou(gravacoes()[0], 'or', 'estoque_atual.eq.0,estoque_atual.is.null')).toBe(true);
+  });
 });

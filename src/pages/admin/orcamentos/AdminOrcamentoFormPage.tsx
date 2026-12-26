@@ -50,6 +50,7 @@ import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { focarPrimeiroErro } from '@/lib/focarErro';
 import { CuidarDoRascunho } from '@/components/common/CuidarDoRascunho';
+import { FalhaAoCarregar } from '@/lib/falhaAoCarregar';
 import { useRascunho } from '@/hooks/useRascunho';
 
 const Adicionar = iconeSistema('adicionar');
@@ -68,7 +69,7 @@ export default function AdminOrcamentoFormPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const userId = useAuth((s) => s.userId);
   const isAdmin = useAuth((s) => s.isAdmin)() && base === '/admin';
-  const { enabled: temRecurso, loading: carregandoPlano } = useFeature('pacotes_produtos');
+  const { enabled: temRecurso, loading: carregandoPlano, falha: falhaDoPlano } = useFeature('pacotes_produtos');
   const hoje = hojeLocal();
   const cId = clinicaAtivaId as string;
 
@@ -239,6 +240,8 @@ export default function AdminOrcamentoFormPage() {
   const titulo = id ? t('orcamento.editar') : t('orcamento.novo');
 
   if (carregandoPlano || (id && (carregandoOrc || !carregado && !!existente))) return <Loading variant="detalhe" linhas={4} />;
+  // Plano que não carregou não é plano sem o recurso: aviso com "Tentar de novo".
+  if (falhaDoPlano) throw new FalhaAoCarregar(falhaDoPlano);
   if (!temRecurso) {
     return (
       <div className="mx-auto w-full max-w-6xl">

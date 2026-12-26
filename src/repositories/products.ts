@@ -63,7 +63,10 @@ export const productsRepo = {
         data_fim_promocao: fimDaPromocao(input.dataFimPromocao),
       })
       .eq('id', id);
-    if (input.estoqueAtual !== undefined && estoqueLido !== undefined) q = q.eq('estoque_atual', estoqueLido);
+    if (input.estoqueAtual !== undefined && estoqueLido !== undefined) {
+      // Produto sem estoque gravado (nulo) aparece como 0 na tela.
+      q = estoqueLido === 0 ? q.or('estoque_atual.eq.0,estoque_atual.is.null') : q.eq('estoque_atual', estoqueLido);
+    }
     const linhas = await unwrap(q.select('id'));
     return (linhas ?? []).length > 0;
   },
