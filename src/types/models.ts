@@ -319,6 +319,8 @@ export interface AppointmentModel {
   valorComissao?: number | null;
   /** Cliente cancelou depois de pagar: a clínica precisa reembolsar. */
   reembolsoPendente?: boolean;
+  /** Por que a cliente cancelou pelo app, nas palavras dela (T-26). */
+  motivoCancelamento?: string | null;
   /** Presença confirmada (item 13.6): quando e por quem; só o servidor grava. */
   presencaConfirmadaEm?: string | null;
   presencaConfirmadaPor?: 'cliente' | 'clinica' | null;

@@ -135,8 +135,8 @@ export type AcaoFicha =
   | { type: 'carregado'; client: ClienteFicha | null; dados: DadosFicha }
   /** Falhou: sai do carregando e fica com o que havia. */
   | { type: 'falhou' }
-  /** Importada sem e-mail: a equipe acabou de pôr o real. */
-  | { type: 'emailSalvo'; email: string }
+  /** A equipe corrigiu os dados, ou pôs o e-mail que faltava. */
+  | { type: 'dadosSalvos'; dados: Partial<Pick<ClienteFicha, 'nomeCompleto' | 'telefone' | 'email'>> }
   | { type: 'acoesAgendamento'; agendamento: AppointmentModel | null }
   | { type: 'avaliacao'; avaliacao: EvaluationModel | null }
   | { type: 'compra'; compra: CompraCliente | null }
@@ -158,8 +158,8 @@ export function fichaReducer(s: EstadoFicha, a: AcaoFicha): EstadoFicha {
       return { ...s, loading: false, client: a.client, dados: a.dados };
     case 'falhou':
       return { ...s, loading: false };
-    case 'emailSalvo':
-      return s.client ? { ...s, client: { ...s.client, email: a.email } } : s;
+    case 'dadosSalvos':
+      return s.client ? { ...s, client: { ...s.client, ...a.dados } } : s;
     case 'acoesAgendamento':
       return { ...s, actionAppt: a.agendamento };
     case 'avaliacao':

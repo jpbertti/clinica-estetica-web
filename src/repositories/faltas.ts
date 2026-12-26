@@ -132,8 +132,8 @@ export const faltasRepo = {
   },
 
   /** Cancela fora do prazo com a taxa que a reserva aceitou. */
-  async cancelarComTaxa(agendamentoId: string): Promise<{ aPagar: number; devolver: number }> {
-    const r = (await unwrap(supabase.rpc('cliente_cancelar_com_taxa', { p_agendamento: agendamentoId }))) as
+  async cancelarComTaxa(agendamentoId: string, motivo?: string): Promise<{ aPagar: number; devolver: number }> {
+    const r = (await unwrap(supabase.rpc('cliente_cancelar_com_taxa', { p_agendamento: agendamentoId, p_motivo: motivo }))) as
       | { a_pagar?: unknown; devolver?: unknown }
       | null;
     return { aPagar: n(r?.a_pagar), devolver: n(r?.devolver) };

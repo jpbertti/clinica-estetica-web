@@ -3,9 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { DE_APOIO } from '@/lib/falhaAoCarregar';
-import toast from 'react-hot-toast';
 import { Check, CheckCircle2, Clock, MoreVertical, User, UserX, XCircle, ChevronRight } from 'lucide-react';
-import { appointmentsRepo } from '@/repositories/appointments';
 import { useAuth } from '@/stores/auth';
 import type { AppointmentModel, AppointmentStatus } from '@/types/models';
 import { Modal } from '@/components/dialogs/Modal';
@@ -13,8 +11,10 @@ import { dataHoraBR } from '@/utils/format';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { EmptyState } from '@/components/common/EmptyState';
-import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { DialogosAgenda } from '@/features/agenda/DialogosAgenda';
+import { useAcoesAgenda } from '@/features/agenda/useAcoesAgenda';
+import { ehDiaFuturo } from '@/features/agenda/diaFuturo';
 import { consultaPendentes } from '@/features/painel/consultas';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
@@ -46,6 +46,8 @@ export function PendingAppointmentsCard({
   const t = useT();
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
+  const userId = useAuth((s) => s.userId);
+  const userTipo = useAuth((s) => s.userTipo);
 
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState<MenuState>(null);
@@ -74,19 +76,22 @@ export function PendingAppointmentsCard({
     });
   };
 
-  const change = async (id: string, status: AppointmentStatus) => {
-    setBusyId(id);
+  // As mesmas ações da agenda: pagamento ao concluir, aviso da cliente e a regra do dia (T-27).
+  const escopo = profissionalId ? 'profissional' : 'admin';
+  const recarregar = async () => {
+    await refetch();
+  };
+  const acoes = useAcoesAgenda({ escopo, clinicaId: clinicaAtivaId, userId, userTipo, recarregar });
+  const change = async (appt: AppointmentModel, status: AppointmentStatus) => {
+    setBusyId(appt.id);
     setMenu(null);
     try {
-      await appointmentsRepo.updateStatus(id, status);
-      toast.success(t('painel.pending.updated'));
-      await refetch();
-    } catch (e) {
-      toast.error(humanizeError(e, t('servicos.statusError')));
+      await acoes.mudarStatus(appt, status);
     } finally {
       setBusyId(null);
     }
   };
+  const doMenu = menu ? pendentes.find((a) => a.id === menu.id) : undefined;
 
   return (
     <>
@@ -196,7 +201,7 @@ export function PendingAppointmentsCard({
       </Modal>
 
       {/* Menu de ações — portal acima do modal (z-[60]) e nunca cortado pelo scroll */}
-      {menu && createPortal(
+      {menu && doMenu && createPortal(
         <>
           <div role="presentation" className="fixed inset-0 z-[55]" onClick={() => setMenu(null)} />
           <div
@@ -207,16 +212,20 @@ export function PendingAppointmentsCard({
               ...(menu.up ? { transform: 'translateY(-100%)' } : null),
             }}
           >
-            <MenuItem icon={<CheckCircle2 className="h-4 w-4 text-status-success" />} onClick={() => change(menu.id, 'confirmado')}>
+            <MenuItem icon={<CheckCircle2 className="h-4 w-4 text-status-success" />} onClick={() => change(doMenu, 'confirmado')}>
               {t('painel.pending.confirm')}
             </MenuItem>
-            <MenuItem icon={<Check className="h-4 w-4 text-primary" />} onClick={() => change(menu.id, 'concluido')}>
-              {t('painel.pending.complete')}
-            </MenuItem>
-            <MenuItem icon={<UserX className="h-4 w-4 text-status-warning" />} onClick={() => change(menu.id, 'ausente')}>
-              {t('painel.pending.noShow')}
-            </MenuItem>
-            <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => change(menu.id, 'cancelado')}>
+            {!ehDiaFuturo(doMenu.dataHora) && (
+              <>
+                <MenuItem icon={<Check className="h-4 w-4 text-primary" />} onClick={() => change(doMenu, 'concluido')}>
+                  {t('painel.pending.complete')}
+                </MenuItem>
+                <MenuItem icon={<UserX className="h-4 w-4 text-status-warning" />} onClick={() => change(doMenu, 'no_show')}>
+                  {t('painel.pending.noShow')}
+                </MenuItem>
+              </>
+            )}
+            <MenuItem icon={<XCircle className="h-4 w-4 text-status-error" />} onClick={() => change(doMenu, 'cancelado')}>
               {t('comum.cancelar')}
             </MenuItem>
             <div className="my-1 border-t border-divider" />
@@ -230,6 +239,7 @@ export function PendingAppointmentsCard({
         </>,
         document.body,
       )}
+      <DialogosAgenda escopo={escopo} userId={userId} acoes={acoes} recarregar={recarregar} />
     </>
   );
 }

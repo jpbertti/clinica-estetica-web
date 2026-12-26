@@ -97,7 +97,9 @@ describe('cartão Sem confirmação', () => {
     await t.user.click(screen.getByRole('button', { name: /Encaixar/ }));
     await waitFor(() => expect(t.onde()).toBe('/admin/agendamentos/novo'));
     expect(t.estado().waitlist).toMatchObject({ clienteId: 'cli2', servicoId: 's1', profissionalId: 'p1' });
-    expect(sb.de('lista_espera')).toHaveLength(1);
+    expect(t.estado().waitlist.esperaId).toBeTruthy();
+    // Só sai da fila quando o horário é marcado (T-24).
+    expect(sb.de('lista_espera')).toHaveLength(0);
   });
 
   it('profissional sem a permissão da lista de espera libera sem abrir a lista', async () => {

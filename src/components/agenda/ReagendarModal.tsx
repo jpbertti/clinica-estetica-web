@@ -100,7 +100,13 @@ export function ReagendarModal({
     (async () => {
       try {
         const profId = appointment.profissionalId;
-        const ocupadosP = professionalsRepo.getAnyOccupiedTimes(dia, appointment.id) as Promise<OccupiedTime[]>;
+        // Só a agenda de quem atende e a da própria cliente (T-23).
+        const ocupadosP = professionalsRepo.getOccupiedTimes({
+          profId,
+          date: dia,
+          excludeId: appointment.id,
+          clientId: appointment.clienteId,
+        });
         ocupadosP.catch(() => {});
         const [isBlocked, profData] = await Promise.all([
           professionalsRepo.isDateBlocked(profId, dia),
@@ -127,7 +133,12 @@ export function ReagendarModal({
         }
         if (!ini || !fim || ini.localeCompare(fim) >= 0) return;
 
-        const ocupados: OccupiedTime[] = await ocupadosP;
+        // O próprio atendimento vem na agenda da profissional: ele não ocupa o lugar dele mesmo.
+        const marcado = new Date(appointment.dataHora);
+        const ocupaLugar = appointment.status !== 'cancelado' && appointment.status !== 'ausente';
+        const ocupados: OccupiedTime[] = (await ocupadosP).filter(
+          (o) => !ocupaLugar || o.dateTime.getTime() !== marcado.getTime(),
+        );
         profData.blocks.forEach((b) => {
           if (b.dia_todo || !b.hora_inicio || !b.hora_fim) return;
           const s = professionalsRepo.parseTimeToDate(b.hora_inicio, dia);
@@ -144,7 +155,6 @@ export function ReagendarModal({
         const inicio = professionalsRepo.parseTimeToDate(ini, dia);
         const termino = professionalsRepo.parseTimeToDate(fim, dia);
         const agora = new Date();
-        const marcado = new Date(appointment.dataHora);
         const livres: Slot[] = [];
         for (let cur = new Date(inicio); cur < termino; cur = new Date(cur.getTime() + 30 * 60000)) {
           const s = new Date(cur);
@@ -162,7 +172,7 @@ export function ReagendarModal({
       }
     })();
     return () => { cancel = true; };
-  }, [dia, clinicMap, appointment.id, appointment.dataHora, appointment.clinicaId, appointment.profissionalId, duracao]);
+  }, [dia, clinicMap, appointment.id, appointment.dataHora, appointment.clinicaId, appointment.clienteId, appointment.profissionalId, appointment.status, duracao]);
 
   // Dia sem vaga: passado, clínica fechada ou dia bloqueado inteiro.
   const indisponivel = (d: Date) => {

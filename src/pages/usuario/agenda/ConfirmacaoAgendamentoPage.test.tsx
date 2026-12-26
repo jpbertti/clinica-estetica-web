@@ -111,6 +111,19 @@ describe('confirmação da reserva: limite da cliente', () => {
     expect(await screen.findByText('outra tela')).toBeInTheDocument();
     expect(repos.appointmentsRepo.limiteReserva).not.toHaveBeenCalled();
   });
+
+  it('veio da lista de espera: sai da fila só depois de o agendamento ser criado (T-24)', async () => {
+    const naFila = () => sb.de('lista_espera');
+    repos.appointmentsRepo.create.mockRejectedValueOnce(new Error('Horário indisponível'));
+    const user = montar({ clientId: 'cl9', clientName: 'Carla', esperaId: 'e1' });
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
+    expect(await screen.findByText(/Horário indisponível/)).toBeInTheDocument();
+    expect(naFila()).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }));
+    expect(await screen.findByText('outra tela')).toBeInTheDocument();
+    expect(naFila()).toHaveLength(1);
+    expect(naFila()[0].chamadas).toContainEqual(expect.objectContaining({ m: 'update', a: [{ status: 'encaixado' }] }));
+  });
 });
 
 describe('confirmação da reserva: cupom da clínica', () => {

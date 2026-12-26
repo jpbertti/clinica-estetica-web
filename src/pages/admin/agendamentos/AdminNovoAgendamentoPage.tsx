@@ -57,7 +57,7 @@ export default function AdminNovoAgendamentoPage() {
   }, [clinicaAtivaId, t, falhou]);
 
   // Lista de espera, aniversariantes e retornos já mandam a cliente (e às vezes o serviço).
-  useClienteEscolhida({
+  const esperaDe = useClienteEscolhida({
     pronto: !loadingProcedures,
     services,
     onService: setSelectedService,
@@ -104,7 +104,12 @@ export default function AdminNovoAgendamentoPage() {
       return;
     }
     // Admin não pré-seleciona profissional: a página de agendamento escolhe.
-    await agendar({ service: selectedService, pacote: selectedPackage, cliente: selectedClient });
+    await agendar({
+      service: selectedService,
+      pacote: selectedPackage,
+      cliente: selectedClient,
+      esperaId: esperaDe(selectedClient.id),
+    });
   };
 
   return (

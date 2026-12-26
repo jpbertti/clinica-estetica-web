@@ -7,6 +7,7 @@ import { useT } from '@/i18n';
 import { ObservacoesCliente } from './ObservacoesCliente';
 import { RetornosCliente } from '@/features/retornos/RetornosCliente';
 import { NascimentoCliente } from '@/features/aniversarios/NascimentoCliente';
+import { EditarDadosCliente, type DadosDaCliente } from './EditarDadosCliente';
 import type { ClienteFicha } from './fichaCliente';
 
 const Copiar = iconeSistema('copiar');
@@ -18,12 +19,12 @@ export function InfoCliente({
   client,
   clinicaAtivaId,
   copy,
-  onEmailSalvo,
+  onDadosSalvos,
 }: {
   client: ClienteFicha;
   clinicaAtivaId: string | null;
   copy: (text: string, label: string) => void;
-  onEmailSalvo: (email: string) => void;
+  onDadosSalvos: (dados: DadosDaCliente) => void;
 }) {
   const t = useT();
   return (
@@ -40,12 +41,15 @@ export function InfoCliente({
               <AdicionarEmailCliente
                 clinicaId={clinicaAtivaId}
                 clienteId={client.id}
-                onSalvo={onEmailSalvo}
+                onSalvo={(email) => onDadosSalvos({ email })}
               />
             </div>
           )}
           <NascimentoCliente clinicaId={clinicaAtivaId} clienteId={client.id} inicial={client.dataNascimento} />
           <InfoRow icon={<Calendario />} label={t('clienteDetalhe.registration')} value={dataBR(client.criadoEm)} num copyTitle={t('comum.copiar')} />
+          {clinicaAtivaId && (
+            <EditarDadosCliente clinicaId={clinicaAtivaId} client={client} onSalvo={onDadosSalvos} />
+          )}
         </div>
       </section>
       {clinicaAtivaId && <ObservacoesCliente clinicaId={clinicaAtivaId} clienteId={client.id} />}

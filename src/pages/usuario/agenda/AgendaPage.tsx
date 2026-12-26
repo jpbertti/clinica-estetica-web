@@ -34,6 +34,7 @@ import { humanizeError } from '@/lib/errors';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { confirmacaoRepo } from '@/repositories/confirmacao';
 import { podeConfirmarPresenca } from '@/features/confirmacao/confirmacao';
+import { ehDiaFuturo } from '@/features/agenda/diaFuturo';
 import { ATUALIZA_SOZINHA } from '@/lib/queryClient';
 
 const VazioAgenda = iconeSistema('vazio-agenda');
@@ -205,6 +206,7 @@ export default function AgendaPage() {
                       key={a.id}
                       a={a}
                       isStaff={isStaff}
+                      atendo={isStaff && a.profissionalId === userId}
                       updating={updating === a.id}
                       onAbrir={() => navigate('/detalhes-agendamento', { state: { appointment: a } })}
                       onStatus={(s) => updateStatus(a.id, s)}
@@ -269,6 +271,7 @@ function Selo({ className, children }: { className: string; children: React.Reac
 function LinhaAgendamento({
   a,
   isStaff,
+  atendo,
   updating,
   onAbrir,
   onStatus,
@@ -277,6 +280,8 @@ function LinhaAgendamento({
 }: {
   a: Appt;
   isStaff: boolean;
+  /** Quem está olhando é a profissional deste atendimento. */
+  atendo: boolean;
   updating: boolean;
   onAbrir: () => void;
   onStatus: (s: 'concluido' | 'ausente') => void;
@@ -310,7 +315,8 @@ function LinhaAgendamento({
   };
 
   let acao: React.ReactNode = null;
-  if (status === 'confirmado' && isStaff) {
+  // Só quem atendeu, e só a partir do dia (T-27).
+  if (status === 'confirmado' && atendo && !ehDiaFuturo(a.dataHora)) {
     acao = (
       <div className="flex gap-2">
         <Button size="sm" variant="outline" className="flex-1" disabled={updating} onClick={() => onStatus('concluido')}>

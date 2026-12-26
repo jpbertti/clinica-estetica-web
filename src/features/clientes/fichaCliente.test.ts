@@ -70,10 +70,10 @@ describe('fichaReducer', () => {
   });
 
   it('e-mail salvo entra na cliente; sem cliente, nada muda', () => {
-    const s = rodar([{ type: 'carregado', client: cliente, dados: DADOS_VAZIOS }, { type: 'emailSalvo', email: 'ana@x.com' }]);
+    const s = rodar([{ type: 'carregado', client: cliente, dados: DADOS_VAZIOS }, { type: 'dadosSalvos', dados: { email: 'ana@x.com' } }]);
     expect(s.client?.email).toBe('ana@x.com');
     const vazio = estadoInicialFicha('info');
-    expect(fichaReducer(vazio, { type: 'emailSalvo', email: 'a@b.c' })).toBe(vazio);
+    expect(fichaReducer(vazio, { type: 'dadosSalvos', dados: { email: 'a@b.c' } })).toBe(vazio);
   });
 
   it('pacote: abre carregando, recebe as sessões dele e descarta resposta de outro', () => {

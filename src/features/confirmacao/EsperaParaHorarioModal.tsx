@@ -67,16 +67,15 @@ export function EsperaParaHorarioModal({
                   size="sm"
                   className="w-full"
                   leftIcon={<CalendarioAgendar />}
-                  onClick={async () => {
-                    const ok = await encaixar({
+                  onClick={() => {
+                    onClose();
+                    encaixar({
                       id: e.esperaId,
                       clienteId: e.clienteId,
                       clienteNome: e.clienteNome,
                       servicoId: horario.servicoId,
-                      servicoNome: horario.servicoNome,
                       profissionalId: horario.profissionalId,
                     });
-                    if (ok) onClose();
                   }}
                 >
                   {t('presenca.encaixar')}

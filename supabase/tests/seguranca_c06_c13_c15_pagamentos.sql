@@ -253,6 +253,10 @@ SELECT pg_temp.ok('E5 cancelar depois do estorno não pede segunda devolução',
   FROM public.agendamentos WHERE id = pg_temp.id('ag_est');
 
 -- Atendimento concluído e pago dá pontos; o estorno tira esses pontos.
+-- O dia do atendimento chegou (T-27: antes dele não dá para concluir).
+SET LOCAL session_replication_role = replica;
+UPDATE public.agendamentos SET data_hora = now() WHERE id = pg_temp.id('ag_ok');
+SET LOCAL session_replication_role = origin;
 UPDATE public.agendamentos SET status = 'concluido' WHERE id = pg_temp.id('ag_ok');
 SELECT pg_temp.ok('E6 atendimento pago e concluído deu pontos',
                   COALESCE(SUM(pontos), 0) > 0, format('pontos=%s', COALESCE(SUM(pontos), 0)))
