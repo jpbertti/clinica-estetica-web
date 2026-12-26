@@ -2,6 +2,7 @@
 // antes de vencer, a cliente recebe um aviso no app e um e-mail. Só o admin
 // muda; o padrão é ligado.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import toast from 'react-hot-toast';
 import { orcamentosRepo } from '@/repositories/orcamentos';
 import { Toggle } from '@/components/ui/Toggle';
@@ -13,6 +14,7 @@ export function LembreteOrcamentos({ clinicaId }: { clinicaId: string }) {
   const qc = useQueryClient();
   const chave = ['orcamentos', 'lembrete', clinicaId];
   const { data: ativo, isSuccess } = useQuery({
+    ...DE_APOIO,
     queryKey: chave,
     queryFn: () => orcamentosRepo.lembreteAtivo(clinicaId),
   });

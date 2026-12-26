@@ -1,6 +1,7 @@
 import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
 import { CoracaoLiquido } from '@/components/common/CoracaoLiquido';
 import { ChevronRight, Heart, Loader2, MapPin, Search, Star } from 'lucide-react';
@@ -101,6 +102,7 @@ export default function ClinicasListPage() {
   });
   // Nota e serviços: se falhar, a lista segue sem eles.
   const { data: vitrineLida } = useQuery({
+    ...DE_APOIO,
     queryKey: ['cliente', 'clinicas-vitrine'],
     queryFn: () => clinicasRepo.vitrine().catch(() => null),
   });
@@ -110,6 +112,7 @@ export default function ClinicasListPage() {
   const notasCarregadas = vitrineLida != null;
   const chaveFavoritas = ['cliente', 'clinicas-favoritas', userId] as const;
   const { data: favoritas = SEM_FAVORITAS } = useQuery({
+    ...DE_APOIO,
     queryKey: chaveFavoritas,
     queryFn: () => clinicasRepo.favoritas(),
     enabled: isAuthenticated && !!userId,

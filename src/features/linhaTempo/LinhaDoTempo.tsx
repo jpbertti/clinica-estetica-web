@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ChevronRight, FileSignature, FileText, History } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import type { FichaAnamneseModel, FotoSessaoModel, TermoAssinadoModel } from '@/types/models';
@@ -54,6 +55,7 @@ export function LinhaDoTempo({ clinicaId, clienteId, basePath, fichas, termos, f
   const [filtro, setFiltro] = useState<FiltroLinha>('todos');
   // Mesma consulta da aba Evoluções: trocar de aba não busca de novo.
   const q = useQuery({
+    ...DE_APOIO,
     queryKey: ['evolucao', 'cliente', clinicaId, clienteId],
     queryFn: () => evolucoesRepo.daCliente(clinicaId, clienteId),
   });

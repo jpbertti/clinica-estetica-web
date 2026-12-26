@@ -24,6 +24,7 @@ import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Clinica = iconeSistema('clinicas');
 
@@ -38,6 +39,7 @@ export default function AdminDadosClinicaPage() {
   const foco = (useLocation().state as { foco?: string } | null)?.foco;
   const enderecoRef = useRef<HTMLElement>(null);
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -82,7 +84,12 @@ export default function AdminDadosClinicaPage() {
 
   const carregarConfig = useEvento(() => {
     if (config.loaded) return;
-    config.loadConfig(clinicaAtivaId).finally(() => setLoading(false));
+    void config.loadConfig(clinicaAtivaId).then(() => {
+      // Formulário em branco, salvo, apagaria os dados da clínica.
+      const { falha } = useAppConfig.getState();
+      if (falha) falhou(falha);
+      else setLoading(false);
+    });
   });
   useEffect(() => carregarConfig(), [carregarConfig]);
 

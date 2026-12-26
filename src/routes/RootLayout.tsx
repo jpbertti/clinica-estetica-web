@@ -4,7 +4,8 @@ import { resolvePageTitle } from './pageTitles';
 import { textosCompletos, useI18n } from '@/i18n';
 import { rotaLeve } from '@/i18n/rotasLeves';
 import { LembreLoader } from '@/components/common/LembreLoader';
-import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { FaixaSemConexao } from '@/components/common/FaixaSemConexao';
+import { LimiteDaPagina } from '@/components/common/LimiteDaPagina';
 import { RestaurarRolagem } from './RestaurarRolagem';
 
 /** Atualiza o título da aba ("Lembrê - <página>") a cada navegação. */
@@ -16,7 +17,7 @@ function TitleManager() {
   return null;
 }
 
-/** Leva o erro de rede para a tela de erro do ErrorBoundary (com "Recarregar"). */
+/** Leva o erro de rede para o LimiteDaPagina (com "Tentar de novo"). */
 function Falha({ erro }: { erro: unknown }): never {
   throw erro instanceof Error ? erro : new Error('Não foi possível baixar os textos do app.');
 }
@@ -43,13 +44,7 @@ function TextosDaRota({ children }: { children: ReactNode }) {
   }, [leve, completos]);
 
   if (leve || completos) return <>{children}</>;
-  if (erro) {
-    return (
-      <ErrorBoundary>
-        <Falha erro={erro} />
-      </ErrorBoundary>
-    );
-  }
+  if (erro) return <Falha erro={erro} />;
   return <LembreLoader />;
 }
 
@@ -59,9 +54,12 @@ export function RootLayout() {
     <>
       <TitleManager />
       <RestaurarRolagem />
-      <TextosDaRota>
-        <Outlet />
-      </TextosDaRota>
+      <FaixaSemConexao />
+      <LimiteDaPagina>
+        <TextosDaRota>
+          <Outlet />
+        </TextosDaRota>
+      </LimiteDaPagina>
     </>
   );
 }

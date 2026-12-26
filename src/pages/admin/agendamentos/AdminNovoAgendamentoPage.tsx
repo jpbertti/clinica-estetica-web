@@ -11,12 +11,14 @@ import { useT } from '@/i18n';
 import { useAgendarPelaEquipe } from '@/features/atendimentos/useAgendarPelaEquipe';
 import { useClienteEscolhida } from '@/features/atendimentos/useClienteEscolhida';
 import { humanizeError } from '@/lib/errors';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 type Step = NovoAgendamentoStep;
 
 export default function AdminNovoAgendamentoPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const agendar = useAgendarPelaEquipe();
   const [step, setStep] = useState<Step>('procedure');
@@ -47,12 +49,12 @@ export default function AdminNovoAgendamentoPage() {
         setServices(s);
         setPackages(p);
       } catch (e) {
-        toast.error(humanizeError(e, t('adminNovoAgendamento.loadProcError')));
+        falhou(e);
       } finally {
         setLoadingProcedures(false);
       }
     })();
-  }, [clinicaAtivaId, t]);
+  }, [clinicaAtivaId, t, falhou]);
 
   // Lista de espera, aniversariantes e retornos já mandam a cliente (e às vezes o serviço).
   useClienteEscolhida({

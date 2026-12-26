@@ -1,5 +1,6 @@
-import { Suspense, lazy, type ComponentType, type JSX, type ReactNode } from 'react';
+import { Suspense, lazy, useState, type ComponentType, type JSX, type ReactNode } from 'react';
 import { LembreLoader } from '@/components/common/LembreLoader';
+import { LimiteDaPagina } from '@/components/common/LimiteDaPagina';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RootLayout } from './RootLayout';
 import { gravarSessao, lerSessao } from '@/lib/armazenamento';
@@ -21,6 +22,8 @@ function PageLoader() {
 function importWithReload<M>(factory: () => Promise<M>): () => Promise<M> {
   return () =>
     factory().catch((err) => {
+      // Sem internet, recarregar só trocaria a tela por uma página em branco (T-07).
+      if (navigator.onLine === false) throw err;
       // Sem sessionStorage não dá para evitar o loop: não recarrega e propaga o erro.
       const last = Number(lerSessao('chunkReloadAt') || 0);
       if (Date.now() - last > 10_000 && gravarSessao('chunkReloadAt', String(Date.now()))) {
@@ -29,6 +32,30 @@ function importWithReload<M>(factory: () => Promise<M>): () => Promise<M> {
       }
       throw err;
     });
+}
+
+/**
+ * `lazy` que aceita uma segunda tentativa: o do React guarda a falha para sempre.
+ * Quem montar depois de uma falha pega um pedido novo. A escolha fica acima do
+ * Suspense: abaixo, o React a refaria a cada espera e a falha nunca apareceria.
+ */
+function lazyDeNovo<P extends object>(carregar: () => Promise<{ default: ComponentType<P> }>, className?: string) {
+  const novo = () =>
+    lazy(async () => {
+      try {
+        return await carregar();
+      } catch (e) {
+        atual = novo();
+        throw e;
+      }
+    }) as unknown as ComponentType<P>;
+  let atual = novo();
+  return function Pedaco(props: P) {
+    const [Tela] = useState(() => atual);
+    return (
+      <Suspense fallback={<PageLoader />}>{className ? <div className={className}><Tela {...props} /></div> : <Tela {...props} />}</Suspense>
+    );
+  };
 }
 
 /**
@@ -43,14 +70,10 @@ const carregarComSessao = importWithReload(() =>
 type ComSessao = Awaited<ReturnType<typeof carregarComSessao>>;
 
 function comSessao<K extends keyof ComSessao>(nome: K) {
-  const C = lazy(() => carregarComSessao().then((m) => ({ default: m[nome] as ComponentType<{ children?: ReactNode; perm?: string }> })));
-  return function ComSessao(props: { children?: ReactNode; perm?: string }) {
-    return (
-      <Suspense fallback={<PageLoader />}>
-        <C {...props} />
-      </Suspense>
-    );
-  };
+  const C = lazyDeNovo<{ children?: ReactNode; perm?: string }>(() =>
+    carregarComSessao().then((m) => ({ default: m[nome] as ComponentType<{ children?: ReactNode; perm?: string }> })),
+  );
+  return C;
 }
 
 const RouteGuard = comSessao('RouteGuard') as (p: { children: ReactNode }) => JSX.Element;
@@ -62,14 +85,12 @@ const SuperAdminShell = comSessao('SuperAdminShell');
 
 /** Carrega a página sob demanda (code-splitting) e envolve em Suspense. */
 function lazyPage(factory: () => Promise<{ default: ComponentType<unknown> }>): JSX.Element {
-  const C = lazy(importWithReload(factory));
+  // Troca de tela: subida curta + aparecer (DESIGN.md › Movimento).
+  const C = lazyDeNovo(importWithReload(factory) as () => Promise<{ default: ComponentType }>, 'anim-page');
   return (
-    <Suspense fallback={<PageLoader />}>
-      {/* Troca de tela: subida curta + aparecer (DESIGN.md › Movimento). */}
-      <div className="anim-page">
-        <C />
-      </div>
-    </Suspense>
+    <LimiteDaPagina>
+      <C />
+    </LimiteDaPagina>
   );
 }
 

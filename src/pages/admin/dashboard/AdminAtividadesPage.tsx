@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, CheckCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { dashboardRepo, type DashboardAtividade } from '@/repositories/dashboard';
@@ -52,6 +53,7 @@ export default function AdminAtividadesPage() {
   const [limite, setLimite] = useState(POR_PAGINA);
 
   const { data: adminUsers = EMPTY_USERS } = useQuery({
+    ...DE_APOIO,
     queryKey: ['admin', 'clinic-members', clinicaAtivaId],
     enabled: !!clinicaAtivaId,
     queryFn: async () => (await dashboardRepo.getClinicMembers(clinicaAtivaId as string)) as AdminUser[],

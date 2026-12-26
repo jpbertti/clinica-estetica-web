@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { useAuth } from '@/stores/auth';
 import { subscriptionsRepo } from '@/repositories/subscriptions';
 import { featureOverride, onFeatureFlags } from '@/lib/analytics';
@@ -16,6 +17,7 @@ import { planHasFeature, type FeatureKey } from './catalog';
 export function useActivePlan() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   return useQuery({
+    ...DE_APOIO,
     queryKey: ['active-plan', clinicaAtivaId],
     queryFn: () => subscriptionsRepo.getPlanByClinica(clinicaAtivaId as string),
     enabled: !!clinicaAtivaId,

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -45,6 +46,7 @@ export default function SuperMensalidadesPage() {
   const [aberta, setAberta] = useState<MensalidadeClinica | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
+    ...DE_APOIO,
     queryKey: ['super', 'mensalidades'],
     queryFn: listarMensalidades,
     staleTime: 60 * 1000,

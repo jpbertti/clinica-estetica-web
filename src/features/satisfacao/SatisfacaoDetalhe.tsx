@@ -2,6 +2,7 @@
 // distribuição das notas do período e o índice por profissional. Usa as
 // listas em cartão único do resto do painel.
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { satisfacaoRepo } from '@/repositories/satisfacao';
 import { Secao } from '@/features/relatorios/RelatorioUI';
 import { useI18n, useT } from '@/i18n';
@@ -25,6 +26,7 @@ export function SatisfacaoDetalhe({
   const lang = useI18n((s) => s.lang);
   const resumo = resumoDasNotas(notas);
   const { data: porProfissional = SEM_LINHAS } = useQuery({
+    ...DE_APOIO,
     queryKey: ['satisfacao', 'resumo', clinicaId, inicio.toISOString(), fim.toISOString()],
     queryFn: () => satisfacaoRepo.resumo(clinicaId, inicio, fim),
   });

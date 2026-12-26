@@ -21,6 +21,7 @@ import { humanizeError } from '@/lib/errors';
 import type { ComponentType } from 'react';
 import { useEvento } from '@/hooks/useEvento';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Wifi = iconeSistema('wifi');
 const Carro = iconeSistema('carro');
@@ -63,6 +64,7 @@ export const REDES_OPCOES: Array<{ value: string; label: string; icon: Component
 export default function AdminDetalhesPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
 
@@ -76,7 +78,12 @@ export default function AdminDetalhesPage() {
 
   const carregarConfig = useEvento(() => {
     if (config.loaded) return;
-    config.loadConfig(clinicaAtivaId).finally(() => setLoading(false));
+    void config.loadConfig(clinicaAtivaId).then(() => {
+      // Formulário em branco, salvo, apagaria os dados da clínica.
+      const { falha } = useAppConfig.getState();
+      if (falha) falhou(falha);
+      else setLoading(false);
+    });
   });
   useEffect(() => carregarConfig(), [carregarConfig]);
 

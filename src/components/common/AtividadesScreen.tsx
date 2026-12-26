@@ -16,6 +16,7 @@ import { useT, useI18n } from '@/i18n';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
+import { AvisoDeFalha } from '@/components/common/LimiteDaPagina';
 import { ActivityTypeIcon } from '@/components/common/ActivityTypeIcon';
 import { cn } from '@/lib/cn';
 import { dataHoraNumerica, dataLongaSemana, horaMin } from '@/utils/format';
@@ -152,6 +153,8 @@ export function AtividadesScreen({
   const [userId, setUserId] = useState<string | null>(null);
   const [detail, setDetail] = useState<DashboardAtividade | null>(null);
 
+  const [falha, setFalha] = useState<unknown>(null);
+
   const load = useEvento((lim: number = limite) => {
     setLoading(true);
     dashboardRepo
@@ -162,10 +165,12 @@ export function AtividadesScreen({
         newestFirst,
         limite: lim,
       })
-      .then(setActivities)
-      .catch(() => setActivities([]))
+      .then((l) => { setActivities(l); setFalha(null); })
+      .catch(setFalha)
       .finally(() => setLoading(false));
   });
+
+  const tentarDeNovo = useEvento(() => load());
 
   /** Traz mais 100 sem trocar a lista pelo carregamento. */
   const mostrarMais = () => {
@@ -338,6 +343,8 @@ export function AtividadesScreen({
             <div className="flex justify-center py-20">
               <Spinner size="md" />
             </div>
+          ) : falha ? (
+            <AvisoDeFalha erro={falha} onTentar={tentarDeNovo} variant="compact" />
           ) : activities.length === 0 ? (
             <EmptyState className="pt-16" icon={<Historico />} title={t('centralAtividades.noActivities')} />
           ) : (

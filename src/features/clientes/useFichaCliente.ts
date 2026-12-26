@@ -22,6 +22,8 @@ import { useAgendarPelaEquipe } from '@/features/atendimentos/useAgendarPelaEqui
 import { abaInicial, estadoInicialFicha, fichaReducer } from './fichaCliente';
 import { useEvento } from '@/hooks/useEvento';
 import { copiarTexto } from '@/lib/copiar';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
+import { vazioSemPermissao } from '@/lib/falhaAoCarregar';
 
 export function useFichaCliente({
   id,
@@ -37,6 +39,7 @@ export function useFichaCliente({
   buscaDaUrl?: string;
 }) {
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const agendar = useAgendarPelaEquipe();
   const [estado, dispatch] = useReducer(fichaReducer, abaInicial(abaDaUrl), estadoInicialFicha);
 
@@ -57,9 +60,9 @@ export function useFichaCliente({
         evaluationsRepo.listByClient(id),
         packagesRepo.listContractedByClient(id),
         productsRepo.getPurchasesByClient(id),
-        anamneseRepo.listByClient(id).catch(() => []),
-        termosAssinadosRepo.listByClient(id).catch(() => []),
-        fotosAntesDepoisRepo.listByClient(id).catch(() => []),
+        anamneseRepo.listByClient(id).catch(vazioSemPermissao),
+        termosAssinadosRepo.listByClient(id).catch(vazioSemPermissao),
+        fotosAntesDepoisRepo.listByClient(id).catch(vazioSemPermissao),
       ]);
       dispatch({
         type: 'carregado',
@@ -67,6 +70,8 @@ export function useFichaCliente({
         dados: { appointments, evaluations, packages, products: products ?? [], fichas, termos, fotos },
       });
     } catch (e) {
+      // Primeira leitura: a ficha vazia enganaria. Já aberta, continua com o que tem.
+      if (!estado.client) return falhou(e);
       toast.error(humanizeError(e, t('clienteDetalhe.loadError')));
       dispatch({ type: 'falhou' });
     }

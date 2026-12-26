@@ -2,6 +2,7 @@
 // Encaixar leva para o novo agendamento já com a cliente, o serviço e a
 // profissional do horário que abriu; o WhatsApp vai com a mensagem pronta.
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { Modal } from '@/components/dialogs/Modal';
 import { Button } from '@/components/ui/Button';
 import { iconeSistema } from '@/components/icons/IconeSistema';
@@ -28,6 +29,7 @@ export function EsperaParaHorarioModal({
   const encaixar = useEncaixar();
   const quando = quandoCurto(horario.dataHora);
   const { data, isLoading, isError } = useQuery({
+    ...DE_APOIO,
     queryKey: ['confirmacao', 'espera', horario.agendamentoId],
     queryFn: () => confirmacaoRepo.esperaParaHorario(horario.agendamentoId),
   });

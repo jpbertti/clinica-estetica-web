@@ -10,6 +10,7 @@
  *        ['produtos', clinicaId]
  */
 import { QueryClient } from '@tanstack/react-query';
+import { mostrarFalha } from './falhaAoCarregar';
 
 /**
  * Repetição a cada 45s com a aba em foco, para a tela mostrar o que outra pessoa mudou.
@@ -31,6 +32,10 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: true,
       refetchOnReconnect: true,
       refetchOnMount: true,
+      // Sem internet, a consulta falha na hora. No padrão ("online") ela ficava parada
+      // sem erro nem carregamento, e a tela mostrava vazio como se fosse verdade (T-19).
+      networkMode: 'always',
+      throwOnError: mostrarFalha,
     },
     mutations: {
       retry: 0,

@@ -67,7 +67,10 @@ export interface ClinicConfigState {
 }
 
 interface AppConfigState extends ClinicConfigState {
+  /** Só depois de ler do banco. Tela que edita e salva espera por ele. */
   loaded: boolean;
+  /** Última leitura falhou: o que está aqui é o de antes (ou os padrões), e não o do banco. */
+  falha: unknown;
   /** Carrega configuração da clínica indicada. Se `null`, reseta. */
   loadConfig: (clinicaId: string | null) => Promise<void>;
   /** Reset completo (logout, troca de cliente, etc.). */
@@ -103,20 +106,21 @@ const DEFAULT_CONFIG: ClinicConfigState = {
   prazoCancelamentoHoras: 24,
 };
 
-export const useAppConfig = create<AppConfigState>((set) => ({
+export const useAppConfig = create<AppConfigState>((set, get) => ({
   ...DEFAULT_CONFIG,
   loaded: false,
+  falha: null,
 
   loadConfig: async (clinicaId) => {
     if (!clinicaId) {
-      set({ ...DEFAULT_CONFIG, loaded: true });
+      set({ ...DEFAULT_CONFIG, loaded: true, falha: null });
       return;
     }
     // Taxas e desconto máximo não são públicos: vêm da RPC config_financeira
     // (só membros da clínica; para os demais volta vazio e ficam os padrões).
     // Sem login nem chama: a RPC recusa o visitante (401 no console).
     const logado = useAuth.getState().isAuthenticated;
-    const [{ data, error }, { data: finRows }] = await Promise.all([
+    const [{ data, error }, { data: finRows, error: erroFin }] = await Promise.all([
       supabase
         .from('configuracoes_clinica')
         .select(
@@ -129,14 +133,19 @@ export const useAppConfig = create<AppConfigState>((set) => ({
       logado
         ? supabase.rpc('config_financeira', { p_clinica: clinicaId }).then(
             (r) => r,
-            () => ({ data: null }),
+            (e: unknown) => ({ data: null, error: e }),
           )
-        : Promise.resolve({ data: null }),
+        : Promise.resolve({ data: null, error: null }),
     ]);
     const fin: Partial<NonNullable<typeof finRows>[number]> = (Array.isArray(finRows) ? finRows[0] : finRows) ?? {};
-    if (error || !data) {
+    if (error) {
+      const manter = get().clinicaId === clinicaId ? {} : DEFAULT_CONFIG;
+      set({ ...manter, clinicaId, loaded: false, falha: error });
+      return;
+    }
+    if (!data) {
       // Não há linha de config para esta clínica — usa defaults mas preserva o id.
-      set({ ...DEFAULT_CONFIG, clinicaId, loaded: true });
+      set({ ...DEFAULT_CONFIG, clinicaId, loaded: true, falha: null });
       return;
     }
     set({
@@ -166,9 +175,19 @@ export const useAppConfig = create<AppConfigState>((set) => ({
       taxaPix: Number(fin.taxa_pix ?? 0),
       descontoMaximoPercentual: Number(fin.desconto_maximo_percentual ?? 100),
       prazoCancelamentoHoras: Number(data.prazo_cancelamento_horas ?? 24),
-      loaded: true,
+      // Sem as taxas, a tela de taxas mostraria (e salvaria) zeros.
+      loaded: !erroFin,
+      falha: erroFin ?? null,
     });
   },
 
-  reset: () => set({ ...DEFAULT_CONFIG, loaded: false }),
+  reset: () => set({ ...DEFAULT_CONFIG, loaded: false, falha: null }),
 }));
+
+// A internet voltou: lê de novo o que tinha falhado.
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    const { falha, clinicaId, loadConfig } = useAppConfig.getState();
+    if (falha && clinicaId) void loadConfig(clinicaId);
+  });
+}

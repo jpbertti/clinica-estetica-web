@@ -24,6 +24,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Adicionar = iconeSistema('adicionar');
 const VazioProfissionais = iconeSistema('vazio-profissionais');
@@ -38,6 +39,7 @@ const PAPEIS: { value: ClinicaPapel; labelKey: string; tone: 'success' | 'info' 
 
 export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -50,7 +52,7 @@ export function ClinicMembersSection({ clinicaId }: { clinicaId: string }) {
       const list = await clinicasRepo.listMembersOf(clinicaId);
       setMembers(list);
     } catch (e) {
-      toast.error(humanizeError(e, t('superClinicas.membersLoadError')));
+      falhou(e);
     } finally {
       setLoading(false);
     }

@@ -54,6 +54,11 @@ export const despesasRepo = {
     return (data ?? []).map(despesaDaLinha);
   },
 
+  async obter(id: string): Promise<Despesa | null> {
+    const data = await unwrap(supabase.from('contas').select('*').eq('id', id).eq('despesa', true).maybeSingle());
+    return data ? despesaDaLinha(data) : null;
+  },
+
   /** Cria a despesa `vezes` vezes, uma por mês (1 a 60). Devolve o id da primeira. */
   async criar(clinicaId: string, d: DadosDespesa, vezes = 1): Promise<string> {
     return unwrap(supabase.rpc('criar_despesa', {

@@ -37,6 +37,7 @@ import { humanizeError, lerErro } from '@/lib/errors';
 import { emailValido } from '@/utils/validacao';
 import { apagarSessao, gravarSessao } from '@/lib/armazenamento';
 import { focarPrimeiroErro } from '@/lib/focarErro';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 function slugify(s: string) {
   return s
@@ -100,6 +101,7 @@ const MESES_CICLO: Record<CicloCobranca, number> = { mensal: 1, semestral: 6, an
 
 export default function CadastroClinicaPage() {
   const t = useT();
+  const falhou = useFalhaAoCarregar();
 
   // Rascunho da aba: o F5 volta ao passo em que estava, sem a senha (que o
   // passo 1 pede de novo).
@@ -181,12 +183,12 @@ export default function CadastroClinicaPage() {
         setPrecosCiclo(precos);
         if (list.length > 0) setPlanoId((atual) => (atual && list.some((p) => p.id === atual) ? atual : list[0].id));
       } catch (e) {
-        toast.error(humanizeError(e, t('cadastroClinica.loadPlansError')));
+        falhou(e);
       } finally {
         setLoadingPlanos(false);
       }
     })();
-  }, [t]);
+  }, [t, falhou]);
 
   // Auto-slug pelo nome da clínica (até o usuário editar manualmente)
   useEffect(() => {

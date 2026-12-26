@@ -2,6 +2,7 @@
 // clientes sumidas há 60 dias, com o atalho para a página. Some se der erro.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { consultaRetornos } from '@/features/painel/consultas';
@@ -9,7 +10,7 @@ import { consultaRetornos } from '@/features/painel/consultas';
 export function ResumoRetornos({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const navigate = useNavigate();
-  const { data, isError } = useQuery(consultaRetornos(clinicaId));
+  const { data, isError } = useQuery({ ...consultaRetornos(clinicaId), ...DE_APOIO });
   if (isError || !data) return null;
 
   const tile = (valor: number, rotulo: string, alerta: boolean, aba?: 'sumidas') => (

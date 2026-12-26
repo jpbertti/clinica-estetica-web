@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useFeature } from '@/features/flags/useFeature';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import {
   consultaAniversarios, consultaInsumos, consultaMeuPlano, consultaOrcamentos, consultaPendentes,
   consultaPrimeirosPassos, consultaRetornos, consultaSemConfirmacao,
@@ -17,7 +18,7 @@ export function useCartoesProntos(clinicaId: string | null): boolean {
     queries: [
       consultaPendentes(id), consultaPrimeirosPassos(id), consultaMeuPlano(id), consultaSemConfirmacao(id),
       consultaRetornos(id), consultaAniversarios(id), consultaOrcamentos(id), consultaInsumos(id),
-    ].map((q) => ({ ...q, enabled: !!clinicaId })) as { queryKey: readonly unknown[]; enabled: boolean }[],
+    ].map((q) => ({ ...q, ...DE_APOIO, enabled: !!clinicaId })) as { queryKey: readonly unknown[]; enabled: boolean }[],
     combine: (rs) => rs.some((r) => r.isLoading),
   });
   const [passou, setPassou] = useState(false);

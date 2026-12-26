@@ -3,6 +3,7 @@
 // os envios pelo app). Só com a permissão 'clientes'.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/stores/auth';
 import { retornosRepo } from '@/repositories/retornos';
@@ -28,6 +29,7 @@ export function RetornosCliente({ clinicaId, clienteId }: { clinicaId: string; c
   const [salvando, setSalvando] = useState(false);
 
   const { data: lista = [], isError } = useQuery({
+    ...DE_APOIO,
     queryKey: ['retornos', 'cliente', clinicaId, clienteId],
     enabled: pode,
     queryFn: () => retornosRepo.daCliente(clinicaId, clienteId),

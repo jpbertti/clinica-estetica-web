@@ -23,6 +23,7 @@ import {
 } from '@/lib/expiracaoSessao';
 import toast from 'react-hot-toast';
 import { atualizarTelas } from '@/lib/queryClient';
+import { apagarRascunhos, limparRascunhosVencidos } from '@/lib/rascunho';
 
 /** Para de observar o uso (enquanto há login, vigiarInatividade fica ligado). */
 let pararVigia: (() => void) | null = null;
@@ -57,7 +58,14 @@ interface AuthState {
   /** Permissões do profissional na clínica ativa (mapa de flags). Admin tem tudo. */
   permissoesAtivas: Record<string, boolean>;
 
+  /**
+   * Há login salvo, mas a internet ou o servidor não deixou ler a conta (T-07).
+   * Não é "sem login": o guard mostra o aviso com "Tentar de novo".
+   */
+  falhaDaSessao: unknown;
   initialize: () => Promise<void>;
+  /** Lê de novo o login salvo e a conta. */
+  retomarSessao: () => Promise<void>;
   clearRecoveryMode: () => void;
   // `captchaToken`: token do Turnstile (hooks/useCaptcha). O Supabase Auth o
   // exige no login, cadastro e recuperação quando o CAPTCHA está ligado no painel.
@@ -74,8 +82,11 @@ interface AuthState {
     /** AAAA-MM-DD, opcional (item 12.3). */
     dataNascimento?: string;
     password: string;
+    /** Versão dos termos aceita no cadastro. */
+    aceiteTermos?: string;
     captchaToken?: string;
-  }) => Promise<void>;
+    /** `entrou`: a conta já nasceu com login (confirmação de e-mail desligada). */
+  }) => Promise<{ entrou: boolean }>;
   requestPasswordRecovery: (email: string, captchaToken?: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string, captchaToken?: string) => Promise<void>;
@@ -112,9 +123,13 @@ interface AuthState {
 }
 
 
+/** Já salvou: se a releitura falhar, a tela segue com o que tinha em vez de dizer que não salvou. */
+const relerPerfil = () => useAuth.getState().refreshProfile().catch((e: unknown) => captureError(e, { onde: 'auth.relerPerfil' }));
+
 export const useAuth = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   recoveryMode: false,
+  falhaDaSessao: null,
   mfaPendente: false,
   ready: false,
   userId: null,
@@ -137,18 +152,8 @@ export const useAuth = create<AuthState>((set, get) => ({
       await supabase.auth.signOut({ scope: 'local' }).catch((e) => captureError(e, { onde: 'auth.sessaoVencida' }));
       limparMarcasSessao();
     }
-    const { data } = await supabase.auth.getSession();
-    if (data.session) marcarSessaoAtiva();
-    if (data.session && (await precisaCodigo().catch(() => false))) {
-      set({ mfaPendente: true });
-    } else if (data.session) {
-      const ok = await get().refreshProfile(data.session.user);
-      // Conta inativa/excluída → refreshProfile já deslogou; não autentica.
-      if (ok) {
-        await get().refreshClinicas();
-        set({ isAuthenticated: true });
-      }
-    }
+    limparRascunhosVencidos();
+    await get().retomarSessao();
     set({ ready: true });
 
     supabase.auth.onAuthStateChange((event, session) => {
@@ -163,6 +168,7 @@ export const useAuth = create<AuthState>((set, get) => ({
         set({
           isAuthenticated: false,
           recoveryMode: false,
+          falhaDaSessao: null,
           mfaPendente: false,
           userId: null,
           userNome: null,
@@ -204,20 +210,44 @@ export const useAuth = create<AuthState>((set, get) => ({
             if (get().mfaPendente) set({ mfaPendente: false });
             // Em refresh de token do MESMO usuário, o perfil não mudou — só
             // garante o estado autenticado, sem refazer as queries.
-            if (get().userId !== user.id) {
+            if (get().userId !== user.id || get().falhaDaSessao) {
               const ok = await get().refreshProfile(user);
               // Conta desativada/excluída → refreshProfile já deslogou; não autentica.
               if (!ok) return;
               await get().refreshClinicas();
+              set({ falhaDaSessao: null });
             }
             // No refresh do token (a cada hora) nada muda: sem set, ninguém redesenha (item 26).
             if (!get().isAuthenticated || get().recoveryMode) {
               set({ isAuthenticated: true, recoveryMode: false });
             }
-          })();
+          })().catch((e: unknown) => {
+            if (!get().isAuthenticated) set({ falhaDaSessao: e });
+          });
         }, 0);
       }
     });
+  },
+
+  retomarSessao: async () => {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      // Sem internet, o login vencido não renova; ele continua salvo e volta depois.
+      if (!data.session && error && temSessaoSalva()) throw error;
+      if (data.session) marcarSessaoAtiva();
+      if (data.session && (await precisaCodigo().catch(() => false))) {
+        set({ mfaPendente: true });
+      } else if (data.session) {
+        // Conta inativa/excluída: o refreshProfile já deslogou; não autentica.
+        if (await get().refreshProfile(data.session.user)) {
+          await get().refreshClinicas();
+          set({ isAuthenticated: true });
+        }
+      }
+      set({ falhaDaSessao: null });
+    } catch (e) {
+      set({ falhaDaSessao: e });
+    }
   },
 
   clearRecoveryMode: () => set({ recoveryMode: false }),
@@ -231,12 +261,13 @@ export const useAuth = create<AuthState>((set, get) => ({
       user = userData.user;
     }
     if (!user) return false;
-    const { data: profile } = await supabase
+    const profile = await unwrap(supabase
       .from('perfis')
       .select('id, nome_completo, email, telefone, tipo, cargo, avatar_url, ativo, criado_em, data_nascimento')
       .eq('id', user.id)
-      .maybeSingle();
+      .maybeSingle());
 
+    // Falha de rede ou do servidor já saiu daqui como erro: só encerra quem o banco disse que não existe.
     // Conta excluída/anonimizada (ativo=false) ou sem perfil → encerra a sessão.
     // Evita "entrar" num perfil vazio depois da autoexclusão (LGPD).
     if (!profile || profile.ativo === false) {
@@ -304,8 +335,9 @@ export const useAuth = create<AuthState>((set, get) => ({
       set({ clinicasAcessiveis: lista, clinicaAtivaId: active });
       await get().refreshPermissoes();
     } catch (e) {
-      console.warn('refreshClinicas:', e);
-      set({ clinicasAcessiveis: [], clinicaAtivaId: null });
+      // Sem a lista a equipe veria um painel vazio. Quem já tem a lista segue com ela.
+      if (get().clinicasAcessiveis.length === 0) throw e;
+      captureError(e, { onde: 'auth.clinicas' });
     }
   },
 
@@ -323,8 +355,9 @@ export const useAuth = create<AuthState>((set, get) => ({
       const { professionalsRepo } = await import('@/repositories/professionals');
       const p = await professionalsRepo.getPermissoes(uid, clinicaId);
       set({ permissoesAtivas: p ?? {} });
-    } catch {
+    } catch (e) {
       set({ permissoesAtivas: {} });
+      captureError(e, { onde: 'auth.permissoes' });
     }
   },
 
@@ -361,7 +394,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (input.email !== undefined) {
       await unwrap(supabase.auth.updateUser({ email: input.email }));
     }
-    await get().refreshProfile();
+    await relerPerfil();
   },
 
   uploadAvatar: async (original) => {
@@ -371,7 +404,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     const url = await enviarImagemPublica('perfis', userId, original, { prefixo: 'avatar', maxDim: 512 });
     const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: url }).eq('id', userId);
     if (perfilErr) throw perfilErr;
-    await get().refreshProfile();
+    await relerPerfil();
     void atualizarTelas();
   },
 
@@ -380,7 +413,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (!userId) throw new Error(t('erro.sessao'));
     const { error: perfilErr } = await supabase.from('perfis').update({ avatar_url: null }).eq('id', userId);
     if (perfilErr) throw perfilErr;
-    await get().refreshProfile();
+    await relerPerfil();
     void atualizarTelas();
   },
 
@@ -420,21 +453,25 @@ export const useAuth = create<AuthState>((set, get) => ({
     }
   },
 
-  register: async ({ nome, email, telefone, dataNascimento, password, captchaToken }) => {
+  register: async ({ nome, email, telefone, dataNascimento, password, aceiteTermos, captchaToken }) => {
     // O tipo não vai no cadastro: o banco cria toda conta nova como cliente.
-    await unwrap(supabase.auth.signUp({
+    const criada = await unwrap(supabase.auth.signUp({
       email,
       password,
       options: {
         data: {
           nome_completo: nome,
           telefone,
+          // O banco grava o aceite junto com a conta: com a confirmação de e-mail
+          // ligada ainda não há login para chamar registrar_consentimento (T-70).
+          ...(aceiteTermos ? { aceite_termos: aceiteTermos } : {}),
           // O banco (handle_new_user) só grava uma data válida.
           ...(dataNascimento ? { data_nascimento: dataNascimento } : {}),
         },
         captchaToken,
       },
     }));
+    return { entrou: !!criada?.session };
   },
 
   requestPasswordRecovery: async (email, captchaToken) => {
@@ -492,6 +529,8 @@ export const useAuth = create<AuthState>((set, get) => ({
       permissoesAtivas: {},
     });
     apagarLocal(ACTIVE_CLINIC_KEY);
+    // Saiu por tempo: o que estava digitado espera a mesma conta voltar (até um dia).
+    if (!opcoes?.soNeste) apagarRascunhos();
     track('logout');
     setMonitoringUser(null);
     resetAnalytics();

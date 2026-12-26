@@ -12,10 +12,12 @@ import { SecaoHorario, SemanaHorarios } from '@/features/horarios/HorariosUI';
 import { diaComHorarioInvalido, semanaAlmoco, semanaExpediente, diasAbertos, type LinhaDia } from '@/features/horarios/horarioUtils';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 export default function AdminProfessionalLunchPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const { id = '' } = useParams<{ id: string }>();
   const [prof, setProf] = useState<ProfessionalModel | null>(null);
@@ -50,12 +52,12 @@ export default function AdminProfessionalLunchPage() {
           })),
         );
       } catch (e) {
-        toast.error(humanizeError(e, t('pacoteForm.loadError')));
+        falhou(e);
       } finally {
         setLoading(false);
       }
     })();
-  }, [id, clinicaAtivaId, t]);
+  }, [id, clinicaAtivaId, t, falhou]);
 
   const handleSave = async () => {
     if (!id) return;

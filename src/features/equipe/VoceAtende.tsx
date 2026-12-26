@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { Button } from '@/components/ui/Button';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { consultaAdminSemAtender } from '@/features/painel/consultas';
@@ -19,6 +20,7 @@ export function VoceAtende({ onIncluida }: { onIncluida?: () => void }) {
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
   const [salvando, setSalvando] = useState(false);
   const { data: convidar } = useQuery({
+    ...DE_APOIO,
     ...consultaAdminSemAtender(userId ?? '', clinicaId ?? ''),
     enabled: !!userId && !!clinicaId,
   });

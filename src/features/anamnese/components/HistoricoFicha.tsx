@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { anamneseRepo } from '@/repositories';
 import { SecaoForm } from '@/components/common/SecaoForm';
 import { dataHoraBR } from '@/utils/format';
@@ -19,6 +20,7 @@ export function HistoricoFicha({
 }) {
   const t = useT();
   const { data: versoes = [], isError } = useQuery({
+    ...DE_APOIO,
     // As respostas de hoje entram na chave: salvar de novo busca a versão nova.
     queryKey: ['anamnese', 'versoes', fichaId, atuais],
     queryFn: () => anamneseRepo.listarVersoes(fichaId),

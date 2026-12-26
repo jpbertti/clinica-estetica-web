@@ -33,6 +33,7 @@ import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { CampoBusca } from '@/components/ui/CampoBusca';
 import { atualizarTelas } from '@/lib/queryClient';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Brilho = iconeSistema('brilho');
 const Pacotes = iconeSistema('vazio-pacotes');
@@ -58,6 +59,7 @@ interface EditState {
 export default function AdminGerenciadorPromocoesPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [promos, setPromos] = useState<EditState[]>([]);
   const [pendingDeletions, setPendingDeletions] = useState<Set<string>>(new Set());
@@ -85,7 +87,7 @@ export default function AdminGerenciadorPromocoesPage() {
       setPacotes(pkgs);
       setPendingDeletions(new Set());
     } catch (e) {
-      toast.error(humanizeError(e, t('promocoes.loadError')));
+      falhou(e);
     } finally {
       setLoading(false);
     }

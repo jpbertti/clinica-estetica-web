@@ -1,7 +1,7 @@
 // Financeiro (item 11.1), PR A: lançar ou editar uma despesa. "Repetir todo
 // mês" só aparece ao lançar (o banco cria as 12). Numa série, salvar e excluir
 // perguntam se vale para "só esta" ou "esta e as próximas".
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -33,19 +33,50 @@ import {
   type ErrosDespesa,
 } from '@/features/financeiro/despesas';
 import { focarPrimeiroErro } from '@/lib/focarErro';
+import { Loading } from '@/components/common/Loading';
+import { useRegistroAtual } from '@/hooks/useRegistroAtual';
+import { soOQueMudou } from '@/utils/soOQueMudou';
 
 type Pergunta = 'salvar' | 'excluir' | null;
 
 export default function AdminDespesaFormPage() {
   const navigate = useNavigate();
-  const { pathname, state } = useLocation() as { pathname: string; state: { despesa?: Despesa } | null };
+  const t = useT();
+  const { state, pathname } = useLocation() as { state: { despesa?: Despesa } | null; pathname: string };
+  const base = pathname.startsWith('/profissional') ? '/profissional' : '/admin';
+  const { registro, carregando } = useRegistroAtual('despesa', state?.despesa?.id, despesasRepo.obter);
+  const sumiu = pathname.endsWith('/editar') && !carregando && !registro;
+  useEffect(() => {
+    if (!sumiu) return;
+    toast.error(t('financeiro.naoEncontrada'));
+    navigate(`${base}/financeiro`, { replace: true });
+  }, [sumiu, base, navigate, t]);
+  if (carregando || sumiu) return <Loading variant="formulario" linhas={4} />;
+  return <FormDespesa key={registro?.id ?? 'nova'} registro={registro} />;
+}
+
+const dadosDa = (d: Despesa): DadosDespesa => ({
+  titulo: d.titulo,
+  categoria: d.categoria,
+  valor: d.valor,
+  vencimento: d.vencimento,
+  fornecedor: d.fornecedor ?? '',
+  forma: d.forma,
+  observacao: d.observacao ?? '',
+  comprovantePath: d.comprovantePath,
+});
+
+function FormDespesa({ registro }: { registro: Despesa | null }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const base = pathname.startsWith('/profissional') ? '/profissional' : '/admin';
   const voltar = `${base}/financeiro`;
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const qc = useQueryClient();
-  const inicial = state?.despesa ?? null;
+  // O que foi lido ao abrir: é contra ele que se vê o que mudou (T-21).
+  const [inicial] = useState(registro);
   const editando = !!inicial;
   const paga = inicial?.status === 'pago';
   const fileRef = useRef<HTMLInputElement>(null);
@@ -93,7 +124,13 @@ export default function AdminDespesaFormPage() {
         comprovantePath: enviado ?? comprovante,
       };
       if (inicial) {
-        await despesasRepo.atualizar(inicial.id, dados, escopo);
+        // O banco recebe a despesa inteira: parte do que está lá agora e troca só o que mudou aqui.
+        const agora = await despesasRepo.obter(inicial.id);
+        await despesasRepo.atualizar(
+          inicial.id,
+          { ...(agora ? dadosDa(agora) : dados), ...soOQueMudou(dadosDa(inicial), dados) },
+          escopo,
+        );
         // Comprovante trocado ou removido: o arquivo antigo sai do bucket.
         if (inicial.comprovantePath && inicial.comprovantePath !== dados.comprovantePath) {
           await despesasRepo.apagarComprovante(inicial.comprovantePath);

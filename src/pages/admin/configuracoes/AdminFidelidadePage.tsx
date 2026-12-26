@@ -28,6 +28,7 @@ import { Loading } from '@/components/common/Loading';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Fidelidade = iconeSistema('vazio-fidelidade');
 const Movimentos = iconeSistema('vazio-movimentos');
@@ -48,6 +49,7 @@ const TIPOS: FidelidadeRecompensaTipo[] = [
 
 export default function AdminFidelidadePage() {
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const navigate = useNavigate();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
 
@@ -88,12 +90,12 @@ export default function AdminFidelidadePage() {
         setProducts(prods);
         setPendingDelete([]);
       } catch (e) {
-        toast.error(humanizeError(e, t('comum.errorLoading')));
+        falhou(e);
       } finally {
         setLoading(false);
       }
     })();
-  }, [clinicaAtivaId, t]);
+  }, [clinicaAtivaId, t, falhou]);
 
   const setCfg = <K extends keyof typeof config>(key: K, value: (typeof config)[K]) =>
     setConfig((c) => ({ ...c, [key]: value }));

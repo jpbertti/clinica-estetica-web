@@ -40,8 +40,10 @@ describe('changePassword', () => {
 
 describe('login, cadastro e recuperação levam o token do CAPTCHA', () => {
   it('cadastro e recuperação', async () => {
-    await useAuth.getState().register({ nome: 'Ana', email: 'ana@x.com', password: 'segredo12', captchaToken: 'tk' });
-    expect(sb.de('auth:signUp')[0].chamadas[0].a[0]).toMatchObject({ options: { captchaToken: 'tk' } });
+    await useAuth.getState().register({ nome: 'Ana', email: 'ana@x.com', password: 'segredo12', aceiteTermos: '2026-12-05', captchaToken: 'tk' });
+    expect(sb.de('auth:signUp')[0].chamadas[0].a[0]).toMatchObject({
+      options: { captchaToken: 'tk', data: { aceite_termos: '2026-12-05' } },
+    });
     await useAuth.getState().requestPasswordRecovery('ana@x.com', 'tk2');
     expect(sb.de('auth:resetPasswordForEmail')[0].chamadas[0].a[1]).toMatchObject({ captchaToken: 'tk2' });
   });

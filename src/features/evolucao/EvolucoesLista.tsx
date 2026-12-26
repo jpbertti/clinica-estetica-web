@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ChevronRight, Lock } from 'lucide-react';
 import { evolucoesRepo } from '@/repositories';
 import { Card } from '@/components/ui/Card';
@@ -23,6 +24,7 @@ export function EvolucoesLista({ clinicaId, clienteId, basePath }: { clinicaId: 
   const navigate = useNavigate();
   const [aberta, setAberta] = useState<string | null>(null);
   const q = useQuery({
+    ...DE_APOIO,
     queryKey: ['evolucao', 'cliente', clinicaId, clienteId],
     queryFn: () => evolucoesRepo.daCliente(clinicaId, clienteId),
   });

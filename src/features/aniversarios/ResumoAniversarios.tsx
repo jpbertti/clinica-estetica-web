@@ -3,6 +3,7 @@
 // ninguém na semana ou se der erro.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { consultaAniversarios } from '@/features/painel/consultas';
@@ -12,7 +13,7 @@ const LINK = '/admin/aniversarios';
 export function ResumoAniversarios({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const navigate = useNavigate();
-  const { data, isError } = useQuery(consultaAniversarios(clinicaId));
+  const { data, isError } = useQuery({ ...consultaAniversarios(clinicaId), ...DE_APOIO });
   if (isError || !data || data.total === 0) return null;
 
   const tile = (valor: number, rotulo: string, destaque: boolean) => (

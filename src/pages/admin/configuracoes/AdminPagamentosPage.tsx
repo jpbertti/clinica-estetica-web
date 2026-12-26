@@ -19,6 +19,7 @@ import { confirmar } from '@/components/dialogs/ConfirmDialog';
 import { humanizeError } from '@/lib/errors';
 import { percentualSinalDe } from '@/utils/validacao';
 import { dataHoraBR } from '@/utils/format';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 
 const Cartao = iconeSistema('cartao');
@@ -51,6 +52,7 @@ const DEFAULT_CFG: CfgForm = {
 export default function AdminPagamentosPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [cfg, setCfg] = useState<CfgForm>(DEFAULT_CFG);
   const [novaChave, setNovaChave] = useState('');
@@ -73,10 +75,10 @@ export default function AdminPagamentosPage() {
         setCfg(rest);
         setSinalTexto(String(rest.percentualSinal ?? 50));
       })
-      .catch((e: unknown) => toast.error(humanizeError(e, t('gatewayPagamento.loadError'))))
+      .catch((e: unknown) => falhou(e))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
-  }, [clinicaAtivaId, t]);
+  }, [clinicaAtivaId, t, falhou]);
 
   const set = <K extends keyof typeof cfg>(key: K, value: (typeof cfg)[K]) =>
     setCfg((prev) => ({ ...prev, [key]: value }));

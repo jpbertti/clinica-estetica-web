@@ -28,18 +28,26 @@ import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
 import { focarPrimeiroErro } from '@/lib/focarErro';
 import { diaDaPromocao } from '@/utils/promocao';
+import { useRegistroAtual } from '@/hooks/useRegistroAtual';
+import { soOQueMudou } from '@/utils/soOQueMudou';
 
 interface LocationState {
   product?: ProductModel;
 }
 
 export default function AdminAddEditProdutoPage() {
+  const { state, pathname } = useLocation() as { state: LocationState | null; pathname: string };
+  const { registro, carregando } = useRegistroAtual('produto', state?.product?.id, productsRepo.getById);
+  if (carregando) return <Loading variant="formulario" linhas={4} />;
+  return <FormProduto key={registro?.id ?? 'novo'} registro={registro} editando={pathname.endsWith('/editar')} />;
+}
+
+function FormProduto({ registro, editando: isEdit }: { registro: ProductModel | null; editando: boolean }) {
   const navigate = useNavigate();
   const t = useT();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const { state } = useLocation() as { state: LocationState | null };
-  const initial = state?.product ?? null;
-  const isEdit = !!initial;
+  // O que foi lido ao abrir: é contra ele que se vê o que mudou.
+  const [initial] = useState(registro);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(false);
@@ -95,6 +103,23 @@ export default function AdminAddEditProdutoPage() {
 
   const temPromo = precoPromocional != null && precoPromocional > 0;
 
+  const montar = () => ({
+    nome: nome.trim(),
+    descricao: descricao.trim() || null,
+    precoVenda,
+    precoCusto,
+    codigoBarras: codigoBarras.trim() || null,
+    estoqueAtual,
+    estoqueMinimo,
+    imagemUrl,
+    ativo,
+    dataVencimento: dataVencimento || null,
+    precoPromocional: temPromo ? precoPromocional : null,
+    dataInicioPromocao: temPromo ? dataInicioPromocao || null : null,
+    dataFimPromocao: temPromo ? dataFimPromocao || null : null,
+  });
+  const [lido] = useState(montar);
+
   const handleSave = async () => {
     const newErrors: { nome?: string; precoVenda?: string; promo?: string; estoque?: string; estoqueMin?: string } = {};
     if (!nome.trim()) newErrors.nome = t('comum.requiredField');
@@ -120,23 +145,17 @@ export default function AdminAddEditProdutoPage() {
         toast.error(t('servicos.noActiveClinic'));
         return;
       }
-      await productsRepo.upsert(clinicaAtivaId, {
-        id: initial?.id,
-        nome: nome.trim(),
-        descricao: descricao.trim() || null,
-        precoVenda,
-        precoCusto,
-        comissaoPercentual: 0,
-        codigoBarras: codigoBarras.trim() || null,
-        estoqueAtual,
-        estoqueMinimo,
-        imagemUrl: imagem,
-        ativo,
-        dataVencimento: dataVencimento || null,
-        precoPromocional: temPromo ? precoPromocional : null,
-        dataInicioPromocao: temPromo ? dataInicioPromocao || null : null,
-        dataFimPromocao: temPromo ? dataFimPromocao || null : null,
-      });
+      const dados = { ...montar(), imagemUrl: imagem };
+      if (initial) {
+        const mudou = soOQueMudou(lido, dados);
+        if (Object.keys(mudou).length > 0 && !(await productsRepo.atualizar(initial.id, mudou, lido.estoqueAtual))) {
+          const atual = await productsRepo.getById(initial.id);
+          toast.error(t(atual ? 'produtoForm.estoqueMudou' : 'produtoForm.notFound', { n: atual?.estoqueAtual ?? 0 }));
+          return;
+        }
+      } else {
+        await productsRepo.upsert(clinicaAtivaId, { ...dados, comissaoPercentual: 0 });
+      }
       void atualizarTelas();
       toast.success(isEdit ? t('produtoForm.updated') : t('produtoForm.created'));
       navigate('/admin/produtos');

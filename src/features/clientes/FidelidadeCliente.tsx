@@ -11,12 +11,14 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const VazioFidelidade = iconeSistema('vazio-fidelidade');
 
 /** Aba de Fidelidade: saldo, extrato e ajuste manual de pontos. */
 export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; clienteId: string }) {
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const [saldo, setSaldo] = useState(0);
   const [trans, setTrans] = useState<{ id: string; pontos: number; tipo: string; origem: string; descricao: string | null; criadoEm: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +36,7 @@ export function ClientLoyaltyTab({ clinicaId, clienteId }: { clinicaId: string; 
       setSaldo(s);
       setTrans(tr);
     } catch (e) {
-      toast.error(humanizeError(e, t('comum.errorLoading')));
+      falhou(e);
     } finally {
       setLoading(false);
     }

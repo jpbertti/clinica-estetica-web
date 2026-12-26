@@ -3,6 +3,7 @@
 // observação curta. Some quando não há nada para retornar. Só o admin abre.
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { satisfacaoRepo, type AvaliacaoParaRetornar } from '@/repositories/satisfacao';
@@ -26,6 +27,7 @@ export function ParaRetornar({ clinicaId }: { clinicaId: string }) {
   const lang = useI18n((s) => s.lang);
   const [resolvendo, setResolvendo] = useState<AvaliacaoParaRetornar | null>(null);
   const { data: linhas = SEM_LINHAS } = useQuery({
+    ...DE_APOIO,
     queryKey: ['satisfacao', 'para-retornar', clinicaId],
     queryFn: () => satisfacaoRepo.paraRetornar(clinicaId),
   });

@@ -27,6 +27,9 @@ import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
+import { CuidarDoRascunho } from '@/components/common/CuidarDoRascunho';
+import { useRascunho } from '@/hooks/useRascunho';
 
 // Equipe (admin/profissional) edita ambas as audiences.
 const STAFF_AUDIENCES = new Set<FichaAudience>(['cliente', 'profissional']);
@@ -64,6 +67,7 @@ function buildClientPrefill(
 export default function AnamneseFichaPage() {
   const { id = '', fichaId = '' } = useParams<{ id: string; fichaId: string }>();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -131,7 +135,9 @@ export default function AnamneseFichaPage() {
           setSchema(sc);
           setModeloId(modelo.id);
           setModeloNome(modelo.nome);
-          reset(buildClientPrefill(sc, cliente));
+          const inicio = buildClientPrefill(sc, cliente);
+          setSalvos(inicio);
+          reset(inicio);
         } else {
           const ficha = await anamneseRepo.getById(fichaId);
           if (!ficha) { if (!cancel) setErro(t('anamnese.notFound')); return; }
@@ -152,7 +158,7 @@ export default function AnamneseFichaPage() {
           reset(resp);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('anamnese.loadError')));
+        if (!cancel) falhou(e);
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -160,6 +166,17 @@ export default function AnamneseFichaPage() {
     return () => { cancel = true; };
   });
   useEffect(() => carregar(), [id, fichaId, carregar]);
+
+  const [agInicial] = useState(agendamentoId);
+  const rascunho = useRascunho({
+    tela: loading || erro || !editing ? null : `ficha:${id}:${isNew ? `nova:${modeloId}` : fichaId}`,
+    base: { respostas: salvos, ag: isNew ? agInicial : '' },
+    valor: { respostas: values, ag: isNew ? agendamentoId : '' },
+    aplicar: (v) => {
+      reset(v.respostas);
+      if (isNew) setAgendamentoId(v.ag);
+    },
+  });
 
   const handleSave = async () => {
     if (!clinicaAtivaId) { toast.error(t('procedimentoForm.selectClinic')); return; }
@@ -193,6 +210,8 @@ export default function AnamneseFichaPage() {
           })
           .catch(() => { /* notificação é best-effort */ });
         toast.success(t('anamnese.created'));
+        rascunho.concluir();
+        setSalvos(values);
         navigate(`${basePath}/anamnese/${created.id}`, { replace: true });
         setEditing(false);
       } else {
@@ -201,6 +220,7 @@ export default function AnamneseFichaPage() {
           respostasProfissional: profissional,
         });
         toast.success(t('anamnese.saved'));
+        rascunho.concluir();
         setSalvos(values);
         setEditing(false);
       }
@@ -231,6 +251,7 @@ export default function AnamneseFichaPage() {
 
   const cancelar = () => {
     if (isNew) { navigate(basePath); return; }
+    rascunho.concluir();
     reset(salvos);
     setEditing(false);
   };
@@ -258,6 +279,8 @@ export default function AnamneseFichaPage() {
           </>
         }
       />
+
+      <CuidarDoRascunho rascunho={rascunho} />
 
       <div className="flex flex-col gap-8">
         {/* Dados do cliente, puxados do perfil (ficha inteligente) */}
