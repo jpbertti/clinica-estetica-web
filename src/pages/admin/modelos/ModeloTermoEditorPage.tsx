@@ -15,6 +15,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { Loading } from '@/components/common/Loading';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Equipe = iconeSistema('equipe');
 
@@ -24,6 +25,7 @@ export default function ModeloTermoEditorPage() {
   const { modeloId = '' } = useParams<{ modeloId: string }>();
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-termo' : '/admin/modelos-termo';
@@ -53,13 +55,13 @@ export default function ModeloTermoEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('modelos.loadError')));
+        if (!cancel) falhou(e);
       } finally {
         if (!cancel) setLoading(false);
       }
     })();
     return () => { cancel = true; };
-  }, [modeloId, isNew, t]);
+  }, [modeloId, isNew, t, falhou]);
 
   const handleSave = async () => {
     if (!clinicaAtivaId) { toast.error(t('modelos.selectClinic')); return; }

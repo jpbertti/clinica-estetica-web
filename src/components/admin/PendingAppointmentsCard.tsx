@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import toast from 'react-hot-toast';
 import { Check, CheckCircle2, Clock, MoreVertical, User, UserX, XCircle, ChevronRight } from 'lucide-react';
 import { appointmentsRepo } from '@/repositories/appointments';
@@ -50,7 +51,7 @@ export function PendingAppointmentsCard({
   const [menu, setMenu] = useState<MenuState>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const { data: pendentes = EMPTY, refetch } = useQuery({ ...consultaPendentes(clinicaAtivaId ?? '', profissionalId), enabled: !!clinicaAtivaId });
+  const { data: pendentes = EMPTY, refetch } = useQuery({ ...DE_APOIO, ...consultaPendentes(clinicaAtivaId ?? '', profissionalId), enabled: !!clinicaAtivaId });
 
   const total = pendentes.length;
   // Quando há pendentes, o card inteiro fica em cor de destaque (âmbar) para

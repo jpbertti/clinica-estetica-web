@@ -21,10 +21,12 @@ import { dataHoraBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 export default function TermoAssinarPage() {
   const { id = '', termoId = '' } = useParams<{ id: string; termoId: string }>();
   const tr = useT();
+  const falhou = useFalhaAoCarregar();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -84,7 +86,7 @@ export default function TermoAssinarPage() {
           if (!cancel) setTermo(found);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, tr('gatewayPagamento.loadError')));
+        if (!cancel) falhou(e);
       } finally {
         if (!cancel) setLoading(false);
       }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ArrowRight, Check, ChevronDown, Menu, X } from 'lucide-react';
 import type { PlanoModel } from '@/types/models';
 import { moeda } from '@/utils/format';
@@ -664,12 +665,14 @@ function Planos() {
   const secao = useRef<HTMLElement>(null);
   const perto = usePerto(secao);
   const { data: planos = [], isPending } = useQuery({
+    ...DE_APOIO,
     queryKey: ['landing', 'planos'],
     queryFn: async () => (await repoPlanos()).listAtivos(),
     staleTime: 5 * 60 * 1000,
     enabled: perto,
   });
   const { data: precos = [] } = useQuery({
+    ...DE_APOIO,
     queryKey: ['landing', 'precosCiclo'],
     queryFn: async () => (await repoPlanos()).listPrecosCiclo(),
     staleTime: 5 * 60 * 1000,

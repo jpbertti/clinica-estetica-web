@@ -20,6 +20,7 @@ import { IconeNotificacao } from '@/features/notificacoes/IconeNotificacao';
 import { useAuth } from '@/stores/auth';
 import { Spinner } from '@/components/ui/Spinner';
 import { EmptyState } from '@/components/common/EmptyState';
+import { AvisoDeFalha } from '@/components/common/LimiteDaPagina';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/Button';
 import { useEvento } from '@/hooks/useEvento';
@@ -115,16 +116,18 @@ export function UserNotificationsModal({
   const lang = useI18n((s) => s.lang);
   const [items, setItems] = useState<NotificationModel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [falha, setFalha] = useState<unknown>(null);
   const [detail, setDetail] = useState<NotificationModel | null>(null);
 
   const load = useEvento((silent = false) => {
     if (!silent) setLoading(true);
     notificationsRepo
       .listForUser(userId)
-      .then(setItems)
-      .catch(() => setItems([]))
+      .then((l) => { setItems(l); setFalha(null); })
+      .catch((e: unknown) => { if (!silent) setFalha(e); })
       .finally(() => { if (!silent) setLoading(false); });
   });
+  const tentarDeNovo = useEvento(() => load());
 
   useEffect(() => {
     load();
@@ -196,6 +199,8 @@ export function UserNotificationsModal({
             <div className="flex justify-center py-20">
               <Spinner size="md" />
             </div>
+          ) : falha ? (
+            <AvisoDeFalha erro={falha} onTentar={tentarDeNovo} variant="compact" />
           ) : items.length === 0 ? (
             <EmptyState className="pt-16" icon={<VazioNotificacoes />} title={t('notificacoesUsuario.empty')} />
           ) : (

@@ -43,6 +43,8 @@ import { insumosRepo, type LoteInsumo } from '@/repositories/insumos';
 import { EstoqueDoProduto } from '@/features/insumos/EstoqueDoProduto';
 import type { InsumoResumo } from '@/features/insumos/insumos';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { CuidarDoRascunho } from '@/components/common/CuidarDoRascunho';
+import { useRascunho } from '@/hooks/useRascunho';
 
 const Adicionar = iconeSistema('adicionar');
 const MinhaEvolucao = iconeSistema('minha-evolucao');
@@ -126,6 +128,19 @@ export default function EvolucaoPage() {
     if (q.data) setForm(formDe(q.data.evolucao, q.data.parametros));
   }, [q.data]);
 
+  const inicial = useMemo(() => (q.data ? formDe(q.data.evolucao, q.data.parametros) : null), [q.data]);
+  const podeEditar =
+    !!appt &&
+    (ehAdmin || userId === appt.profissionalId) &&
+    editavel(evolucao?.fechaEm) &&
+    (!!evolucao || podeTerEvolucao(appt));
+  const rascunho = useRascunho<Form | null>({
+    tela: form && podeEditar && !semProntuario ? `evolucao:${agendamentoId}` : null,
+    base: inicial,
+    valor: form,
+    aplicar: setForm,
+  });
+
   if (q.isLoading || (q.data && !form)) return <Loading variant="detalhe" linhas={5} />;
   if (q.isError || !appt || !form) {
     return (
@@ -149,7 +164,6 @@ export default function EvolucaoPage() {
   const aberta = editavel(evolucao?.fechaEm);
   // Atendimento futuro, cancelado ou falta não recebe evolução nova.
   const aceita = !!evolucao || podeTerEvolucao(appt);
-  const podeEditar = podeEscrever && aberta && aceita;
   const subtitulo = [appt.servicoNome, dataHoraBR(appt.dataHora), appt.profissionalNome].filter(Boolean).join(' · ');
 
   const salvar = async () => {
@@ -163,6 +177,7 @@ export default function EvolucaoPage() {
     setSalvando(true);
     try {
       await evolucoesRepo.salvar(agendamentoId, form);
+      rascunho.concluir();
       toast.success(t('evolucao.saved'));
       await qc.invalidateQueries({ queryKey: ['evolucao'] });
       // A agenda mostra o aviso "Evolução pendente": recarrega.
@@ -177,6 +192,8 @@ export default function EvolucaoPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={voltar} title={t('evolucao.title')} subtitle={subtitulo || undefined} />
+
+      <CuidarDoRascunho rascunho={rascunho} />
 
       <Prazo evolucao={evolucao} podeEscrever={podeEscrever && aceita} />
 

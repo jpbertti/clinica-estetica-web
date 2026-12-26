@@ -19,10 +19,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   sb.limpar();
   useAuth.setState({ userId: 'adm1', clinicaAtivaId: 'c1', hasPermissao: () => true } as never);
-  sb.responder((c) => (c.alvo === 'rpc:criar_despesa' ? { data: 'nova' } : c.alvo.startsWith('rpc:') ? {} : undefined));
+  sb.responder((c) => (c.alvo === 'rpc:criar_despesa' ? { data: 'nova' } : c.alvo.startsWith('rpc:') ? {} : c.alvo === 'contas' ? { data: noBanco } : undefined));
+});
+
+// A tela lê a despesa do banco ao abrir (T-21): a da lista só traz o id.
+let noBanco: Record<string, unknown> | null = null;
+const linha = (d: Despesa) => ({
+  id: d.id, clinica_id: d.clinicaId, titulo: d.titulo, categoria: d.categoria, valor: d.valor, data_vencimento: d.vencimento,
+  status_pagamento: d.status, data_pagamento: d.pagoEm, forma_pagamento: d.forma, fornecedor: d.fornecedor,
+  descricao: d.observacao, serie_id: d.serieId, comprovante_path: d.comprovantePath, caixa_id: d.caixaId,
 });
 
 function abrir(despesa?: Despesa) {
+  if (despesa) noBanco = linha(despesa);
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return abrirTela(
     <QueryClientProvider client={qc}>
@@ -122,7 +131,7 @@ describe('nova despesa', () => {
 describe('despesa de uma série', () => {
   it('salvar pergunta o alcance e manda "esta e as próximas"', async () => {
     const t = abrir(serie);
-    const valor = screen.getByLabelText('Valor');
+    const valor = await screen.findByLabelText('Valor');
     await t.user.clear(valor);
     await t.user.type(valor, '12000');
     await t.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
@@ -132,9 +141,23 @@ describe('despesa de uma série', () => {
     expect(arg(sb.de('rpc:atualizar_despesa')[0], 'rpc')).toMatchObject({ p_id: 'd3', p_valor: 120, p_escopo: 'proximas' });
   });
 
+  it('abre com o que está no banco e, ao salvar, troca só o que mudou aqui (T-21)', async () => {
+    const t = abrir(serie);
+    noBanco = { ...linha(serie), valor: 180, serie_id: null };
+    expect(await screen.findByLabelText('Valor')).toHaveValue('180,00');
+    // Enquanto a tela estava aberta, outra pessoa mudou o fornecedor.
+    noBanco = { ...noBanco, fornecedor: 'Net Nova' };
+    await t.user.type(screen.getByLabelText('Nome da despesa'), ' fibra');
+    await t.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    await waitFor(() => expect(sb.de('rpc:atualizar_despesa')).toHaveLength(1));
+    expect(arg(sb.de('rpc:atualizar_despesa')[0], 'rpc')).toMatchObject({
+      p_titulo: 'Internet fibra', p_valor: 180, p_fornecedor: 'Net Nova',
+    });
+  });
+
   it('excluir pergunta o alcance e manda "só esta"', async () => {
     const t = abrir(serie);
-    await t.user.click(screen.getByRole('button', { name: 'Excluir despesa' }));
+    await t.user.click(await screen.findByRole('button', { name: 'Excluir despesa' }));
     const modal = await screen.findByRole('dialog');
     await t.user.click(within(modal).getByRole('button', { name: 'Só esta' }));
     await waitFor(() => expect(sb.de('rpc:excluir_despesa')).toHaveLength(1));
@@ -143,8 +166,9 @@ describe('despesa de uma série', () => {
 
   it('despesa paga mostra o pagamento e deixa desfazer', async () => {
     const t = abrir({ ...serie, status: 'pago', pagoEm: '2027-03-30T15:00:00Z', forma: 'pix' });
+    const desfazer = await screen.findByRole('button', { name: 'Desfazer pagamento' });
     expect(screen.queryByRole('button', { name: 'Excluir despesa' })).not.toBeInTheDocument();
-    await t.user.click(screen.getByRole('button', { name: 'Desfazer pagamento' }));
+    await t.user.click(desfazer);
     const modal = await screen.findByRole('dialog');
     await t.user.click(within(modal).getByRole('button', { name: 'Desfazer' }));
     await waitFor(() => expect(sb.de('rpc:desfazer_pagamento_despesa')).toHaveLength(1));

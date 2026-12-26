@@ -5,6 +5,7 @@
  * (RLS/RPC), ver P0.2 no FEATURES.md.
  */
 import { Lock } from 'lucide-react';
+import { AvisoDeFalha } from '@/components/common/LimiteDaPagina';
 import { useT } from '@/i18n';
 import { useFeature } from './useFeature';
 import type { FeatureKey } from './catalog';
@@ -19,10 +20,12 @@ interface Props {
 }
 
 export function FeatureGate({ feature, children, fallback, loadingFallback = null }: Props) {
-  const { enabled, loading } = useFeature(feature);
+  const { enabled, loading, falha, tentar } = useFeature(feature);
   if (loading) return <>{loadingFallback}</>;
   if (enabled) return <>{children}</>;
   if (fallback !== undefined) return <>{fallback}</>;
+  // Plano que não carregou não é plano sem o recurso.
+  if (falha) return <AvisoDeFalha erro={falha} onTentar={tentar} variant="compact" />;
   return <LockedCard />;
 }
 

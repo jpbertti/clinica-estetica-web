@@ -29,6 +29,9 @@ import { CategoriaFormModal } from '@/components/admin/CategoriaFormModal';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { focarPrimeiroErro } from '@/lib/focarErro';
 import { diaDaPromocao } from '@/utils/promocao';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
+import { useRegistroAtual } from '@/hooks/useRegistroAtual';
+import { soOQueMudou } from '@/utils/soOQueMudou';
 
 const Adicionar = iconeSistema('adicionar');
 const VazioProcedimentos = iconeSistema('vazio-procedimentos');
@@ -48,9 +51,26 @@ const SESSION_OPTIONS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20];
 export default function AdminAddEditPacotePage() {
   const navigate = useNavigate();
   const t = useT();
+  const { state, pathname } = useLocation() as { state: LocationState | null; pathname: string };
+  const editando = pathname.endsWith('/editar');
+  const { registro, carregando } = useRegistroAtual('pacote', state?.pacote?.id, packagesRepo.getTemplate);
+  const sumiu = editando && !carregando && !registro;
+  useEffect(() => {
+    if (!sumiu) return;
+    toast.error(t('pacoteForm.notFound'));
+    navigate('/admin/servicos?aba=pacotes', { replace: true });
+  }, [sumiu, navigate, t]);
+  if (carregando || sumiu) return <Loading variant="formulario" linhas={4} />;
+  return <FormPacote key={registro?.id ?? 'novo'} registro={registro} />;
+}
+
+function FormPacote({ registro }: { registro: PacoteTemplateModel | null }) {
+  const navigate = useNavigate();
+  const t = useT();
+  const falhou = useFalhaAoCarregar();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
-  const { state } = useLocation() as { state: LocationState | null };
-  const initial = state?.pacote ?? null;
+  // O que foi lido ao abrir: é contra ele que se vê o que mudou.
+  const [initial] = useState(registro);
   const isEdit = !!initial;
 
   const fileRef = useRef<HTMLInputElement>(null);
@@ -102,7 +122,7 @@ export default function AdminAddEditPacotePage() {
         setServices(s);
         setCategorias(cats.map((c) => ({ id: c.id, nome: c.nome })));
       } catch (e) {
-        toast.error(humanizeError(e, t('pacoteForm.loadError')));
+        falhou(e);
       } finally {
         setLoading(false);
       }
@@ -139,6 +159,20 @@ export default function AdminAddEditPacotePage() {
   const totalSessoes = useMemo(() => {
     return Array.from(links.values()).reduce((acc, l) => acc + l.quantidade, 0);
   }, [links]);
+
+  const montar = () => ({
+    titulo: titulo.trim(),
+    descricao: descricao.trim() || null,
+    valorTotal,
+    quantidadeSessoes: totalSessoes,
+    imagemUrl,
+    categoriaId: categoriaId || null,
+    ativo,
+    precoPromocional,
+    dataInicioPromocao: dataInicioPromocao || null,
+    dataFimPromocao: dataFimPromocao || null,
+  });
+  const [lido] = useState(() => ({ dados: montar(), sessoes: JSON.stringify(Array.from(links.values())) }));
 
   const togglePick = (svcId: string) => {
     setLinks((prev) => {
@@ -181,25 +215,17 @@ export default function AdminAddEditPacotePage() {
       if (imageFile) {
         imagem = await servicesRepo.uploadServiceImage(clinicaAtivaId!, imageFile);
       }
-      const payload: Partial<PacoteTemplateModel> & Pick<PacoteTemplateModel, 'titulo' | 'valorTotal' | 'quantidadeSessoes'> = {
-        titulo: titulo.trim(),
-        descricao: descricao.trim() || null,
-        valorTotal,
-        quantidadeSessoes: totalSessoes,
-        imagemUrl: imagem,
-        categoriaId: categoriaId || null,
-        ativo,
-        precoPromocional,
-        dataInicioPromocao: dataInicioPromocao || null,
-        dataFimPromocao: dataFimPromocao || null,
-      };
+      const payload = { ...montar(), imagemUrl: imagem };
       const items = Array.from(links.values());
       if (isEdit && initial) {
-        await packagesRepo.updateTemplate(initial.id, payload);
-        await packagesRepo.replaceTemplateServices(
-          initial.id,
-          items.map((i) => ({ servicoId: i.servicoId, quantidade: i.quantidade }))
-        );
+        const mudou = soOQueMudou(lido.dados, payload);
+        if (Object.keys(mudou).length > 0) await packagesRepo.updateTemplate(initial.id, mudou);
+        if (JSON.stringify(items) !== lido.sessoes) {
+          await packagesRepo.replaceTemplateServices(
+            initial.id,
+            items.map((i) => ({ servicoId: i.servicoId, quantidade: i.quantidade }))
+          );
+        }
         toast.success(t('pacoteForm.updated'));
       } else {
         if (!clinicaAtivaId) {

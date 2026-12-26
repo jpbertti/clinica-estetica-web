@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import toast from 'react-hot-toast';
 import { clientsRepo, type PedidoVinculo } from '@/repositories/clients';
 import { Avatar } from '@/components/common/Avatar';
@@ -18,6 +19,7 @@ export const PEDIDOS_VINCULO_KEY = ['cliente', 'pedidos-vinculo'] as const;
 export function PedidosVinculoCard({ pedidoId, semTitulo }: { pedidoId?: string; semTitulo?: boolean }) {
   const t = useT();
   const { data = [] } = useQuery({
+    ...DE_APOIO,
     queryKey: PEDIDOS_VINCULO_KEY,
     queryFn: () => clientsRepo.meusPedidosVinculo(),
     staleTime: 60_000,

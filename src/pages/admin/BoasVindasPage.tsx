@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ResultScreen } from '@/components/common/ResultScreen';
 import { Button } from '@/components/ui/Button';
 import { guiaKey } from '@/lib/guia';
@@ -26,6 +27,7 @@ export default function BoasVindasPage() {
   const nomeComercial = useAppConfig((s) => s.nomeComercial);
 
   const { data: assinatura } = useQuery({
+    ...DE_APOIO,
     queryKey: ['assinatura', clinicaId],
     enabled: !!clinicaId,
     queryFn: () => subscriptionsRepo.getByClinica(clinicaId as string),

@@ -138,6 +138,15 @@ describe('remover a foto', () => {
       categoriaId: 'cat1', imagemUrl: 'https://exemplo.com/foto.webp', ativo: true,
       dataInicioPromocao: null, dataFimPromocao: null, retornoDias: null,
     };
+    sb.responder({
+      categorias: { data: [{ id: 'cat1', nome: 'Facial' }] },
+      servicos: {
+        data: {
+          id: 's1', clinica_id: 'c1', nome: 'Limpeza nova', preco: 120, duracao_minutos: 60, categoria_id: 'cat1',
+          imagem_url: 'https://exemplo.com/foto.webp', ativo: true,
+        },
+      },
+    });
     const t = abrirTela(comQuery(<AdminEditProcedimentoPage />), {
       caminho: '/admin/servicos/s1/editar', rota: '/admin/servicos/:id/editar', state: { procedure },
     });
@@ -145,7 +154,9 @@ describe('remover a foto', () => {
     expect(screen.queryByRole('button', { name: 'Remover foto' })).toBeNull();
     await t.user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
     await waitFor(() => expect(t.onde()).toBe('/admin/servicos'));
-    expect(arg(sb.de('servicos')[0], 'update')).toMatchObject({ imagem_url: null });
+    // Só o que mudou vai para o banco (T-21): nome e preço de agora ficam como estão.
+    const gravado = arg(sb.de('servicos').find((c) => c.chamadas.some((x) => x.m === 'update')), 'update');
+    expect(JSON.parse(JSON.stringify(gravado))).toEqual({ imagem_url: null });
   });
 
   it('serviço sem foto: não mostra o botão', async () => {

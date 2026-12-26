@@ -25,6 +25,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Lapis = iconeSistema('lapis');
 
@@ -34,6 +35,7 @@ const hoje = () => diaLocal(new Date().toISOString());
 export default function FotoSessaoPage() {
   const { id = '', sessaoId = '' } = useParams<{ id: string; sessaoId: string }>();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -104,7 +106,7 @@ export default function FotoSessaoPage() {
           }
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('gatewayPagamento.loadError')));
+        if (!cancel) falhou(e);
       } finally {
         if (!cancel) setLoading(false);
       }

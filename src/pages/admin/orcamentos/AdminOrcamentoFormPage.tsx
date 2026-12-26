@@ -49,6 +49,9 @@ import { useT } from '@/i18n';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { focarPrimeiroErro } from '@/lib/focarErro';
+import { CuidarDoRascunho } from '@/components/common/CuidarDoRascunho';
+import { FalhaAoCarregar } from '@/lib/falhaAoCarregar';
+import { useRascunho } from '@/hooks/useRascunho';
 
 const Adicionar = iconeSistema('adicionar');
 
@@ -66,7 +69,7 @@ export default function AdminOrcamentoFormPage() {
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const userId = useAuth((s) => s.userId);
   const isAdmin = useAuth((s) => s.isAdmin)() && base === '/admin';
-  const { enabled: temRecurso, loading: carregandoPlano } = useFeature('pacotes_produtos');
+  const { enabled: temRecurso, loading: carregandoPlano, falha: falhaDoPlano } = useFeature('pacotes_produtos');
   const hoje = hojeLocal();
   const cId = clinicaAtivaId as string;
 
@@ -120,6 +123,38 @@ export default function AdminOrcamentoFormPage() {
     setNotaInterna(existente.notaInterna ?? '');
     setCarregado(true);
   }, [existente, carregado, hoje]);
+
+  const valorAtual = {
+    cliente,
+    profissionalId,
+    // A chave só serve à lista na tela e muda a cada abertura.
+    itens: itens.map((i) => ({ ...i, chave: '' })),
+    descontoTipo,
+    descontoValor,
+    validade,
+    sinal,
+    observacoes,
+    notaInterna,
+  };
+  const [salvo, setSalvo] = useState(id ? null : valorAtual);
+  // Editando: o ponto de partida é o que acabou de entrar no formulário.
+  if (carregado && !salvo) setSalvo(valorAtual);
+  const rascunho = useRascunho({
+    tela: salvo && temRecurso ? `orcamento:${id ?? `novo:${clienteDaFicha ?? ''}`}` : null,
+    base: salvo ?? valorAtual,
+    valor: valorAtual,
+    aplicar: (v) => {
+      setCliente(v.cliente);
+      setProfissionalId(v.profissionalId);
+      setItens(v.itens.map((i) => ({ ...i, chave: novaChave() })));
+      setDescontoTipo(v.descontoTipo);
+      setDescontoValor(v.descontoValor);
+      setValidade(v.validade);
+      setSinal(v.sinal);
+      setObservacoes(v.observacoes);
+      setNotaInterna(v.notaInterna);
+    },
+  });
 
   const { data: servicos = [] } = useQuery({
     queryKey: ['orcamentos', 'catalogo', 'servicos', clinicaAtivaId],
@@ -190,6 +225,7 @@ export default function AdminOrcamentoFormPage() {
         observacoes,
         notaInterna,
       });
+      rascunho.concluir();
       toast.success(t('orcamento.salvo'));
       await qc.invalidateQueries({ queryKey: ['orcamentos'] });
       navigate(`${base}/orcamentos/${novoId}`, { replace: !!id });
@@ -204,6 +240,8 @@ export default function AdminOrcamentoFormPage() {
   const titulo = id ? t('orcamento.editar') : t('orcamento.novo');
 
   if (carregandoPlano || (id && (carregandoOrc || !carregado && !!existente))) return <Loading variant="detalhe" linhas={4} />;
+  // Plano que não carregou não é plano sem o recurso: aviso com "Tentar de novo".
+  if (falhaDoPlano) throw new FalhaAoCarregar(falhaDoPlano);
   if (!temRecurso) {
     return (
       <div className="mx-auto w-full max-w-6xl">
@@ -230,6 +268,7 @@ export default function AdminOrcamentoFormPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader back={voltar} title={titulo} />
+      <CuidarDoRascunho rascunho={rascunho} />
 
       <div className="flex flex-col gap-8">
         <section>

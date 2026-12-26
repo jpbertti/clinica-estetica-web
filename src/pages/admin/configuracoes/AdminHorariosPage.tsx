@@ -21,6 +21,7 @@ import { diaComHorarioInvalido, hojeIso, trimSec, type LinhaDia } from '@/featur
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 interface ClinicHour extends LinhaDia {
   id?: string;
@@ -30,6 +31,7 @@ export default function AdminHorariosPage() {
   const navigate = useNavigate();
   const voltarPara = useVoltarPara('/admin/configuracoes');
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const { userId } = useAuth();
   const clinicaId = useAuth((s) => s.clinicaAtivaId);
   const [loading, setLoading] = useState(true);
@@ -64,7 +66,7 @@ export default function AdminHorariosPage() {
       );
       setBlocks(bloqueios as BloqueioRow[]);
     } catch (e) {
-      toast.error(humanizeError(e, t('horariosClinica.loadError')));
+      falhou(e);
     } finally {
       setLoading(false);
     }

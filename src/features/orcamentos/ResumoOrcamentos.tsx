@@ -3,6 +3,7 @@
 // quando há). Some sem o recurso do plano e sem orçamento em aberto, ou se der erro.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { useFeature } from '@/features/flags/useFeature';
 import { moeda } from '@/utils/format';
 import { cn } from '@/lib/cn';
@@ -14,7 +15,7 @@ export function ResumoOrcamentos({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const navigate = useNavigate();
   const { enabled: temRecurso } = useFeature('pacotes_produtos');
-  const { data, isError } = useQuery(consultaOrcamentos(clinicaId));
+  const { data, isError } = useQuery({ ...consultaOrcamentos(clinicaId), ...DE_APOIO });
   if (isError || !data || (!temRecurso && data.quantidade === 0)) return null;
 
   const abrir = () => navigate('/admin/orcamentos');

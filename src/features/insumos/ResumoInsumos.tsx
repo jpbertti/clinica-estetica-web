@@ -3,6 +3,7 @@
 // ou já venceram (âmbar quando há). Some sem insumo cadastrado ou se der erro.
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 import { DIAS_VENCENDO, resumoAlertas } from './insumos';
@@ -11,7 +12,7 @@ import { consultaInsumos } from '@/features/painel/consultas';
 export function ResumoInsumos({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const navigate = useNavigate();
-  const { data, isError } = useQuery(consultaInsumos(clinicaId));
+  const { data, isError } = useQuery({ ...consultaInsumos(clinicaId), ...DE_APOIO });
   if (isError || !data) return null;
   const r = resumoAlertas(data);
   if (r.insumos === 0) return null;

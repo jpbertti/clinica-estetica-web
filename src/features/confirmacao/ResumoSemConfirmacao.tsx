@@ -4,6 +4,7 @@
 // todos; a profissional, só os dela. Some quando não há ninguém ou se der erro.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
@@ -26,7 +27,7 @@ export function ResumoSemConfirmacao({ clinicaId }: { clinicaId: string }) {
   const qc = useQueryClient();
   const clinicaNome = useAuth((s) => s.getClinicaAtiva()?.nome ?? '');
   const podeEspera = useAuth((s) => s.hasPermissao('lista_espera'));
-  const { data, isError } = useQuery(consultaSemConfirmacao(clinicaId));
+  const { data, isError } = useQuery({ ...consultaSemConfirmacao(clinicaId), ...DE_APOIO });
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [liberar, setLiberar] = useState<SemConfirmacao | null>(null);
   const [liberando, setLiberando] = useState(false);

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ChevronRight, Mail, Phone } from 'lucide-react';
 import { superAdminRepo } from '@/repositories/superAdmin';
 import type { SuperAdminClienteRow } from '@/types/models';
@@ -30,6 +31,7 @@ export default function SuperClientesPage() {
   const [aberto, setAberto] = useState<SuperAdminClienteRow | null>(null);
 
   const { data: list = [], isLoading, isError, refetch } = useQuery({
+    ...DE_APOIO,
     queryKey: ['super', 'clientes'],
     queryFn: () => superAdminRepo.listClientes(),
   });

@@ -40,6 +40,37 @@ export const productsRepo = {
     return data ? mapProduct(data) : null;
   },
 
+  /**
+   * Grava só os campos recebidos (T-21). `estoqueLido`: se o estoque mudou desde
+   * que a tela abriu (uma venda), não grava por cima e devolve `false`.
+   */
+  async atualizar(id: string, input: Partial<ProductModel>, estoqueLido?: number): Promise<boolean> {
+    let q = supabase
+      .from('produtos')
+      .update({
+        nome: input.nome,
+        descricao: input.descricao,
+        preco_venda: input.precoVenda,
+        preco_custo: input.precoCusto,
+        estoque_atual: input.estoqueAtual,
+        estoque_minimo: input.estoqueMinimo,
+        imagem_url: input.imagemUrl,
+        ativo: input.ativo,
+        data_vencimento: input.dataVencimento,
+        codigo_barras: input.codigoBarras,
+        preco_promocional: input.precoPromocional,
+        data_inicio_promocao: inicioDaPromocao(input.dataInicioPromocao),
+        data_fim_promocao: fimDaPromocao(input.dataFimPromocao),
+      })
+      .eq('id', id);
+    if (input.estoqueAtual !== undefined && estoqueLido !== undefined) {
+      // Produto sem estoque gravado (nulo) aparece como 0 na tela.
+      q = estoqueLido === 0 ? q.or('estoque_atual.eq.0,estoque_atual.is.null') : q.eq('estoque_atual', estoqueLido);
+    }
+    const linhas = await unwrap(q.select('id'));
+    return (linhas ?? []).length > 0;
+  },
+
   async upsert(clinicaId: string, input: Partial<ProductModel>): Promise<ProductModel> {
     const payload: Partial<TablesInsert<'produtos'>> = {
       id: input.id,

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { fmtData } from '@/pages/admin/assinatura/assinaturaDados';
 import { IconeFormaPagamento } from '@/pages/admin/assinatura/IconeFormaPagamento';
 import { MenuItem, MenuList } from '@/components/ui/MenuList';
@@ -11,7 +12,7 @@ export function AtalhoMeuPlano({ clinicaId }: { clinicaId: string }) {
   const t = useT();
   const lang = useI18n((s) => s.lang);
   const navigate = useNavigate();
-  const { data: assinatura } = useQuery(consultaMeuPlano(clinicaId));
+  const { data: assinatura } = useQuery({ ...consultaMeuPlano(clinicaId), ...DE_APOIO });
 
   const quando =
     assinatura?.status === 'trial' && assinatura.trialAte

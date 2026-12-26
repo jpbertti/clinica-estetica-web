@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import toast from 'react-hot-toast';
 import { Building2, ChevronRight, Power } from 'lucide-react';
 import { clinicasRepo } from '@/repositories/clinicas';
@@ -40,11 +41,12 @@ export default function SuperClinicasPage() {
   const [filtro, setFiltro] = useState<Filtro>('todas');
 
   const { data: list = [], isLoading, isError, refetch } = useQuery({
+    ...DE_APOIO,
     queryKey: ['super', 'clinicas'],
     queryFn: () => clinicasRepo.listAll(),
   });
   // Plano e status da assinatura (mesma consulta do painel e das mensalidades).
-  const { data: mens } = useQuery({ queryKey: ['super', 'mensalidades'], queryFn: listarMensalidades, staleTime: 60 * 1000 });
+  const { data: mens } = useQuery({ ...DE_APOIO, queryKey: ['super', 'mensalidades'], queryFn: listarMensalidades, staleTime: 60 * 1000 });
   const assinatura = useMemo(() => new Map((mens ?? []).map((m) => [m.id, m])), [mens]);
 
   const ativas = list.filter((c) => c.ativo).length;

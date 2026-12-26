@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ChevronRight } from 'lucide-react';
 import { GraficoBarras } from '@/components/charts/Graficos';
 import { superAdminRepo } from '@/repositories/superAdmin';
@@ -55,6 +56,7 @@ export default function SuperDashboardPage() {
   const desde = useMemo(() => desdeFromPeriod(period), [period]);
 
   const { data, isLoading, isError, refetch } = useQuery({
+    ...DE_APOIO,
     queryKey: ['super', 'dashboard', period],
     queryFn: () => superAdminRepo.getDashboard(desde),
     staleTime: 60 * 1000,
@@ -211,7 +213,7 @@ function ResumoMensalidades() {
   const t = useT();
   const navigate = useNavigate();
   const [aberta, setAberta] = useState<MensalidadeClinica | null>(null);
-  const { data } = useQuery({ queryKey: ['super', 'mensalidades'], queryFn: listarMensalidades, staleTime: 60 * 1000 });
+  const { data } = useQuery({ ...DE_APOIO, queryKey: ['super', 'mensalidades'], queryFn: listarMensalidades, staleTime: 60 * 1000 });
   const linhas = useMemo(() => linhasDoMes(data ?? [], mesAtual()), [data]);
   if (!data) return null;
   const totais = totaisDoMes(linhas);

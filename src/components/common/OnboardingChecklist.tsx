@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { iconeSistema } from '@/components/icons/IconeSistema';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { consultaPrimeirosPassos } from '@/features/painel/consultas';
 import { guiaKey } from '@/lib/guia';
 import { MenuItem, MenuList } from '@/components/ui/MenuList';
@@ -51,7 +52,7 @@ export function OnboardingChecklist({ clinicaId, acoes }: { clinicaId: string; a
   const navigate = useNavigate();
   const t = useT();
   const userId = useAuth((s) => s.userId);
-  const { data: status } = useQuery(consultaPrimeirosPassos(clinicaId));
+  const { data: status } = useQuery({ ...consultaPrimeirosPassos(clinicaId), ...DE_APOIO });
   const [fechado, setFechado] = useState(() => lerLocal(dismissKey(clinicaId)) === '1');
 
   useEffect(() => {

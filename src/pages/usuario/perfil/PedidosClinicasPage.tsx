@@ -2,6 +2,7 @@
 // num lugar fixo do menu (além do aviso e do cartão da tela inicial).
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ShieldCheck } from 'lucide-react';
 import { clientsRepo } from '@/repositories/clients';
 import { PEDIDOS_VINCULO_KEY, PedidosVinculoCard } from '@/components/common/PedidosVinculoCard';
@@ -18,6 +19,7 @@ export default function PedidosClinicasPage() {
   const t = useT();
   const navigate = useNavigate();
   const { data, isLoading, error } = useQuery({
+    ...DE_APOIO,
     queryKey: PEDIDOS_VINCULO_KEY,
     queryFn: () => clientsRepo.meusPedidosVinculo(),
     staleTime: 60_000,

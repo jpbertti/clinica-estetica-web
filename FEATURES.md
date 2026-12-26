@@ -14,7 +14,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Página pública de cada clínica (`/c/:slug`): serviços, pacotes, profissionais e avaliações.
 - Agendamento online com horários livres de verdade. O banco trava a agenda do profissional, e duas reservas simultâneas do mesmo horário não passam.
 - Pagamento online, se a clínica ativar: Pix com QR e copia-e-cola, ou cartão pela página do Asaas. Aceita sinal ou valor total. Também dá para pagar na clínica.
-- Pacotes de sessões e pontos de fidelidade com resgate.
+- Pacotes de sessões e pontos de fidelidade com resgate. Cada sessão do pacote tem um só agendamento de pé (o banco recusa o segundo).
 - Lembrete por WhatsApp com link para confirmar ou cancelar.
 - Aviso de retorno no app e por e-mail ("hora do retorno" e "sentimos sua falta"). O aviso abre o serviço para agendar, e o e-mail tem um link para parar de receber (`/retorno/parar/:token`, sem login).
 - Perfil:
@@ -32,6 +32,7 @@ Ao mudar uma funcionalidade, atualize este arquivo junto.
 - Painel, agendamentos (lista, grade e mês) e lista de espera com encaixe.
 - Clientes com prontuário:
   - fichas de anamnese a partir de modelos personalizáveis;
+  - rascunho automático da anamnese, da evolução e do orçamento: o que foi digitado volta se a página recarregar, e sair pergunta antes;
   - evolução por atendimento (aba **Evoluções** e item "Evolução" na agenda): o que foi feito, áreas, produtos com lote, validade e dose, parâmetros do aparelho, intercorrências e orientações. Registram só a profissional do atendimento e o admin. Pode ser editada por 24 horas depois de criada; depois disso, a correção é por adendo. A validade vencida gera aviso, e o atendimento concluído sem evolução ganha o selo "Evolução pendente" (não é obrigatória);
   - mapa de aplicação na evolução: a profissional toca no desenho (rosto, corpo de frente ou de costas) para marcar cada ponto, com o produto da evolução e a quantidade; os pontos ficam numerados e a soma por produto aparece abaixo. Vale a mesma trava de 24 horas, e a cliente não vê o mapa;
   - busca por lote (`/admin/clientes/lote`, só o admin), para recall: quem recebeu, quando, quem aplicou e quanto;

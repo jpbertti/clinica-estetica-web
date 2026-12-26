@@ -215,6 +215,12 @@ const ptBRInicial: Dict = {
 
   // erro
   'erro.generico': 'Algo deu errado. Tente de novo.',
+  'erro.telaSemConexao': 'Você está sem conexão',
+  'erro.telaSemConexaoTexto': 'Confira a internet. A tela carrega sozinha quando a conexão voltar.',
+  'erro.telaNaoCarregou': 'Não foi possível carregar',
+  'erro.telaNaoCarregouTexto': 'Seus dados estão guardados. Espere um pouco e tente de novo.',
+  'erro.tentarDeNovo': 'Tentar de novo',
+  'erro.faixaSemConexao': 'Sem conexão. O que aparece aqui pode estar desatualizado.',
   'erro.offline': 'Sem conexão. Confira a internet e tente de novo.',
   'erro.sessao': 'Sua sessão expirou. Entre de novo para continuar.',
   'erro.permissao': 'Você não tem permissão para fazer isso.',

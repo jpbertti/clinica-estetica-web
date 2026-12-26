@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { humanizeError } from '@/lib/errors';
 import { useT } from '@/i18n';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 /** Limite do banco (clinica_cliente_notas.observacoes). */
 const Lapis = iconeSistema('lapis');
@@ -17,6 +18,7 @@ export const OBS_MAX = 5000;
 
 export function ObservacoesCliente({ clinicaId, clienteId }: { clinicaId: string; clienteId: string }) {
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const [texto, setTexto] = useState<string | null>(null);
   const [aberto, setAberto] = useState(false);
   const [rascunho, setRascunho] = useState('');
@@ -27,11 +29,11 @@ export function ObservacoesCliente({ clinicaId, clienteId }: { clinicaId: string
     clientsRepo
       .getObservacoes(clinicaId, clienteId)
       .then((v) => vivo && setTexto(v ?? ''))
-      .catch(() => vivo && setTexto(''));
+      .catch((e: unknown) => vivo && falhou(e));
     return () => {
       vivo = false;
     };
-  }, [clinicaId, clienteId]);
+  }, [clinicaId, clienteId, falhou]);
 
   const abrir = () => {
     setRascunho(texto ?? '');

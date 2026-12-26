@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { Download, Printer } from 'lucide-react';
 import { GraficoBarras, GraficoRosca } from '@/components/charts/Graficos';
 import toast from 'react-hot-toast';
@@ -77,6 +78,7 @@ export default function ProfissionalDetalhesRelatorioPage() {
   const range = useMemo(() => buildRange(periodKey), [periodKey]);
 
   const { data, isLoading: loading, error, refetch } = useQuery({
+    ...DE_APOIO,
     queryKey: ['prof', 'relatorio', category, clinicaAtivaId, userId, periodKey],
     enabled: !!userId && !!clinicaAtivaId && !!category,
     queryFn: async () => {

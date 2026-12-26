@@ -399,6 +399,20 @@ Lista sem itens mostra `<EmptyState>` (`components/common/EmptyState.tsx`), nunc
 - Escolha um ícone do assunto (calendário para agenda, sino para avisos). Sem borda tracejada.
 - Sugestão de busca vazia dentro de lista suspensa pode ficar em texto simples.
 
+## Sem conexão e erro ao carregar
+
+- Tela que não conseguiu ler os dados **nunca** aparece vazia, zerada ou com formulário em branco. O `LimiteDaPagina` (em volta de toda tela) troca o conteúdo por "Você está sem conexão" ou "Não foi possível carregar", com "Tentar de novo". O menu continua.
+- Consulta do React Query já faz isso sozinha. Tela que lê num `useEffect` usa `useFalhaAoCarregar`: `catch (e) { falhou(e) }`, em vez de só um aviso rápido.
+- Cartão, contagem ou selo de apoio leva `...DE_APOIO` na consulta: se falhar, some ou mostra o próprio erro, sem derrubar a tela.
+- Dentro de um modal ou painel, use `AvisoDeFalha` com `variant="compact"`.
+- Sem internet, a `FaixaSemConexao` fica no topo. Quando a conexão volta, a tela carrega sozinha.
+- Servidor fora do ar não desloga: o guard mostra o mesmo aviso e tenta de novo.
+
+## Edição e rascunho
+
+- Tela de edição lê o registro do banco ao abrir (`useRegistroAtual`) e grava só o que mudou (`soOQueMudou`). O que vem da lista serve só para o id.
+- Formulário longo (anamnese, evolução, orçamento) usa `useRascunho` com `<CuidarDoRascunho>`: guarda sozinho o que foi digitado, devolve ao abrir de novo e pergunta "Sair sem salvar?" ao trocar de tela. O rascunho fica só no navegador, por conta e clínica, vale um dia e some ao salvar ou sair da conta.
+
 ## Tela de resultado
 
 O fim de um fluxo (agendou, cancelou, reagendou, avaliou) usa `<ResultScreen>` (`components/common/ResultScreen.tsx`):

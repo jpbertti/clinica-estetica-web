@@ -10,13 +10,14 @@ vi.mock('@/lib/supabase', async () => ({ supabase: (await import('@/test/supabas
 vi.mock('@/lib/turnstile', () => ({ TURNSTILE_SITE_KEY: '' }));
 
 import { useAuth } from '@/stores/auth';
+import { CONSENT_VERSION } from '@/features/lgpd/consent';
 import CadastroPage from './CadastroPage';
 
 const register = vi.fn();
 
 beforeEach(() => {
   sb.limpar();
-  register.mockReset().mockResolvedValue(undefined);
+  register.mockReset().mockResolvedValue({ entrou: true });
   useAuth.setState({ register } as never);
 });
 
@@ -64,7 +65,7 @@ describe('cadastro da cliente', () => {
   it('o telefone ganha máscara na tela e vai só com números', async () => {
     await preencher(OK);
     expect(screen.queryByLabelText('Telefone')).toBeNull(); // já mostrou a tela de sucesso
-    expect(register).toHaveBeenCalledWith({ nome: 'Ana Souza', email: 'ana@x.com', telefone: '11988887777', password: 'segredo1', captchaToken: undefined });
+    expect(register).toHaveBeenCalledWith({ nome: 'Ana Souza', email: 'ana@x.com', telefone: '11988887777', password: 'segredo1', aceiteTermos: CONSENT_VERSION, captchaToken: undefined });
   });
 
   it('data de nascimento é opcional e vai no cadastro quando preenchida (12.3)', async () => {
@@ -94,6 +95,14 @@ describe('cadastro da cliente', () => {
     expect(sb.de('rpc:registrar_consentimento')[0].chamadas[0].a[0]).toMatchObject({ p_email: 'ana@x.com', p_contexto: 'cadastro_cliente' });
     await t.user.click(screen.getByRole('button', { name: 'Entrar' }));
     expect(t.onde()).toBe('/login');
+  });
+
+  it('com confirmação de e-mail (sem login), o aceite vai só junto com a conta (T-70)', async () => {
+    register.mockResolvedValue({ entrou: false });
+    await preencher(OK);
+    expect(await screen.findByText('Conta criada')).toBeInTheDocument();
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ aceiteTermos: CONSENT_VERSION }));
+    expect(sb.de('rpc:registrar_consentimento')).toHaveLength(0);
   });
 
   it('erro ao criar (ex.: e-mail já usado): fica no formulário com o aviso', async () => {

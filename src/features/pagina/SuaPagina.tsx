@@ -1,6 +1,7 @@
 import { Suspense, lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { ExternalLink, QrCode } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { WhatsAppIcon } from '@/components/icons/WhatsAppIcon';
@@ -29,7 +30,7 @@ export function SuaPagina({ clinicaId, className }: { clinicaId: string; classNa
   const t = useT();
   const navigate = useNavigate();
   const clinica = useAuth((s) => s.clinicasAcessiveis.find((c) => c.clinicaId === clinicaId));
-  const { data: status } = useQuery(consultaPrimeirosPassos(clinicaId));
+  const { data: status } = useQuery({ ...consultaPrimeirosPassos(clinicaId), ...DE_APOIO });
   const [qrAberto, setQrAberto] = useState(false);
   if (!clinica?.slug) return null;
 

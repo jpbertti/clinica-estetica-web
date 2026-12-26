@@ -21,7 +21,7 @@ const NAMESPACES = [
   'papel', 'pedidosVinculo', 'presenca', 'periodo', 'periodoTeste', 'plano', 'primeirosPassos',
   'procedimentoForm', 'produtoForm', 'produtos', 'profissionaisAdmin', 'profissional',
   'orcamento', 'profissionalForm', 'prontuario', 'promocoes', 'reagendar', 'recursoBloqueado', 'retornos', 'registrarPagamento',
-  'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'satisfacao', 'seletorCliente', 'senha',
+  'relatorioDetalhe', 'relatorios', 'reserva', 'sair', 'rascunho', 'satisfacao', 'seletorCliente', 'senha',
   'servicos', 'status', 'sucesso', 'superClientes', 'superClinicas', 'superCupons',
   'suaPagina', 'superMenu', 'superPainel', 'taxa', 'termo', 'tipoAtividade', 'trocarClinica',
   'trocarProfissional', 'vincular',

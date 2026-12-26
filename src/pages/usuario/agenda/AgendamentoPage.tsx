@@ -30,13 +30,13 @@ import { FlowSteps } from '@/components/common/FlowSteps';
 import { usePassosReserva } from '@/hooks/usePassosReserva';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StickyActionBar } from '@/components/common/StickyActionBar';
-import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { GrupoDeslizante } from '@/components/ui/PilulaDeslizante';
 import { useAppConfig } from '@/stores/appConfig';
 import { useFaltasNaReserva } from '@/features/faltas/useFaltasNaReserva';
 import { ReservaBloqueadaModal } from '@/features/faltas/AvisosReserva';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const IconeProfissional = iconeSistema('profissional');
 const SemProfissional = iconeSistema('sem-profissional');
@@ -67,6 +67,7 @@ export default function AgendamentoPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const lang = useI18n((s) => s.lang);
   const state = (location.state ?? {}) as NavState;
   const { userId, isAuthenticated } = useAuth();
@@ -178,7 +179,7 @@ export default function AgendamentoPage() {
           setProfessionals(await professionalsRepo.list(clinicaId));
         }
       } catch (e) {
-        toast.error(humanizeError(e, t('reserva.loadProfsError')));
+        falhou(e);
       } finally {
         setLoadingProfs(false);
       }

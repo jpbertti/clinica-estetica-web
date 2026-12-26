@@ -1,5 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useEffect, type ReactNode } from 'react';
+import { AvisoDeFalha } from '@/components/common/LimiteDaPagina';
+import { LembreLoader } from '@/components/common/LembreLoader';
 import { useAuth } from '@/stores/auth';
 import { avisoDaBusca } from '@/features/avisos/avisos';
 import { esquecerVolta, lerVolta } from '@/lib/voltaDepois';
@@ -25,6 +27,8 @@ import { esquecerVolta, lerVolta } from '@/lib/voltaDepois';
 export function RouteGuard({ children }: { children: ReactNode }) {
   const {
     ready,
+    falhaDaSessao,
+    retomarSessao,
     isAuthenticated,
     recoveryMode,
     mfaPendente,
@@ -43,7 +47,13 @@ export function RouteGuard({ children }: { children: ReactNode }) {
     if (isAuthenticated && lerVolta()?.from === path) esquecerVolta();
   }, [isAuthenticated, path]);
 
-  if (!ready) return null;
+  if (!ready) return <LembreLoader />;
+
+  // Há login salvo, mas a conta não carregou (sem internet ou servidor fora do ar):
+  // mandar para o login faria parecer que a pessoa saiu (T-07).
+  if (falhaDaSessao && !isAuthenticated) {
+    return <AvisoDeFalha erro={falhaDaSessao} onTentar={retomarSessao} />;
+  }
 
   if (recoveryMode && path !== '/redefinir-senha') {
     return <Navigate to="/redefinir-senha" replace />;

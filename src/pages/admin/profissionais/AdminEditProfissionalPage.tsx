@@ -21,6 +21,7 @@ import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
 import { atualizarTelas } from '@/lib/queryClient';
 import { focarPrimeiroErro } from '@/lib/focarErro';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Brilho = iconeSistema('brilho');
 const Pacotes = iconeSistema('vazio-pacotes');
@@ -33,6 +34,7 @@ interface LocationState {
 export default function AdminEditProfissionalPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const { state } = useLocation() as { state: LocationState | null };
   const { userId, clinicaAtivaId } = useAuth();
   const initial = state?.professional;
@@ -78,16 +80,17 @@ export default function AdminEditProfissionalPage() {
   });
   useEffect(() => carregar(), [initial?.id, carregar]);
 
-  // Carrega as permissões do profissional nesta clínica.
+  // Carrega as permissões do profissional nesta clínica. Salvar antes de ler apagaria todas.
+  const [permissoesLidas, setPermissoesLidas] = useState(false);
   useEffect(() => {
     if (!initial?.id || !clinicaAtivaId) return;
     let cancel = false;
     professionalsRepo
       .getPermissoes(initial.id, clinicaAtivaId)
-      .then((p) => { if (!cancel) setPermissoes(p ?? {}); })
-      .catch(() => { /* mantém vazio */ });
+      .then((p) => { if (!cancel) { setPermissoes(p ?? {}); setPermissoesLidas(true); } })
+      .catch((e: unknown) => { if (!cancel) falhou(e); });
     return () => { cancel = true; };
-  }, [initial?.id, clinicaAtivaId]);
+  }, [initial?.id, clinicaAtivaId, falhou]);
 
   const onAvatarPick = (file: File | null) => {
     if (!file) return;
@@ -105,7 +108,7 @@ export default function AdminEditProfissionalPage() {
     r.readAsDataURL(file);
   };
 
-  if (!initial || !values) return <Loading variant="formulario" linhas={4} />;
+  if (!initial || !values || (clinicaAtivaId && !permissoesLidas)) return <Loading variant="formulario" linhas={4} />;
 
   const isSelf = userId === initial.id;
   const wasAdmin = initial.tipo === 'admin' || initial.tipo === 'administrador';

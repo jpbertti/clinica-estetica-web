@@ -22,9 +22,9 @@ import { ConfirmDialog } from '@/components/dialogs/ConfirmDialog';
 import { PASSOS_PACOTE } from '@/hooks/usePassosReserva';
 import { cancelarPacoteDaCliente, erroCancelarPacote } from '@/features/atendimentos/cancelarPacote';
 import { diaSeguinteDe } from '@/features/atendimentos/proximaSessao';
-import { humanizeError } from '@/lib/errors';
 import { horaMin } from '@/utils/format';
 import { iconeSistema } from '@/components/icons/IconeSistema';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Brilho = iconeSistema('brilho');
 
@@ -37,6 +37,7 @@ interface ServicoItem {
 export default function PacoteSessaoSelecaoPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const slug = useClinicSelection((s) => s.slug);
   const prefix = slug ? `/c/${slug}` : '';
   const state = useLocation().state as {
@@ -72,12 +73,12 @@ export default function PacoteSessaoSelecaoPage() {
         setContrato(c);
         setAppointments(a);
       } catch (e) {
-        setError(humanizeError(e, t('appCliente.sess.loadError')));
+        falhou(e);
       } finally {
         setLoading(false);
       }
     })();
-  }, [contratoId, t]);
+  }, [contratoId, t, falhou]);
 
   if (!pacote || !profissional) {
     return (

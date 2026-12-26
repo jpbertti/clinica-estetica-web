@@ -23,6 +23,9 @@ import { dataHoraCurta } from '@/utils/format';
 import { useT, useI18n } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { useEvento } from '@/hooks/useEvento';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
+import { CuidarDoRascunho } from '@/components/common/CuidarDoRascunho';
+import { useRascunho } from '@/hooks/useRascunho';
 
 // O cliente só edita as seções de auto-relato.
 const CLIENTE_AUDIENCES = new Set<FichaAudience>(['cliente']);
@@ -31,6 +34,7 @@ const NENHUMA = new Set<FichaAudience>();
 export default function ClienteFichaPage() {
   const { fichaId = '' } = useParams<{ fichaId: string }>();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const lang = useI18n((s) => s.lang);
   const { nomeComercial, logoUrl } = useAppConfig();
   const userNome = useAuth((s) => s.userNome);
@@ -65,7 +69,7 @@ export default function ClienteFichaPage() {
           reset(mergeRespostas(f.respostasCliente, f.respostasProfissional));
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('anamnese.loadError')));
+        if (!cancel) falhou(e);
       } finally {
         if (!cancel) setLoading(false);
       }
@@ -73,6 +77,13 @@ export default function ClienteFichaPage() {
     return () => { cancel = true; };
   });
   useEffect(() => carregar(), [fichaId, carregar]);
+
+  const rascunho = useRascunho({
+    tela: ficha && editing && !loading ? `minhaFicha:${fichaId}` : null,
+    base: ficha ? mergeRespostas(ficha.respostasCliente, ficha.respostasProfissional) : {},
+    valor: values,
+    aplicar: reset,
+  });
 
   const handleSave = async () => {
     if (!ficha) return;
@@ -83,6 +94,7 @@ export default function ClienteFichaPage() {
       await anamneseRepo.update(fichaId, { respostasCliente: cliente });
       setFicha({ ...ficha, respostasCliente: cliente });
       toast.success(t('anamnese.saved'));
+      rascunho.concluir();
       setEditing(false);
     } catch (e) {
       toast.error(humanizeError(e, t('modelos.saveError')));
@@ -93,6 +105,7 @@ export default function ClienteFichaPage() {
 
   // Desfaz o que foi digitado e volta ao modo leitura.
   const handleCancel = () => {
+    rascunho.concluir();
     if (ficha) reset(mergeRespostas(ficha.respostasCliente, ficha.respostasProfissional));
     setEditing(false);
   };
@@ -116,6 +129,7 @@ export default function ClienteFichaPage() {
           </div>
         ) : (
           <div className="space-y-8 py-6">
+            <CuidarDoRascunho rascunho={rascunho} />
             {(ficha.servicoNome || ficha.profissionalNome || quando) && (
               <div className="divide-y divide-divider overflow-hidden rounded-2xl bg-bg-card shadow-card">
                 {ficha.servicoNome && (

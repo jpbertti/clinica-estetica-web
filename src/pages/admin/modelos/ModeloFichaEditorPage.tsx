@@ -20,6 +20,7 @@ import { SectionEditor } from '@/features/anamnese/editor/SectionEditor';
 import { AnamneseForm } from '@/features/anamnese/components/AnamneseForm';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Equipe = iconeSistema('equipe');
 const Adicionar = iconeSistema('adicionar');
@@ -33,6 +34,7 @@ export default function ModeloFichaEditorPage() {
   const { modeloId = '' } = useParams<{ modeloId: string }>();
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const location = useLocation();
   const isProf = location.pathname.startsWith('/profissional');
   const base = isProf ? '/profissional/modelos-ficha' : '/admin/modelos-ficha';
@@ -63,13 +65,13 @@ export default function ModeloFichaEditorPage() {
           setCompartilhado(m.compartilhado ?? true);
         }
       } catch (e) {
-        if (!cancel) toast.error(humanizeError(e, t('modelos.loadError')));
+        if (!cancel) falhou(e);
       } finally {
         if (!cancel) setLoading(false);
       }
     })();
     return () => { cancel = true; };
-  }, [modeloId, isNew, t]);
+  }, [modeloId, isNew, t, falhou]);
 
   const makeFieldKey = (label: string) => uniqueKey(label, collectKeys(schema));
 

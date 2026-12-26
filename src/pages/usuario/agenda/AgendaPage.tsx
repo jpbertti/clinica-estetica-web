@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import {
   BadgeCheck,
   Building2,
@@ -119,6 +120,7 @@ export default function AgendaPage() {
   // Promoções das clínicas da cliente: agendamento futuro, favoritas, já
   // atendidas e visitadas (nessa ordem). Erro aqui só esconde a seção.
   const { data: promocoes = EMPTY_PROMOS } = useQuery({
+    ...DE_APOIO,
     queryKey: ['cliente', 'promocoes', userId],
     enabled: !!userId,
     queryFn: () => promotionsRepo.listParaCliente(),

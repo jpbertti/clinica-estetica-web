@@ -20,6 +20,7 @@ import { faltasRepo } from '@/repositories/faltas';
 import { pagamentosRepo } from '@/repositories/pagamentos';
 import { PoliticaFaltasSecao } from '@/features/faltas/PoliticaFaltasSecao';
 import { validarPolitica, type PoliticaFaltas } from '@/features/faltas/faltas';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const CalendarioCancelado = iconeSistema('calendario-cancelado');
 
@@ -29,6 +30,7 @@ const Desconto = iconeSistema('desconto');
 export default function AdminTaxasFinanceirasPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const config = useAppConfig();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
 
@@ -58,7 +60,12 @@ export default function AdminTaxasFinanceirasPage() {
 
   const carregarConfig = useEvento(() => {
     if (config.loaded) return;
-    config.loadConfig(clinicaAtivaId).finally(() => setLoading(false));
+    void config.loadConfig(clinicaAtivaId).then(() => {
+      // Formulário em branco, salvo, apagaria os dados da clínica.
+      const { falha } = useAppConfig.getState();
+      if (falha) falhou(falha);
+      else setLoading(false);
+    });
   });
   useEffect(() => carregarConfig(), [carregarConfig]);
 

@@ -5421,6 +5421,16 @@ const ptBRResto: Dict = {
   'superClinicas.criadaSemTeste': 'A clínica foi criada, mas o teste grátis não começou. Inicie por esta tela.',
   'assinar.whenParcelado': 'Ao confirmar, você paga em {n}x no cartão, na página segura do Asaas. O parcelado não renova sozinho: no fim do período, você assina de novo.',
   'assinar.cardParcelado': 'Compra parcelada. Não renova sozinha: no fim do período, assine de novo.',
+  'rascunho.recuperado': 'Recuperamos o que você tinha digitado e não salvou.',
+  'rascunho.descartar': 'Descartar',
+  'rascunho.mudou': 'Este registro mudou depois do seu rascunho. Abrimos a versão mais nova.',
+  'rascunho.sairTitulo': 'Sair sem salvar?',
+  'rascunho.sairTexto': 'O que você digitou nesta tela será perdido.',
+  'rascunho.sair': 'Sair sem salvar',
+  'rascunho.continuar': 'Continuar aqui',
+  'produtoForm.estoqueMudou': 'O estoque mudou enquanto você editava: agora são {n}. Abra o produto de novo para ajustar.',
+  'pacoteForm.notFound': 'Pacote não encontrado.',
+  'financeiro.naoEncontrada': 'Despesa não encontrada.',
 };
 
 export default ptBRResto;

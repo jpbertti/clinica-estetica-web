@@ -13,6 +13,7 @@ import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
 import { captureError } from '@/lib/monitoring';
 import { useEvento } from '@/hooks/useEvento';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Brilho = iconeSistema('brilho');
 
@@ -23,6 +24,7 @@ interface LocationState {
 export default function AdminVincularServicosPage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const { id: routeId = '' } = useParams<{ id: string }>();
   const { state } = useLocation() as { state: LocationState | null };
   const { userId, clinicaAtivaId } = useAuth();
@@ -56,7 +58,7 @@ export default function AdminVincularServicosPage() {
         setSalvos(linked);
         setLinkedIds(new Set(linked));
       } catch (e) {
-        toast.error(humanizeError(e, t('vincular.loadServicesError')));
+        falhou(e);
       } finally {
         setLoading(false);
       }

@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Cake, Mail, Phone, User } from 'lucide-react';
 import { useAuth } from '@/stores/auth';
 import { mascaraTelefone } from '@/utils/format';
-import { registrarConsentimento } from '@/features/lgpd/consent';
+import { CONSENT_VERSION, registrarConsentimento } from '@/features/lgpd/consent';
 import { AuthAviso, AuthLayout, AuthSucesso } from '@/components/auth/AuthLayout';
 import { CampoSenha } from '@/components/auth/CampoSenha';
 import { Button } from '@/components/ui/Button';
@@ -65,15 +65,17 @@ export default function CadastroPage() {
 
     setLoading(true);
     try {
-      await register({
+      const { entrou } = await register({
         nome,
         email: email.trim(),
         telefone: unmasked,
         dataNascimento: nascimento || undefined,
         password,
+        aceiteTermos: CONSENT_VERSION,
         captchaToken: captcha.usar(),
       });
-      await registrarConsentimento(email.trim(), 'cadastro_cliente');
+      // O aceite já foi gravado com a conta; com login, completa com o navegador usado.
+      if (entrou) await registrarConsentimento(email.trim(), 'cadastro_cliente');
       // O link do e-mail abre em outra aba, sem o `state`: o destino fica no navegador.
       if (volta?.from) guardarVolta(volta);
       setCriada(true);

@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/Badge';
 import { mascaraCnpj, moeda, dataBR } from '@/utils/format';
 import { useT } from '@/i18n';
 import { humanizeError } from '@/lib/errors';
+import { useFalhaAoCarregar } from '@/hooks/useFalhaAoCarregar';
 
 const Nfe = iconeSistema('nfe');
 const Informacoes = iconeSistema('informacoes');
@@ -61,6 +62,7 @@ const DEFAULT_CFG: Omit<NfseConfigModel, 'clinicaId'> = {
 export default function AdminNfsePage() {
   const navigate = useNavigate();
   const t = useT();
+  const falhou = useFalhaAoCarregar();
   const clinicaAtivaId = useAuth((s) => s.clinicaAtivaId);
   const [cfg, setCfg] = useState<Omit<NfseConfigModel, 'clinicaId'>>(DEFAULT_CFG);
   const [notas, setNotas] = useState<NfseNotaModel[]>([]);
@@ -73,7 +75,7 @@ export default function AdminNfsePage() {
     setLoading(true);
     Promise.all([
       nfseRepo.getConfig(clinicaAtivaId),
-      nfseRepo.listNotas(clinicaAtivaId).catch(() => []),
+      nfseRepo.listNotas(clinicaAtivaId),
     ])
       .then(([c, ns]) => {
         if (cancel) return;
@@ -84,10 +86,10 @@ export default function AdminNfsePage() {
         }
         setNotas(ns);
       })
-      .catch((e: unknown) => toast.error(humanizeError(e, t('gatewayPagamento.loadError'))))
+      .catch((e: unknown) => falhou(e))
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
-  }, [clinicaAtivaId, t]);
+  }, [clinicaAtivaId, t, falhou]);
 
   const set = <K extends keyof typeof cfg>(key: K, value: (typeof cfg)[K]) =>
     setCfg((prev) => ({ ...prev, [key]: value }));

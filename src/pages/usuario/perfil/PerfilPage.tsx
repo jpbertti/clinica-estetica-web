@@ -3,6 +3,7 @@ import { RemoverFoto } from '@/components/common/RemoverFoto';
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { DE_APOIO } from '@/lib/falhaAoCarregar';
 import { clientsRepo } from '@/repositories/clients';
 import { perfilRepo } from '@/repositories/perfil';
 import { PEDIDOS_VINCULO_KEY } from '@/components/common/PedidosVinculoCard';
@@ -59,6 +60,7 @@ export default function PerfilPage() {
   const sairDaConta = useSairDaConta('cliente');
   // Pedidos de clínicas ainda sem resposta (o número aparece no menu).
   const { data: pedidos } = useQuery({
+    ...DE_APOIO,
     queryKey: PEDIDOS_VINCULO_KEY,
     queryFn: () => clientsRepo.meusPedidosVinculo(),
     staleTime: 60_000,
@@ -67,11 +69,13 @@ export default function PerfilPage() {
   // Segunda linha dos dados: CPF (só o meio aparece) e atendimentos concluídos.
   const meuId = useAuth((s) => s.userId);
   const { data: cpf } = useQuery({
+    ...DE_APOIO,
     queryKey: ['perfil', 'cpf', meuId],
     queryFn: () => perfilRepo.getCpf(meuId as string),
     enabled: !!meuId,
   });
   const { data: atendimentos } = useQuery({
+    ...DE_APOIO,
     queryKey: ['perfil', 'atendimentos', meuId],
     queryFn: () => perfilRepo.contarAtendimentos(meuId as string),
     enabled: !!meuId,
